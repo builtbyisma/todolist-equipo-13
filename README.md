@@ -4,7 +4,7 @@ Aplicación ToDoList de la asignatura [MADS](https://cvnet.cpd.ua.es/Guia-Docent
 
 ## Enlaces
 
-Enlace al [Tablero Trello]([https://trello.com/b/xYyf7yRf/todolist-mads](https://trello.com/b/JuJ7HQl6/todolist-mads-equipo-13)).
+Enlace al [Tablero Trello](https://trello.com/b/JuJ7HQl6/todolist-mads-equipo-13).
 
 Documentación de la [práctica 2](doc/practica2.md) y la [práctica 3](doc/practica3.md).
 
