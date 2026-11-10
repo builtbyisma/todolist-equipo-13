@@ -37,7 +37,8 @@ public class TareaService {
         if (usuario == null) {
             throw new TareaServiceException("Usuario " + idUsuario + " no existe al crear tarea " + tituloTarea);
         }
-        Tarea tarea = new Tarea(usuario, tituloTarea, estado);
+        String estadoTarea = (estado == null || estado.trim().isEmpty()) ? "Pendiente" : estado;
+        Tarea tarea = new Tarea(usuario, tituloTarea, estadoTarea);
         tareaRepository.save(tarea);
         return modelMapper.map(tarea, TareaData.class);
     }
