@@ -39,8 +39,8 @@ public class TareaServiceTest {
         UsuarioData usuarioNuevo = usuarioService.registrar(usuario);
 
         // Y añadimos dos tareas asociadas a ese usuario
-        TareaData tarea1 = tareaService.nuevaTareaUsuario(usuarioNuevo.getId(), "Lavar coche");
-        tareaService.nuevaTareaUsuario(usuarioNuevo.getId(), "Renovar DNI");
+        TareaData tarea1 = tareaService.nuevaTareaUsuario(usuarioNuevo.getId(), "Lavar coche", "Pendiente");
+        tareaService.nuevaTareaUsuario(usuarioNuevo.getId(), "Renovar DNI", "Completada");
 
         // Devolvemos los ids del usuario y de la primera tarea añadida
         Map<String, Long> ids = new HashMap<>();
@@ -58,7 +58,7 @@ public class TareaServiceTest {
 
         // WHEN
         // creamos una nueva tarea asociada al usuario,
-        TareaData nuevaTarea = tareaService.nuevaTareaUsuario(usuarioId, "Práctica 1 de MADS");
+        TareaData nuevaTarea = tareaService.nuevaTareaUsuario(usuarioId, "Práctica 1 de MADS", "Pendiente");
 
         // THEN
         // al recuperar la lista de tareas del usuario, la nueva tarea
@@ -147,4 +147,15 @@ public class TareaServiceTest {
         assertThat(tareaService.usuarioContieneTarea(usuarioId,tareaId)).isTrue();
     }
 
+    @Test
+    public void tareaConEstadoPendiente(){
+
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long tareaId = ids.get("tareaId");
+
+        TareaData tarea = tareaService.findById(tareaId);
+        tarea.setEstado("Pendiente");
+
+        assertThat(tarea.getEstado()).isEqualTo("Pendiente");
+    }
 }

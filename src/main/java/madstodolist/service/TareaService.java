@@ -31,13 +31,13 @@ public class TareaService {
     private ModelMapper modelMapper;
 
     @Transactional
-    public TareaData nuevaTareaUsuario(Long idUsuario, String tituloTarea) {
+    public TareaData nuevaTareaUsuario(Long idUsuario, String tituloTarea, String estado) {
         logger.debug("Añadiendo tarea " + tituloTarea + " al usuario " + idUsuario);
         Usuario usuario = usuarioRepository.findById(idUsuario).orElse(null);
         if (usuario == null) {
             throw new TareaServiceException("Usuario " + idUsuario + " no existe al crear tarea " + tituloTarea);
         }
-        Tarea tarea = new Tarea(usuario, tituloTarea);
+        Tarea tarea = new Tarea(usuario, tituloTarea, estado);
         tareaRepository.save(tarea);
         return modelMapper.map(tarea, TareaData.class);
     }

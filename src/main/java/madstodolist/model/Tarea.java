@@ -16,6 +16,8 @@ public class Tarea implements Serializable {
     private Long id;
     @NotNull
     private String titulo;
+    @NotNull
+    private String estado; // Nuevo atributo para el estado de la tarea {Pendiente, En
 
     @NotNull
     // Relación muchos-a-uno entre tareas y usuario
@@ -30,8 +32,9 @@ public class Tarea implements Serializable {
     public Tarea() {}
 
     // Al crear una tarea la asociamos automáticamente a un usuario
-    public Tarea(Usuario usuario, String titulo) {
+    public Tarea(Usuario usuario, String titulo, String estado) {
         this.titulo = titulo;
+        this.estado = estado;
         setUsuario(usuario); // Esto añadirá la tarea a la lista de tareas del usuario
     }
 
@@ -70,6 +73,13 @@ public class Tarea implements Serializable {
         }
     }
 
+    public String getEstado() {
+        return estado;
+    }
+    public void setEstado(String estado) {
+        this.estado = estado;
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
@@ -80,6 +90,7 @@ public class Tarea implements Serializable {
             return Objects.equals(id, tarea.id);
         // si no comparamos por campos obligatorios
         return titulo.equals(tarea.titulo) &&
+                estado.equals(tarea.estado) &&
                 usuario.equals(tarea.usuario);
     }
 
