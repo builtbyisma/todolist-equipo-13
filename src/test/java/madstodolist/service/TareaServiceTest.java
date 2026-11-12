@@ -158,6 +158,18 @@ public class TareaServiceTest {
     }
 
     @Test
+    public void buscarTareasIgnorandoEspaciosExteriores() {
+        // GIVEN: un usuario con una tarea titulada "Lavar coche"
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        // WHEN: buscamos con espacios alrededor del término
+        List<TareaData> tareas = tareaService.buscarTareasUsuario(usuarioId, "  coche  ");
+
+        // THEN: encontramos la tarea sin tener en cuenta esos espacios
+        assertThat(tareas).extracting(TareaData::getTitulo).containsExactly("Lavar coche");
+    }
+
+    @Test
     public void testNuevaTareaUsuario() {
         // GIVEN
         // Un usuario en la BD

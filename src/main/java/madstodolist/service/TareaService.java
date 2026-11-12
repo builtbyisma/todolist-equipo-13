@@ -61,7 +61,7 @@ public class TareaService {
 
     @Transactional(readOnly = true)
     public List<TareaData> buscarTareasUsuario(Long idUsuario, String termino) {
-        String terminoNormalizado = termino.toLowerCase(Locale.ROOT);
+        String terminoNormalizado = termino.trim().toLowerCase(Locale.ROOT);
         return allTareasUsuario(idUsuario).stream()
                 .filter(tarea -> tarea.getTitulo().toLowerCase(Locale.ROOT).contains(terminoNormalizado))
                 .collect(Collectors.toList());
