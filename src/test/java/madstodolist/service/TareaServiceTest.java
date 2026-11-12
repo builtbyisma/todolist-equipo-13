@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 // Hemos eliminado todos los @Transactional de los tests
 // y usado un script para limpiar la BD de test después de
@@ -114,6 +115,17 @@ public class TareaServiceTest {
         assertThat(tareas).extracting(TareaData::getTitulo)
                 .containsExactly("Lavar coche", "Renovar DNI");
         assertThat(tareas).containsExactlyElementsOf(tareaService.allTareasUsuario(usuarioId));
+    }
+
+    @Test
+    public void buscarTareasDeUsuarioInexistente() {
+        // GIVEN: un identificador de usuario que no existe
+        Long usuarioId = -1L;
+
+        // WHEN y THEN: la búsqueda informa de que el usuario no existe
+        assertThatThrownBy(() -> tareaService.buscarTareasUsuario(usuarioId, "coche"))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessageContaining("Usuario " + usuarioId + " no existe");
     }
 
     @Test
