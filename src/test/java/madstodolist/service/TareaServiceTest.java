@@ -143,6 +143,21 @@ public class TareaServiceTest {
     }
 
     @Test
+    public void buscarTareasDeUsuarioSinTareas() {
+        // GIVEN: un usuario que no tiene tareas
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail("sin-tareas@ua");
+        usuario.setPassword("123");
+        Long usuarioId = usuarioService.registrar(usuario).getId();
+
+        // WHEN: buscamos tareas para ese usuario
+        List<TareaData> tareas = tareaService.buscarTareasUsuario(usuarioId, "coche");
+
+        // THEN: el resultado está vacío
+        assertThat(tareas).isEmpty();
+    }
+
+    @Test
     public void testNuevaTareaUsuario() {
         // GIVEN
         // Un usuario en la BD
