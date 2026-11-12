@@ -86,6 +86,23 @@ public class TareaServiceTest {
     }
 
     @Test
+    public void buscarTareasSoloDelUsuarioIndicado() {
+        // GIVEN: dos usuarios con tareas que coinciden con la búsqueda
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        UsuarioData otroUsuario = new UsuarioData();
+        otroUsuario.setEmail("otro@ua");
+        otroUsuario.setPassword("123");
+        Long otroUsuarioId = usuarioService.registrar(otroUsuario).getId();
+        tareaService.nuevaTareaUsuario(otroUsuarioId, "Reparar coche");
+
+        // WHEN: buscamos las tareas del primer usuario
+        List<TareaData> tareas = tareaService.buscarTareasUsuario(usuarioId, "coche");
+
+        // THEN: no se incluye la tarea del otro usuario
+        assertThat(tareas).extracting(TareaData::getTitulo).containsExactly("Lavar coche");
+    }
+
+    @Test
     public void testNuevaTareaUsuario() {
         // GIVEN
         // Un usuario en la BD
