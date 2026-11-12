@@ -11,7 +11,7 @@ public class TareaData implements Serializable {
     private Long id;
     private String titulo;
     private Long usuarioId;  // Esta es la ID del usuario asociado
-
+    private String estado; // Nuevo atributo para el estado de la tarea {Pendiente, En progreso, Completada}
     // Getters y setters
 
     public Long getId() {
@@ -36,6 +36,13 @@ public class TareaData implements Serializable {
 
     public void setUsuarioId(Long usuarioId) {
         this.usuarioId = usuarioId;
+    }
+
+    public String getEstado() {
+        return estado;
+    }
+    public void setEstado(String estado) {
+        this.estado = estado;
     }
 
     // Sobreescribimos equals y hashCode para que dos tareas sean iguales

@@ -40,8 +40,8 @@ public class TareaServiceTest {
         UsuarioData usuarioNuevo = usuarioService.registrar(usuario);
 
         // Y añadimos dos tareas asociadas a ese usuario
-        TareaData tarea1 = tareaService.nuevaTareaUsuario(usuarioNuevo.getId(), "Lavar coche");
-        tareaService.nuevaTareaUsuario(usuarioNuevo.getId(), "Renovar DNI");
+        TareaData tarea1 = tareaService.nuevaTareaUsuario(usuarioNuevo.getId(), "Lavar coche", "Pendiente");
+        tareaService.nuevaTareaUsuario(usuarioNuevo.getId(), "Renovar DNI", "Completada");
 
         // Devolvemos los ids del usuario y de la primera tarea añadida
         Map<String, Long> ids = new HashMap<>();
@@ -189,7 +189,7 @@ public class TareaServiceTest {
 
         // WHEN
         // creamos una nueva tarea asociada al usuario,
-        TareaData nuevaTarea = tareaService.nuevaTareaUsuario(usuarioId, "Práctica 1 de MADS");
+        TareaData nuevaTarea = tareaService.nuevaTareaUsuario(usuarioId, "Práctica 1 de MADS", "Pendiente");
 
         // THEN
         // al recuperar la lista de tareas del usuario, la nueva tarea
@@ -278,4 +278,38 @@ public class TareaServiceTest {
         assertThat(tareaService.usuarioContieneTarea(usuarioId,tareaId)).isTrue();
     }
 
+    @Test
+    public void tareaSinEstadoQuedaPendiente(){
+
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        // WHEN creamos una tarea sin estado (null),
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Práctica 2 de MADS", null);
+
+        // THEN la tarea se guarda con estado "Pendiente"
+        TareaData tareaBD = tareaService.findById(tarea.getId());
+        assertThat(tareaBD.getEstado()).isEqualTo("Pendiente");
+    }
+
+    @Test
+    public void tareaConEstadoVacioQuedaPendiente(){
+
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Práctica 3 de MADS", "   ");
+
+        TareaData tareaBD = tareaService.findById(tarea.getId());
+        assertThat(tareaBD.getEstado()).isEqualTo("Pendiente");
+    }
+
+    @Test
+    public void tareaConEstadoIndicadoSeGuarda(){
+
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Práctica 4 de MADS", "Completada");
+
+        TareaData tareaBD = tareaService.findById(tarea.getId());
+        assertThat(tareaBD.getEstado()).isEqualTo("Completada");
+    }
 }
