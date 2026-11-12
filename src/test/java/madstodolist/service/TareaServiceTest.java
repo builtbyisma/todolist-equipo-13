@@ -50,6 +50,18 @@ public class TareaServiceTest {
     }
 
     @Test
+    public void buscarTareasPorTituloParcial() {
+        // GIVEN: un usuario con dos tareas
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        // WHEN: buscamos una parte del título de una de ellas
+        List<TareaData> tareas = tareaService.buscarTareasUsuario(usuarioId, "coche");
+
+        // THEN: solo aparece la tarea que coincide
+        assertThat(tareas).extracting(TareaData::getTitulo).containsExactly("Lavar coche");
+    }
+
+    @Test
     public void testNuevaTareaUsuario() {
         // GIVEN
         // Un usuario en la BD

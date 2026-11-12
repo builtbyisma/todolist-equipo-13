@@ -59,6 +59,13 @@ public class TareaService {
     }
 
     @Transactional(readOnly = true)
+    public List<TareaData> buscarTareasUsuario(Long idUsuario, String termino) {
+        return allTareasUsuario(idUsuario).stream()
+                .filter(tarea -> tarea.getTitulo().contains(termino))
+                .collect(Collectors.toList());
+    }
+
+    @Transactional(readOnly = true)
     public TareaData findById(Long tareaId) {
         logger.debug("Buscando tarea " + tareaId);
         Tarea tarea = tareaRepository.findById(tareaId).orElse(null);
