@@ -49,4 +49,9 @@
     <script th:src="@{/js/bootstrap.min.js}"></script>
 </div>
 
+<!-- Badge fosforescente con el color asociado a cada estado de la tarea -->
+<span th:fragment="badgeEstado(estado)" class="badge badge-pill"
+      th:style="${estado == 'Completada' ? 'background-color:#39ff14;color:#111' : estado == 'En progreso' ? 'background-color:#ff00cc;color:#111' : 'background-color:#ccff00;color:#111'}"
+      th:text="${estado}">Pendiente</span>
+
 </html>

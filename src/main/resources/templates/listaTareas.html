@@ -28,7 +28,7 @@
                 <tr th:each="tarea: ${tareas}">
                     <td th:text="${tarea.id}"></td>
                     <td th:text="${tarea.titulo}"></td>
-                    <td th:text="${tarea.estado}"></td>
+                    <td><span th:replace="fragments :: badgeEstado(${tarea.estado})"></span></td>
                     <td><a class="btn btn-secondary btn-xs" th:href="@{/tareas/{id}(id=${tarea.id})}"/>ver</a>
                         <a class="btn btn-primary btn-xs" th:href="@{/tareas/{id}/editar(id=${tarea.id})}"/>editar</a>
                         <button class="btn btn-danger btn-xs" onmouseover="" style="cursor: pointer;"
