@@ -61,6 +61,9 @@ public class TareaService {
 
     @Transactional(readOnly = true)
     public List<TareaData> buscarTareasUsuario(Long idUsuario, String termino) {
+        if (termino == null) {
+            throw new TareaServiceException("La consulta no puede ser nula");
+        }
         String terminoNormalizado = termino.trim().toLowerCase(Locale.ROOT);
         return allTareasUsuario(idUsuario).stream()
                 .filter(tarea -> tarea.getTitulo().toLowerCase(Locale.ROOT).contains(terminoNormalizado))

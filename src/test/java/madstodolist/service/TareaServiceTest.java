@@ -170,6 +170,17 @@ public class TareaServiceTest {
     }
 
     @Test
+    public void buscarTareasConConsultaNula() {
+        // GIVEN: un usuario existente
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        // WHEN y THEN: una consulta nula se rechaza de forma explícita
+        assertThatThrownBy(() -> tareaService.buscarTareasUsuario(usuarioId, null))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessageContaining("consulta");
+    }
+
+    @Test
     public void testNuevaTareaUsuario() {
         // GIVEN
         // Un usuario en la BD
