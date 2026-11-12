@@ -62,6 +62,18 @@ public class TareaServiceTest {
     }
 
     @Test
+    public void buscarTareasSinDistinguirMayusculas() {
+        // GIVEN: un usuario con una tarea titulada "Lavar coche"
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        // WHEN: buscamos con una combinación distinta de mayúsculas
+        List<TareaData> tareas = tareaService.buscarTareasUsuario(usuarioId, "COcHe");
+
+        // THEN: encontramos la tarea
+        assertThat(tareas).extracting(TareaData::getTitulo).containsExactly("Lavar coche");
+    }
+
+    @Test
     public void testNuevaTareaUsuario() {
         // GIVEN
         // Un usuario en la BD

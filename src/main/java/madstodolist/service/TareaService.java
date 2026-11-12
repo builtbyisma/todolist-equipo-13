@@ -14,6 +14,7 @@ import org.modelmapper.ModelMapper;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 
 import java.util.stream.Collectors;
 
@@ -60,8 +61,9 @@ public class TareaService {
 
     @Transactional(readOnly = true)
     public List<TareaData> buscarTareasUsuario(Long idUsuario, String termino) {
+        String terminoNormalizado = termino.toLowerCase(Locale.ROOT);
         return allTareasUsuario(idUsuario).stream()
-                .filter(tarea -> tarea.getTitulo().contains(termino))
+                .filter(tarea -> tarea.getTitulo().toLowerCase(Locale.ROOT).contains(terminoNormalizado))
                 .collect(Collectors.toList());
     }
 
