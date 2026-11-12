@@ -111,4 +111,13 @@ public class TareaService {
         }
         return usuario.getTareas().contains(tarea);
     }
+
+    // Utilidad para recuperar una tarea por su título en la BD
+    @Transactional(readOnly = true)
+    public TareaData buscarTareaPorTitulo(Long usuarioId, String titulo) {
+        return allTareasUsuario(usuarioId).stream()
+                .filter(t -> t.getTitulo().equals(titulo))
+                .findFirst()
+                .orElse(null);
+    }
 }

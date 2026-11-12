@@ -239,10 +239,31 @@ public class TareaServiceTest {
 
         TareaData tareaBD = tareaService.findById(tareaId);
         assertThat(tareaBD.getTitulo()).isEqualTo("Limpiar los cristales del coche");
+        assertThat(tareaBD.getEstado()).isEqualTo("Completada");
 
         // y el usuario tiene también esa tarea modificada.
         List<TareaData> tareas = tareaService.allTareasUsuario(usuarioId);
         assertThat(tareas).contains(tareaBD);
+    }
+
+    @Test
+    public void testModificarTareaSinEstadoQuedaPendiente() {
+        // GIVEN
+        // Un usuario y una tarea en la BD con estado "Completada"
+
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long tareaId = ids.get("tareaId");
+        tareaService.modificaTarea(tareaId, "Lavar la vajilla", "Completada");
+
+        // WHEN
+        // modificamos solo el título (estado null),
+        tareaService.modificaTarea(tareaId, "Lavar la vajilla", null);
+
+        // THEN
+        // el estado vuelve al valor por defecto "Pendiente"
+        TareaData tareaBD = tareaService.findById(tareaId);
+        assertThat(tareaBD.getTitulo()).isEqualTo("Lavar la vajilla");
+        assertThat(tareaBD.getEstado()).isEqualTo("Pendiente");
     }
 
     @Test
