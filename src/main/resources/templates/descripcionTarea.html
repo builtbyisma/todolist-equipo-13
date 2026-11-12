@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="fragments :: head (titulo='Descripción de tarea')"></head>
+
+<body>
+<nav th:replace="fragments :: menuUsuario(${usuario})"></nav>
+<div class="container-fluid">
+    <div class="row mt-3">
+        <div class="col">
+            <h2>Descripción de tarea</h2>
+            <dl>
+                <dt>Identificador</dt>
+                <dd th:text="${tareaDescripcion.id}"></dd>
+                <dt>Título</dt>
+                <dd th:text="${tareaDescripcion.titulo}"></dd>
+                <dt>Estado</dt>
+                <dd th:text="${tareaDescripcion.estado}"></dd>
+            </dl>
+            <a class="btn btn-primary" th:href="@{/tareas/{id}/editar(id=${tareaDescripcion.id})}">Editar tarea</a>
+            <a class="btn btn-link" th:href="@{/usuarios/{id}/tareas(id=${tareaDescripcion.usuarioId})}">Volver al listado</a>
+        </div>
+    </div>
+</div>
+<div th:replace="fragments :: javascript"></div>
+</body>
+</html>
