@@ -74,6 +74,18 @@ public class TareaServiceTest {
     }
 
     @Test
+    public void buscarTareasSinCoincidencias() {
+        // GIVEN: un usuario con tareas que no contienen el término
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        // WHEN: buscamos un título inexistente
+        List<TareaData> tareas = tareaService.buscarTareasUsuario(usuarioId, "bicicleta");
+
+        // THEN: no se devuelve ninguna tarea
+        assertThat(tareas).isEmpty();
+    }
+
+    @Test
     public void testNuevaTareaUsuario() {
         // GIVEN
         // Un usuario en la BD
