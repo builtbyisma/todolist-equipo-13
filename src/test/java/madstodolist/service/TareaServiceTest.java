@@ -129,6 +129,20 @@ public class TareaServiceTest {
     }
 
     @Test
+    public void buscarVariasTareasCoincidentesEnOrden() {
+        // GIVEN: varias tareas, dos de ellas con el término buscado
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        tareaService.nuevaTareaUsuario(usuarioId, "Reparar coche");
+
+        // WHEN: buscamos las tareas que contienen el término
+        List<TareaData> tareas = tareaService.buscarTareasUsuario(usuarioId, "coche");
+
+        // THEN: aparecen todas las coincidencias en el orden habitual
+        assertThat(tareas).extracting(TareaData::getTitulo)
+                .containsExactly("Lavar coche", "Reparar coche");
+    }
+
+    @Test
     public void testNuevaTareaUsuario() {
         // GIVEN
         // Un usuario en la BD
