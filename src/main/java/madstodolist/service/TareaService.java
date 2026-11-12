@@ -14,6 +14,7 @@ import org.modelmapper.ModelMapper;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 
 import java.util.stream.Collectors;
 
@@ -56,6 +57,17 @@ public class TareaService {
         // Ordenamos la lista por id de tarea
         Collections.sort(tareas, (a, b) -> a.getId() < b.getId() ? -1 : a.getId() == b.getId() ? 0 : 1);
         return tareas;
+    }
+
+    @Transactional(readOnly = true)
+    public List<TareaData> buscarTareasUsuario(Long idUsuario, String termino) {
+        if (termino == null) {
+            throw new TareaServiceException("La consulta no puede ser nula");
+        }
+        String terminoNormalizado = termino.trim().toLowerCase(Locale.ROOT);
+        return allTareasUsuario(idUsuario).stream()
+                .filter(tarea -> tarea.getTitulo().toLowerCase(Locale.ROOT).contains(terminoNormalizado))
+                .collect(Collectors.toList());
     }
 
     @Transactional(readOnly = true)

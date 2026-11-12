@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 // Hemos eliminado todos los @Transactional de los tests
 // y usado un script para limpiar la BD de test después de
@@ -47,6 +48,136 @@ public class TareaServiceTest {
         ids.put("usuarioId", usuarioNuevo.getId());
         ids.put("tareaId", tarea1.getId());
         return ids;
+    }
+
+    @Test
+    public void buscarTareasPorTituloParcial() {
+        // GIVEN: un usuario con dos tareas
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        // WHEN: buscamos una parte del título de una de ellas
+        List<TareaData> tareas = tareaService.buscarTareasUsuario(usuarioId, "coche");
+
+        // THEN: solo aparece la tarea que coincide
+        assertThat(tareas).extracting(TareaData::getTitulo).containsExactly("Lavar coche");
+    }
+
+    @Test
+    public void buscarTareasSinDistinguirMayusculas() {
+        // GIVEN: un usuario con una tarea titulada "Lavar coche"
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        // WHEN: buscamos con una combinación distinta de mayúsculas
+        List<TareaData> tareas = tareaService.buscarTareasUsuario(usuarioId, "COcHe");
+
+        // THEN: encontramos la tarea
+        assertThat(tareas).extracting(TareaData::getTitulo).containsExactly("Lavar coche");
+    }
+
+    @Test
+    public void buscarTareasSinCoincidencias() {
+        // GIVEN: un usuario con tareas que no contienen el término
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        // WHEN: buscamos un título inexistente
+        List<TareaData> tareas = tareaService.buscarTareasUsuario(usuarioId, "bicicleta");
+
+        // THEN: no se devuelve ninguna tarea
+        assertThat(tareas).isEmpty();
+    }
+
+    @Test
+    public void buscarTareasSoloDelUsuarioIndicado() {
+        // GIVEN: dos usuarios con tareas que coinciden con la búsqueda
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        UsuarioData otroUsuario = new UsuarioData();
+        otroUsuario.setEmail("otro@ua");
+        otroUsuario.setPassword("123");
+        Long otroUsuarioId = usuarioService.registrar(otroUsuario).getId();
+        tareaService.nuevaTareaUsuario(otroUsuarioId, "Reparar coche");
+
+        // WHEN: buscamos las tareas del primer usuario
+        List<TareaData> tareas = tareaService.buscarTareasUsuario(usuarioId, "coche");
+
+        // THEN: no se incluye la tarea del otro usuario
+        assertThat(tareas).extracting(TareaData::getTitulo).containsExactly("Lavar coche");
+    }
+
+    @Test
+    public void buscarTareasConConsultaVacia() {
+        // GIVEN: un usuario con dos tareas
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        // WHEN: buscamos con una consulta vacía
+        List<TareaData> tareas = tareaService.buscarTareasUsuario(usuarioId, "");
+
+        // THEN: se recupera el listado habitual, en el mismo orden
+        assertThat(tareas).extracting(TareaData::getTitulo)
+                .containsExactly("Lavar coche", "Renovar DNI");
+        assertThat(tareas).containsExactlyElementsOf(tareaService.allTareasUsuario(usuarioId));
+    }
+
+    @Test
+    public void buscarTareasDeUsuarioInexistente() {
+        // GIVEN: un identificador de usuario que no existe
+        Long usuarioId = -1L;
+
+        // WHEN y THEN: la búsqueda informa de que el usuario no existe
+        assertThatThrownBy(() -> tareaService.buscarTareasUsuario(usuarioId, "coche"))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessageContaining("Usuario " + usuarioId + " no existe");
+    }
+
+    @Test
+    public void buscarVariasTareasCoincidentesEnOrden() {
+        // GIVEN: varias tareas, dos de ellas con el término buscado
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        tareaService.nuevaTareaUsuario(usuarioId, "Reparar coche");
+
+        // WHEN: buscamos las tareas que contienen el término
+        List<TareaData> tareas = tareaService.buscarTareasUsuario(usuarioId, "coche");
+
+        // THEN: aparecen todas las coincidencias en el orden habitual
+        assertThat(tareas).extracting(TareaData::getTitulo)
+                .containsExactly("Lavar coche", "Reparar coche");
+    }
+
+    @Test
+    public void buscarTareasDeUsuarioSinTareas() {
+        // GIVEN: un usuario que no tiene tareas
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail("sin-tareas@ua");
+        usuario.setPassword("123");
+        Long usuarioId = usuarioService.registrar(usuario).getId();
+
+        // WHEN: buscamos tareas para ese usuario
+        List<TareaData> tareas = tareaService.buscarTareasUsuario(usuarioId, "coche");
+
+        // THEN: el resultado está vacío
+        assertThat(tareas).isEmpty();
+    }
+
+    @Test
+    public void buscarTareasIgnorandoEspaciosExteriores() {
+        // GIVEN: un usuario con una tarea titulada "Lavar coche"
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        // WHEN: buscamos con espacios alrededor del término
+        List<TareaData> tareas = tareaService.buscarTareasUsuario(usuarioId, "  coche  ");
+
+        // THEN: encontramos la tarea sin tener en cuenta esos espacios
+        assertThat(tareas).extracting(TareaData::getTitulo).containsExactly("Lavar coche");
+    }
+
+    @Test
+    public void buscarTareasConConsultaNula() {
+        // GIVEN: un usuario existente
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        // WHEN y THEN: una consulta nula se rechaza de forma explícita
+        assertThatThrownBy(() -> tareaService.buscarTareasUsuario(usuarioId, null))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessageContaining("consulta");
     }
 
     @Test
