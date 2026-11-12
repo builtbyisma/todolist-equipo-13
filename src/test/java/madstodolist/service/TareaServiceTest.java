@@ -103,6 +103,20 @@ public class TareaServiceTest {
     }
 
     @Test
+    public void buscarTareasConConsultaVacia() {
+        // GIVEN: un usuario con dos tareas
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        // WHEN: buscamos con una consulta vacía
+        List<TareaData> tareas = tareaService.buscarTareasUsuario(usuarioId, "");
+
+        // THEN: se recupera el listado habitual, en el mismo orden
+        assertThat(tareas).extracting(TareaData::getTitulo)
+                .containsExactly("Lavar coche", "Renovar DNI");
+        assertThat(tareas).containsExactlyElementsOf(tareaService.allTareasUsuario(usuarioId));
+    }
+
+    @Test
     public void testNuevaTareaUsuario() {
         // GIVEN
         // Un usuario en la BD
