@@ -327,4 +327,41 @@ public class TareaWebTest {
                         containsString("No se encontraron tareas que coincidan con la búsqueda.")
                 )));
     }
+
+    @Test
+    public void listaTareasPeticionAjaxDevuelveFragmentoActualizadoSinRecarga() throws Exception {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        String url = "/usuarios/" + usuarioId + "/tareas";
+
+        this.mockMvc.perform(get(url)
+                        .param("busqueda", "coche")
+                        .header("X-Requested-With", "XMLHttpRequest"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("id=\"contenedorTareas\""),
+                        containsString("Lavar coche"),
+                        not(containsString("Renovar DNI")),
+                        not(containsString("navbar-brand"))
+                )));
+    }
+
+    @Test
+    public void listaTareasIncluyeActualizacionDinamicaSinRecarga() throws Exception {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        String url = "/usuarios/" + usuarioId + "/tareas";
+
+        this.mockMvc.perform(get(url))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("id=\"formBusquedaTareas\""),
+                        containsString("id=\"contenedorTareas\""),
+                        containsString("function actualizarListadoTareas("),
+                        containsString("'X-Requested-With': 'XMLHttpRequest'"),
+                        containsString("inputBusqueda.addEventListener('input'")
+                )));
+    }
 }
