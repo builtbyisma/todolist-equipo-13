@@ -282,4 +282,49 @@ public class TareaWebTest {
         this.mockMvc.perform(get(url).param("busqueda", "coche"))
                 .andExpect(status().isUnauthorized());
     }
+
+    @Test
+    public void listaTareasMuestraBarraDeBusqueda() throws Exception {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        String url = "/usuarios/" + usuarioId + "/tareas";
+
+        this.mockMvc.perform(get(url))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("id=\"busquedaTareas\""),
+                        containsString("name=\"busqueda\""),
+                        containsString("placeholder=\"Buscar tareas por título...\""),
+                        not(containsString("No se encontraron tareas que coincidan con la búsqueda."))
+                )));
+    }
+
+    @Test
+    public void listaTareasConservaTerminoBuscadoEnElCampo() throws Exception {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        String url = "/usuarios/" + usuarioId + "/tareas";
+
+        this.mockMvc.perform(get(url).param("busqueda", "coche"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("value=\"coche\"")));
+    }
+
+    @Test
+    public void listaTareasSinCoincidenciasMuestraMensajeInformativo() throws Exception {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        String url = "/usuarios/" + usuarioId + "/tareas";
+
+        this.mockMvc.perform(get(url).param("busqueda", "bicicleta"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        not(containsString("Lavar coche")),
+                        not(containsString("Renovar DNI")),
+                        containsString("No se encontraron tareas que coincidan con la búsqueda.")
+                )));
+    }
 }
