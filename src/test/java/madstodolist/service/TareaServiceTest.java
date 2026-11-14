@@ -94,7 +94,7 @@ public class TareaServiceTest {
         otroUsuario.setEmail("otro@ua");
         otroUsuario.setPassword("123");
         Long otroUsuarioId = usuarioService.registrar(otroUsuario).getId();
-        tareaService.nuevaTareaUsuario(otroUsuarioId, "Reparar coche");
+        tareaService.nuevaTareaUsuario(otroUsuarioId, "Reparar coche", "Pendiente");
 
         // WHEN: buscamos las tareas del primer usuario
         List<TareaData> tareas = tareaService.buscarTareasUsuario(usuarioId, "coche");
@@ -132,7 +132,7 @@ public class TareaServiceTest {
     public void buscarVariasTareasCoincidentesEnOrden() {
         // GIVEN: varias tareas, dos de ellas con el término buscado
         Long usuarioId = addUsuarioTareasBD().get("usuarioId");
-        tareaService.nuevaTareaUsuario(usuarioId, "Reparar coche");
+        tareaService.nuevaTareaUsuario(usuarioId, "Reparar coche", "Pendiente");
 
         // WHEN: buscamos las tareas que contienen el término
         List<TareaData> tareas = tareaService.buscarTareasUsuario(usuarioId, "coche");

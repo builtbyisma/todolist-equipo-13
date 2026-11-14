@@ -59,14 +59,19 @@ public class TareaController {
      }
 
     @GetMapping("/usuarios/{id}/tareas")
-    public String listadoTareas(@PathVariable(value="id") Long idUsuario, Model model, HttpSession session) {
+    public String listadoTareas(@PathVariable(value="id") Long idUsuario,
+                                @RequestParam(value="busqueda", required=false) String busqueda,
+                                Model model, HttpSession session) {
 
         comprobarUsuarioLogeado(idUsuario);
 
         UsuarioData usuario = usuarioService.findById(idUsuario);
-        List<TareaData> tareas = tareaService.allTareasUsuario(idUsuario);
+        List<TareaData> tareas = (busqueda == null)
+                ? tareaService.allTareasUsuario(idUsuario)
+                : tareaService.buscarTareasUsuario(idUsuario, busqueda);
         model.addAttribute("usuario", usuario);
         model.addAttribute("tareas", tareas);
+        model.addAttribute("busqueda", busqueda != null ? busqueda : "");
         return "listaTareas";
     }
 

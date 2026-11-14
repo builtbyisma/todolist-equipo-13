@@ -226,4 +226,60 @@ public class TareaWebTest {
         this.mockMvc.perform(get(urlListado))
                 .andExpect(content().string(containsString("Limpiar cristales coche")));
     }
+
+    @Test
+    public void listaTareasFiltraPorBusquedaParcial() throws Exception {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        String url = "/usuarios/" + usuarioId + "/tareas";
+
+        this.mockMvc.perform(get(url).param("busqueda", "coche"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Lavar coche"),
+                        not(containsString("Renovar DNI"))
+                )));
+    }
+
+    @Test
+    public void listaTareasFiltraSinDistinguirMayusculas() throws Exception {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        String url = "/usuarios/" + usuarioId + "/tareas";
+
+        this.mockMvc.perform(get(url).param("busqueda", "COcHe"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Lavar coche"),
+                        not(containsString("Renovar DNI"))
+                )));
+    }
+
+    @Test
+    public void listaTareasConBusquedaVaciaOEspaciosMuestraTodasLasTareas() throws Exception {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        String url = "/usuarios/" + usuarioId + "/tareas";
+
+        this.mockMvc.perform(get(url).param("busqueda", "   "))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Lavar coche"),
+                        containsString("Renovar DNI")
+                )));
+    }
+
+    @Test
+    public void listaTareasConBusquedaExigeUsuarioPropietarioLogeado() throws Exception {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId + 999L);
+
+        String url = "/usuarios/" + usuarioId + "/tareas";
+
+        this.mockMvc.perform(get(url).param("busqueda", "coche"))
+                .andExpect(status().isUnauthorized());
+    }
 }
