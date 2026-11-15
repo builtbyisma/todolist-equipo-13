@@ -9,12 +9,16 @@
     <div class="row mt-3">
         <div class="col">
             <h2>Miembros del equipo <span th:text="${equipo.nombre}"></span></h2>
+            <div class="alert alert-success" th:if="${mensaje}" th:text="${mensaje}"></div>
+            <div class="alert alert-danger" th:if="${error}" th:text="${error}"></div>
             <table class="table table-striped">
                 <thead>
                 <tr>
                     <th scope="col">Identificador</th>
                     <th scope="col">Nombre</th>
                     <th scope="col">Correo electrónico</th>
+                    <th scope="col">Rol</th>
+                    <th scope="col" th:if="${puedeGestionarRoles}">Gestión de roles</th>
                 </tr>
                 </thead>
                 <tbody>
@@ -22,6 +26,20 @@
                     <td th:text="${miembro.id}"></td>
                     <td th:text="${miembro.nombre}"></td>
                     <td th:text="${miembro.email}"></td>
+                    <td th:text="${rolesMiembros[miembro.id]}"></td>
+                    <td th:if="${puedeGestionarRoles}">
+                        <form th:if="${rolesMiembros[miembro.id] != T(madstodolist.model.RolEquipo).PROPIETARIO}"
+                              th:action="@{/equipos/{id}/miembros/{idMiembro}/coordinador(id=${equipo.id},idMiembro=${miembro.id})}"
+                              method="post" class="d-inline">
+                            <button type="submit" class="btn btn-sm btn-outline-primary">Hacer coordinador</button>
+                        </form>
+                        <form th:if="${rolesMiembros[miembro.id] != T(madstodolist.model.RolEquipo).PROPIETARIO}"
+                              th:action="@{/equipos/{id}/transferir-propiedad(id=${equipo.id})}"
+                              method="post" class="d-inline">
+                            <input type="hidden" name="idNuevoPropietario" th:value="${miembro.id}">
+                            <button type="submit" class="btn btn-sm btn-outline-warning">Transferir propiedad</button>
+                        </form>
+                    </td>
                 </tr>
                 </tbody>
             </table>

@@ -6,6 +6,7 @@ import madstodolist.controller.exception.UsuarioNoLogeadoException;
 import madstodolist.controller.exception.UsuarioNoAdministradorException;
 import madstodolist.dto.EquipoData;
 import madstodolist.dto.UsuarioData;
+import madstodolist.model.RolEquipo;
 import madstodolist.service.EquipoService;
 import madstodolist.service.EquipoServiceException;
 import madstodolist.service.UsuarioService;
@@ -18,6 +19,10 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 @Controller
 public class EquipoController {
@@ -175,15 +180,62 @@ public class EquipoController {
 
     @GetMapping("/equipos/{id}/miembros")
     public String miembrosEquipo(@PathVariable("id") Long idEquipo, Model model) {
-        model.addAttribute("usuario", comprobarUsuarioLogeado());
+        UsuarioData usuario = comprobarUsuarioLogeado();
         EquipoData equipo;
         try {
             equipo = equipoService.recuperarEquipo(idEquipo);
         } catch (EquipoServiceException ex) {
             throw new EquipoNotFoundException();
         }
+        List<UsuarioData> miembros = equipoService.usuariosEquipo(idEquipo);
+        Map<Long, RolEquipo> rolesMiembros = new HashMap<>();
+        for (UsuarioData miembro : miembros) {
+            rolesMiembros.put(miembro.getId(), equipoService.obtenerRolUsuario(idEquipo, miembro.getId()));
+        }
+        model.addAttribute("usuario", usuario);
         model.addAttribute("equipo", equipo);
-        model.addAttribute("miembros", equipoService.usuariosEquipo(idEquipo));
+        model.addAttribute("miembros", miembros);
+        model.addAttribute("rolesMiembros", rolesMiembros);
+        model.addAttribute("puedeGestionarRoles",
+                rolesMiembros.get(usuario.getId()) == RolEquipo.PROPIETARIO);
         return "miembrosEquipo";
+    }
+
+    @PostMapping("/equipos/{id}/miembros/{idMiembro}/coordinador")
+    public String asignarRolCoordinador(@PathVariable("id") Long idEquipo,
+                                        @PathVariable("idMiembro") Long idMiembro,
+                                        RedirectAttributes flash) {
+        UsuarioData usuario = comprobarUsuarioLogeado();
+        comprobarEquipoExiste(idEquipo);
+        try {
+            equipoService.asignarRolCoordinador(idEquipo, usuario.getId(), idMiembro);
+            flash.addFlashAttribute("mensaje", "Rol de coordinador asignado correctamente");
+        } catch (EquipoServiceException ex) {
+            flash.addFlashAttribute("error", ex.getMessage());
+        }
+        return "redirect:/equipos/" + idEquipo + "/miembros";
+    }
+
+    @PostMapping("/equipos/{id}/transferir-propiedad")
+    public String transferirPropiedad(@PathVariable("id") Long idEquipo,
+                                      @RequestParam("idNuevoPropietario") Long idNuevoPropietario,
+                                      RedirectAttributes flash) {
+        UsuarioData usuario = comprobarUsuarioLogeado();
+        comprobarEquipoExiste(idEquipo);
+        try {
+            equipoService.transferirPropiedad(idEquipo, usuario.getId(), idNuevoPropietario);
+            flash.addFlashAttribute("mensaje", "Propiedad del equipo transferida correctamente");
+        } catch (EquipoServiceException ex) {
+            flash.addFlashAttribute("error", ex.getMessage());
+        }
+        return "redirect:/equipos/" + idEquipo + "/miembros";
+    }
+
+    private void comprobarEquipoExiste(Long idEquipo) {
+        try {
+            equipoService.recuperarEquipo(idEquipo);
+        } catch (EquipoServiceException ex) {
+            throw new EquipoNotFoundException();
+        }
     }
 }
