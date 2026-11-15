@@ -18,7 +18,7 @@
                     <th scope="col">Nombre</th>
                     <th scope="col">Correo electrónico</th>
                     <th scope="col">Rol</th>
-                    <th scope="col" th:if="${puedeGestionarRoles}">Gestión de roles</th>
+                    <th scope="col" th:if="${puedeGestionarRoles}">Acciones del equipo</th>
                 </tr>
                 </thead>
                 <tbody>
@@ -38,6 +38,12 @@
                               method="post" class="d-inline">
                             <input type="hidden" name="idNuevoPropietario" th:value="${miembro.id}">
                             <button type="submit" class="btn btn-sm btn-outline-warning">Transferir propiedad</button>
+                        </form>
+                        <form th:if="${rolesMiembros[miembro.id] != T(madstodolist.model.RolEquipo).PROPIETARIO}"
+                              th:action="@{/equipos/{id}/miembros/{idMiembro}/eliminar(id=${equipo.id},idMiembro=${miembro.id})}"
+                              method="post" class="d-inline"
+                              onsubmit="return confirm('¿Seguro que quieres eliminar a este miembro del equipo?');">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Eliminar miembro</button>
                         </form>
                     </td>
                 </tr>

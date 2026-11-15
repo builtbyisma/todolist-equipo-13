@@ -231,6 +231,21 @@ public class EquipoController {
         return "redirect:/equipos/" + idEquipo + "/miembros";
     }
 
+    @PostMapping("/equipos/{id}/miembros/{idMiembro}/eliminar")
+    public String eliminarMiembro(@PathVariable("id") Long idEquipo,
+                                  @PathVariable("idMiembro") Long idMiembro,
+                                  RedirectAttributes flash) {
+        UsuarioData usuario = comprobarUsuarioLogeado();
+        comprobarEquipoExiste(idEquipo);
+        try {
+            equipoService.eliminarMiembroDeEquipo(idEquipo, usuario.getId(), idMiembro);
+            flash.addFlashAttribute("mensaje", "Miembro eliminado del equipo correctamente");
+        } catch (EquipoServiceException ex) {
+            flash.addFlashAttribute("error", ex.getMessage());
+        }
+        return "redirect:/equipos/" + idEquipo + "/miembros";
+    }
+
     private void comprobarEquipoExiste(Long idEquipo) {
         try {
             equipoService.recuperarEquipo(idEquipo);

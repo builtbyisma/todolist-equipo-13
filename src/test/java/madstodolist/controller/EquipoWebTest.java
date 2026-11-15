@@ -642,13 +642,58 @@ public class EquipoWebTest {
                 .andExpect(content().string(containsString("<td>PROPIETARIO</td>")))
                 .andExpect(content().string(containsString("<td>COLABORADOR</td>")))
                 .andExpect(content().string(containsString("Hacer coordinador")))
-                .andExpect(content().string(containsString("Transferir propiedad")));
+                .andExpect(content().string(containsString("Transferir propiedad")))
+                .andExpect(content().string(containsString("Eliminar miembro")));
 
         mockMvc.perform(get("/equipos/" + equipo.getId() + "/miembros")
                         .session(sesion(miembro.getId())))
                 .andExpect(status().isOk())
                 .andExpect(content().string(not(containsString("Hacer coordinador"))))
-                .andExpect(content().string(not(containsString("Transferir propiedad"))));
+                .andExpect(content().string(not(containsString("Transferir propiedad"))))
+                .andExpect(content().string(not(containsString("Eliminar miembro"))));
+    }
+
+    @Test
+    public void propietarioPuedeEliminarMiembroDesdeLaVista() throws Exception {
+        UsuarioData propietario = crearUsuario(false);
+        UsuarioData miembro = new UsuarioData();
+        miembro.setEmail("miembro@ua.es");
+        miembro.setPassword("123");
+        miembro = usuarioService.registrar(miembro);
+        EquipoData equipo = equipoService.crearEquipo("Roles", propietario.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro.getId());
+
+        mockMvc.perform(post("/equipos/" + equipo.getId() + "/miembros/" + miembro.getId() + "/eliminar")
+                        .session(sesion(propietario.getId())))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/equipos/" + equipo.getId() + "/miembros"))
+                .andExpect(flash().attribute("mensaje", "Miembro eliminado del equipo correctamente"));
+
+        assertThat(equipoService.usuariosEquipo(equipo.getId())).containsExactly(propietario);
+    }
+
+    @Test
+    public void miembroNoPropietarioNoPuedeEliminarMiembrosDesdePeticionDirecta() throws Exception {
+        UsuarioData propietario = crearUsuario(false);
+        UsuarioData solicitante = new UsuarioData();
+        solicitante.setEmail("solicitante@ua.es");
+        solicitante.setPassword("123");
+        solicitante = usuarioService.registrar(solicitante);
+        UsuarioData miembro = new UsuarioData();
+        miembro.setEmail("miembro@ua.es");
+        miembro.setPassword("123");
+        miembro = usuarioService.registrar(miembro);
+        EquipoData equipo = equipoService.crearEquipo("Roles", propietario.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), solicitante.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro.getId());
+
+        mockMvc.perform(post("/equipos/" + equipo.getId() + "/miembros/" + miembro.getId() + "/eliminar")
+                        .session(sesion(solicitante.getId())))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(flash().attribute("error", "Solo el propietario puede eliminar miembros del equipo"));
+
+        assertThat(equipoService.usuariosEquipo(equipo.getId()))
+                .containsExactlyInAnyOrder(propietario, solicitante, miembro);
     }
 
     @Test
