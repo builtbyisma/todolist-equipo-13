@@ -17,12 +17,19 @@
                 <tr>
                     <th scope="col">Identificador</th>
                     <th scope="col">Tarea</th>
+                    <th scope="col" th:if="${puedeGestionarTareas}">Acciones</th>
                 </tr>
                 </thead>
                 <tbody>
                 <tr th:each="tarea : ${tareas}">
                     <td th:text="${tarea.id}"></td>
                     <td th:text="${tarea.titulo}"></td>
+                    <td th:if="${puedeGestionarTareas}">
+                        <a class="btn btn-sm btn-outline-primary"
+                           th:href="@{/equipos/{id}/tareas/{idTarea}/editar(id=${equipo.id},idTarea=${tarea.id})}">
+                            Modificar
+                        </a>
+                    </td>
                 </tr>
                 </tbody>
             </table>

@@ -76,6 +76,14 @@ public class TareaController {
         return rol == RolEquipo.PROPIETARIO || rol == RolEquipo.COORDINADOR;
     }
 
+    private TareaData tareaDeEquipo(Long idEquipo, Long idTarea) {
+        TareaData tarea = tareaService.findById(idTarea);
+        if (tarea == null || !idEquipo.equals(tarea.getEquipoId())) {
+            throw new TareaNotFoundException();
+        }
+        return tarea;
+    }
+
     private void comprobarPermisoGestionarTareas(RolEquipo rol) {
         if (!puedeGestionarTareas(rol)) {
             throw new UsuarioSinPermisoTareasEquipoException();
@@ -153,6 +161,39 @@ public class TareaController {
 
         tareaService.nuevaTareaEquipo(idEquipo, usuario.getId(), tareaData.getTitulo(), tareaData.getEstado());
         flash.addFlashAttribute("mensaje", "Tarea creada correctamente");
+        return "redirect:/equipos/" + idEquipo + "/tareas";
+    }
+
+    @GetMapping("/equipos/{id}/tareas/{idTarea}/editar")
+    public String formEditarTareaEquipo(@PathVariable("id") Long idEquipo,
+                                        @PathVariable("idTarea") Long idTarea,
+                                        Model model) {
+        UsuarioData usuario = usuarioActual();
+        EquipoData equipo = equipoExistente(idEquipo);
+        comprobarPermisoGestionarTareas(rolDelUsuarioEnEquipo(idEquipo, usuario.getId()));
+        TareaData tarea = tareaDeEquipo(idEquipo, idTarea);
+        TareaData tareaData = new TareaData();
+        tareaData.setTitulo(tarea.getTitulo());
+
+        model.addAttribute("usuario", usuario);
+        model.addAttribute("equipo", equipo);
+        model.addAttribute("tarea", tarea);
+        model.addAttribute("tareaData", tareaData);
+        return "formEditarTareaEquipo";
+    }
+
+    @PostMapping("/equipos/{id}/tareas/{idTarea}/editar")
+    public String editarTareaEquipo(@PathVariable("id") Long idEquipo,
+                                    @PathVariable("idTarea") Long idTarea,
+                                    @ModelAttribute("tareaData") TareaData tareaData,
+                                    RedirectAttributes flash) {
+        UsuarioData usuario = usuarioActual();
+        equipoExistente(idEquipo);
+        comprobarPermisoGestionarTareas(rolDelUsuarioEnEquipo(idEquipo, usuario.getId()));
+        tareaDeEquipo(idEquipo, idTarea);
+
+        tareaService.modificarTareaEquipo(idEquipo, usuario.getId(), idTarea, tareaData.getTitulo());
+        flash.addFlashAttribute("mensaje", "Tarea modificada correctamente");
         return "redirect:/equipos/" + idEquipo + "/tareas";
     }
 
