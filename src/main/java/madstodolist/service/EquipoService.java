@@ -146,6 +146,30 @@ public class EquipoService {
         return rol;
     }
 
+    @Transactional
+    public void asignarRolCoordinador(Long idEquipo, Long idUsuarioSolicitante, Long idUsuarioMiembro) {
+        if (idEquipo == null || idUsuarioSolicitante == null || idUsuarioMiembro == null) {
+            throw new EquipoServiceException("Los identificadores del equipo y de los usuarios son obligatorios");
+        }
+        Equipo equipo = equipoRepository.findById(idEquipo)
+                .orElseThrow(() -> new EquipoServiceException("No existe equipo con id " + idEquipo));
+        Usuario solicitante = usuarioRepository.findById(idUsuarioSolicitante)
+                .orElseThrow(() -> new EquipoServiceException("No existe usuario con id " + idUsuarioSolicitante));
+        Usuario miembro = usuarioRepository.findById(idUsuarioMiembro)
+                .orElseThrow(() -> new EquipoServiceException("No existe usuario con id " + idUsuarioMiembro));
+
+        if (equipo.getRolUsuario(solicitante) != RolEquipo.PROPIETARIO) {
+            throw new EquipoServiceException("Solo el propietario puede asignar el rol de coordinador");
+        }
+        if (equipo.getRolUsuario(miembro) == null) {
+            throw new EquipoServiceException("El usuario no pertenece al equipo");
+        }
+        if (equipo.getRolUsuario(miembro) == RolEquipo.PROPIETARIO) {
+            throw new EquipoServiceException("El propietario no puede ser coordinador");
+        }
+        equipo.setRolUsuario(miembro, RolEquipo.COORDINADOR);
+    }
+
     @Transactional(readOnly = true)
     public List<UsuarioData> usuariosEquipo(Long id) {
         Equipo equipo = equipoRepository.findById(id).orElse(null);

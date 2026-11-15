@@ -86,6 +86,15 @@ public class Equipo implements Serializable {
         return rolUsuario == null ? null : rolUsuario.getRol();
     }
 
+    public void setRolUsuario(Usuario usuario, RolEquipo rol) {
+        Objects.requireNonNull(rol);
+        EquipoUsuario rolUsuario = buscarRol(usuario);
+        if (rolUsuario == null) {
+            throw new IllegalArgumentException("El usuario no pertenece al equipo");
+        }
+        rolUsuario.setRol(rol);
+    }
+
     private EquipoUsuario buscarRol(Usuario usuario) {
         return roles.stream()
                 .filter(rol -> rol.getUsuario().equals(usuario))

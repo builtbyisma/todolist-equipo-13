@@ -67,6 +67,38 @@ public class EquipoServiceTest {
                 .isEqualTo(RolEquipo.COLABORADOR);
     }
 
+    @Test
+    public void soloElPropietarioPuedeAsignarRolCoordinador() {
+        UsuarioData propietarioData = new UsuarioData();
+        propietarioData.setEmail("propietario@ua");
+        propietarioData.setPassword("123");
+        UsuarioData propietario = usuarioService.registrar(propietarioData);
+        UsuarioData colaboradorData = new UsuarioData();
+        colaboradorData.setEmail("colaborador@ua");
+        colaboradorData.setPassword("456");
+        UsuarioData colaborador = usuarioService.registrar(colaboradorData);
+        UsuarioData miembroData = new UsuarioData();
+        miembroData.setEmail("miembro@ua");
+        miembroData.setPassword("789");
+        UsuarioData miembro = usuarioService.registrar(miembroData);
+
+        EquipoData equipo = equipoService.crearEquipo("Proyecto 1", propietario.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), colaborador.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro.getId());
+
+        assertThatThrownBy(() -> equipoService.asignarRolCoordinador(
+                equipo.getId(), colaborador.getId(), miembro.getId()))
+                .isInstanceOf(EquipoServiceException.class)
+                .hasMessage("Solo el propietario puede asignar el rol de coordinador");
+        assertThat(equipoService.obtenerRolUsuario(equipo.getId(), miembro.getId()))
+                .isEqualTo(RolEquipo.COLABORADOR);
+
+        equipoService.asignarRolCoordinador(equipo.getId(), propietario.getId(), miembro.getId());
+
+        assertThat(equipoService.obtenerRolUsuario(equipo.getId(), miembro.getId()))
+                .isEqualTo(RolEquipo.COORDINADOR);
+    }
+
     @ParameterizedTest
     @NullAndEmptySource
     @ValueSource(strings = {" ", " \t\n"})
