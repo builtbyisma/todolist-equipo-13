@@ -13,6 +13,8 @@ import java.text.SimpleDateFormat;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import java.util.HashSet;
+import java.util.Set;
 
 @SpringBootTest
 @Sql(scripts = "/clean-db.sql")
@@ -185,5 +187,21 @@ public class UsuarioTest {
         // se obtiene el usuario correcto.
 
         assertThat(usuarioBD.getNombre()).isEqualTo("Usuario Ejemplo");
+    }
+
+    @Test
+    public void usuarioPermaneceEnSetTrasModificarEmail() {
+        // GIVEN
+        Usuario usuario = new Usuario("original@ua.es");
+        usuario.setId(1L);
+
+        Set<Usuario> usuarios = new HashSet<>();
+        usuarios.add(usuario);
+
+        // WHEN
+        usuario.setEmail("nuevo@ua.es");
+
+        // THEN
+        assertThat(usuarios.contains(usuario)).isTrue();
     }
 }

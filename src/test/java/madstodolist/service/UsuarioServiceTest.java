@@ -1,17 +1,19 @@
 package madstodolist.service;
 
-import madstodolist.dto.UsuarioData;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
+
+import java.sql.Date;
+import java.util.List;
+
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.jdbc.Sql;
 
-import java.util.List;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.assertj.core.api.Assertions.tuple;
+import madstodolist.dto.UsuarioData;
 
 @SpringBootTest
 @Sql(scripts = "/clean-db.sql")
@@ -274,5 +276,305 @@ public class UsuarioServiceTest {
         assertThat(usuario.getId()).isEqualTo(usuarioId);
         assertThat(usuario.getEmail()).isEqualTo("user@ua");
         assertThat(usuario.getNombre()).isEqualTo("Usuario Ejemplo");
+    }
+
+    @Test
+    //AM
+    public void consultarPerfilDevuelveDatosSinPassword() {
+        // GIVEN
+        // Un usuario en la BD
+
+        Long usuarioId = addUsuarioBD();
+
+        // WHEN
+        // Consultamos el perfil del usuario mediante su ID
+
+        UsuarioData perfil = usuarioService.consultarPerfil(usuarioId);
+
+        // THEN
+        //El perfil contiene los datos correctos y no incluye la contraseña
+
+        assertThat(perfil.getId()).isEqualTo(usuarioId);
+        assertThat(perfil.getEmail()).isEqualTo("user@ua");
+        assertThat(perfil.getNombre()).isEqualTo("Usuario Ejemplo");
+        assertThat(perfil.getPassword()).isNull();
+        assertThat(usuarioService.findById(usuarioId).getPassword())
+        .isEqualTo("123");
+    }
+
+    @Test
+    //AM
+    public void consultarPerfilUsuarioInexistenteDevuelveNull() {
+        // WHEN
+        // Consultamos el perfil de un usuario con un ID inexistente
+        UsuarioData perfil = usuarioService.consultarPerfil(Long.MAX_VALUE);
+
+        // THEN
+        // El perfil obtenido es null
+        assertThat(perfil).isNull();
+    }
+
+    @Test
+    //AM 
+    public void consultarPerfilConCamposOpcionalesVacios() {
+        // GIVEN
+        // Un usuario en la BD con los campos opcionales vacios
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail("sin.datos@ua.es");
+        usuario.setPassword("123");
+
+        Long usuarioId = usuarioService.registrar(usuario).getId();
+
+        // WHEN
+        // Consultamos el perfil del usuario mediante su ID
+        UsuarioData perfil = usuarioService.consultarPerfil(usuarioId);
+
+        // THEN
+        // El perfil mantiene los campos opcionales vacios y no incluye la contraseña
+        assertThat(perfil.getId()).isEqualTo(usuarioId);
+        assertThat(perfil.getEmail()).isEqualTo("sin.datos@ua.es");
+        assertThat(perfil.getNombre()).isNull();
+        assertThat(perfil.getFechaNacimiento()).isNull();
+        assertThat(perfil.getPassword()).isNull();
+    }
+
+    @Test
+    // AM
+    public void modificarDatosUsuarioActualizaNombreSinAlterarCamposProtegidos() {
+        // GIVEN
+        // Un usuario en la BD y cambios en su nombre y campos protegidos.
+
+        Long usuarioId = addUsuarioBD();
+
+        UsuarioData cambios = new UsuarioData();
+        cambios.setId(Long.MAX_VALUE);
+        cambios.setEmail("user@ua");
+        cambios.setNombre("Nombre actualizado");
+        cambios.setPassword("password-no-permitida");
+        cambios.setAdministrador(true);
+        cambios.setBloqueado(true);
+
+        // WHEN
+        // Modificamos los datos del usuario.
+        UsuarioData resultado =
+                usuarioService.modificarDatosUsuario(usuarioId, cambios);
+
+        // THEN
+        // Se actualiza el nombre sin modificar los campos protegidos.
+        UsuarioData usuarioBD = usuarioService.findById(usuarioId);
+
+        assertThat(resultado.getNombre()).isEqualTo("Nombre actualizado");
+        assertThat(resultado.getPassword()).isNull();
+
+        assertThat(usuarioBD.getId()).isEqualTo(usuarioId);
+        assertThat(usuarioBD.getNombre()).isEqualTo("Nombre actualizado");
+        assertThat(usuarioBD.getEmail()).isEqualTo("user@ua");
+        assertThat(usuarioBD.getPassword()).isEqualTo("123");
+        assertThat(usuarioBD.isAdministrador()).isFalse();
+        assertThat(usuarioBD.isBloqueado()).isFalse();
+    }
+
+    @Test
+    //AM
+    public void modificarDatosUsuarioInexistenteDevuelveError() {
+        // GIVEN
+        // Unos cambios para un usuario inexistente en la BD.
+        UsuarioData cambios = new UsuarioData();
+        cambios.setNombre("Nuevo nombre");
+
+        // WHEN, THEN
+        // La modificación lanza una excepción y la BD permanece vacía.
+        assertThatThrownBy(() ->
+                usuarioService.modificarDatosUsuario(Long.MAX_VALUE, cambios))
+                .isInstanceOf(UsuarioServiceException.class)
+                .hasMessage("El usuario no existe");
+
+        assertThat(usuarioService.findAll()).isEmpty();
+    }
+
+    @Test
+    public void modificarDatosUsuarioActualizaFechaNacimiento() {
+        // GIVEN
+        Long usuarioId = addUsuarioBD();
+
+        Date nuevaFecha = Date.valueOf("2003-05-15");
+
+        UsuarioData cambios = new UsuarioData();
+        cambios.setNombre("Usuario Ejemplo");
+        cambios.setEmail("user@ua");
+        cambios.setFechaNacimiento(nuevaFecha);
+
+        // WHEN
+        UsuarioData resultado =
+                usuarioService.modificarDatosUsuario(usuarioId, cambios);
+
+        // THEN
+        assertThat(resultado.getFechaNacimiento())
+                .isEqualTo(nuevaFecha);
+
+        UsuarioData usuarioBD = usuarioService.findById(usuarioId);
+
+        assertThat(usuarioBD.getFechaNacimiento())
+                .isEqualTo(nuevaFecha);
+
+        assertThat(usuarioBD.getNombre())
+                .isEqualTo("Usuario Ejemplo");
+    }
+
+    @Test
+    public void modificarDatosUsuarioActualizaEmail() {
+        // GIVEN
+        Long usuarioId = addUsuarioBD();
+
+        UsuarioData cambios = new UsuarioData();
+        cambios.setNombre("Usuario Ejemplo");
+        cambios.setEmail("nuevo@ua.es");
+
+        // WHEN
+        UsuarioData resultado =
+                usuarioService.modificarDatosUsuario(usuarioId, cambios);
+
+        // THEN
+        assertThat(resultado.getEmail()).isEqualTo("nuevo@ua.es");
+        assertThat(resultado.getPassword()).isNull();
+
+        // El correo anterior deja de estar registrado
+        assertThat(usuarioService.findByEmail("user@ua")).isNull();
+
+        // El nuevo correo identifica al mismo usuario
+        UsuarioData usuarioBD =
+                usuarioService.findByEmail("nuevo@ua.es");
+
+        assertThat(usuarioBD).isNotNull();
+        assertThat(usuarioBD.getId()).isEqualTo(usuarioId);
+        assertThat(usuarioBD.getPassword()).isEqualTo("123");
+
+        // Puede iniciar sesión con el nuevo correo
+        assertThat(usuarioService.login("nuevo@ua.es", "123"))
+                .isEqualTo(UsuarioService.LoginStatus.LOGIN_OK);
+    }
+
+    @Test
+    public void modificarDatosUsuarioRechazaEmailDuplicado() {
+        // GIVEN
+        Long usuarioId = addUsuarioBD();
+
+        UsuarioData segundoUsuario = new UsuarioData();
+        segundoUsuario.setEmail("otro@ua.es");
+        segundoUsuario.setPassword("456");
+
+        Long segundoId = usuarioService.registrar(segundoUsuario).getId();
+
+        UsuarioData cambios = new UsuarioData();
+        cambios.setNombre("Nombre actualizado");
+        cambios.setEmail("otro@ua.es");
+
+        // WHEN, THEN
+        assertThatThrownBy(() ->
+                usuarioService.modificarDatosUsuario(usuarioId, cambios))
+                .isInstanceOf(UsuarioServiceException.class)
+                .hasMessage("El usuario otro@ua.es ya está registrado");
+
+        // Ninguna cuenta debe modificarse
+        UsuarioData primero = usuarioService.findById(usuarioId);
+        UsuarioData segundo = usuarioService.findById(segundoId);
+
+        assertThat(primero.getEmail()).isEqualTo("user@ua");
+        assertThat(primero.getNombre()).isEqualTo("Usuario Ejemplo");
+        assertThat(segundo.getEmail()).isEqualTo("otro@ua.es");
+        assertThat(usuarioService.findAll()).hasSize(2);
+    }
+
+    @Test
+    public void modificarDatosUsuarioRechazaEmailNulo() {
+        // GIVEN
+        Long usuarioId = addUsuarioBD();
+
+        UsuarioData cambios = new UsuarioData();
+        cambios.setNombre("Nombre actualizado");
+        cambios.setEmail(null);
+
+        // WHEN, THEN
+        assertThatThrownBy(() ->
+                usuarioService.modificarDatosUsuario(usuarioId, cambios))
+                .isInstanceOf(UsuarioServiceException.class)
+                .hasMessage("El usuario no tiene email");
+
+        // Comprobar que los datos originales no cambian
+        UsuarioData usuarioBD = usuarioService.findById(usuarioId);
+
+        assertThat(usuarioBD.getEmail()).isEqualTo("user@ua");
+        assertThat(usuarioBD.getNombre()).isEqualTo("Usuario Ejemplo");
+    }
+
+    @Test
+    public void modificarDatosUsuarioRechazaEmailVacio() {
+        // GIVEN
+        Long usuarioId = addUsuarioBD();
+
+        UsuarioData cambios = new UsuarioData();
+        cambios.setNombre("Nombre actualizado");
+        cambios.setEmail("");
+
+        // WHEN, THEN
+        assertThatThrownBy(() ->
+                usuarioService.modificarDatosUsuario(usuarioId, cambios))
+                .isInstanceOf(UsuarioServiceException.class)
+                .hasMessage("El usuario no tiene email");
+
+        // Comprobar que los datos originales no cambian
+        UsuarioData usuarioBD = usuarioService.findById(usuarioId);
+
+        assertThat(usuarioBD.getEmail()).isEqualTo("user@ua");
+        assertThat(usuarioBD.getNombre()).isEqualTo("Usuario Ejemplo");
+    }
+
+    @Test
+    public void modificarDatosUsuarioRechazaEmailConEspacios() {
+        // GIVEN
+        Long usuarioId = addUsuarioBD();
+
+        UsuarioData cambios = new UsuarioData();
+        cambios.setNombre("Nombre actualizado");
+        cambios.setEmail("   ");
+
+        // WHEN, THEN
+        assertThatThrownBy(() ->
+                usuarioService.modificarDatosUsuario(usuarioId, cambios))
+                .isInstanceOf(UsuarioServiceException.class)
+                .hasMessage("El usuario no tiene email");
+
+        // Comprobar que los datos originales permanecen intactos
+        UsuarioData usuarioBD = usuarioService.findById(usuarioId);
+
+        assertThat(usuarioBD.getEmail()).isEqualTo("user@ua");
+        assertThat(usuarioBD.getNombre()).isEqualTo("Usuario Ejemplo");
+    }
+
+    @Test
+    public void modificarDatosUsuarioSinCambiosConservaDatos() {
+        // GIVEN
+        Long usuarioId = addUsuarioBD();
+        UsuarioData cambios = usuarioService.findById(usuarioId);
+
+        // WHEN
+        UsuarioData resultado =
+                usuarioService.modificarDatosUsuario(usuarioId, cambios);
+
+        // THEN
+        assertThat(resultado.getId()).isEqualTo(usuarioId);
+        assertThat(resultado.getEmail()).isEqualTo("user@ua");
+        assertThat(resultado.getNombre()).isEqualTo("Usuario Ejemplo");
+        assertThat(resultado.getPassword()).isNull();
+
+        // Comprobar los datos persistidos
+        UsuarioData usuarioBD = usuarioService.findById(usuarioId);
+
+        assertThat(usuarioBD.getId()).isEqualTo(usuarioId);
+        assertThat(usuarioBD.getEmail()).isEqualTo("user@ua");
+        assertThat(usuarioBD.getNombre()).isEqualTo("Usuario Ejemplo");
+        assertThat(usuarioBD.getPassword()).isEqualTo("123");
+        assertThat(usuarioBD.isAdministrador()).isFalse();
+        assertThat(usuarioBD.isBloqueado()).isFalse();
     }
 }

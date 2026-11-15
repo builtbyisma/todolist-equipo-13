@@ -107,4 +107,48 @@ public class UsuarioService {
             return modelMapper.map(usuario, UsuarioData.class);
         }
     }
+
+    //AM
+    @Transactional(readOnly = true)
+    public UsuarioData consultarPerfil(Long usuarioId) {
+        UsuarioData usuario = findById(usuarioId);
+
+        if (usuario != null) {
+            usuario.setPassword(null);
+        }
+
+        return usuario;
+    }
+    
+    @Transactional
+    public UsuarioData modificarDatosUsuario(Long usuarioId,
+                                            UsuarioData cambios) {
+
+        Usuario usuario = usuarioRepository.findById(usuarioId)
+                .orElseThrow(() ->
+                        new UsuarioServiceException("El usuario no existe"));
+        
+        if (cambios == null || cambios.getEmail() == null
+                || cambios.getEmail().trim().isEmpty()) {
+            throw new UsuarioServiceException("El usuario no tiene email");
+        }
+
+        Optional<Usuario> usuarioConEmail =
+                usuarioRepository.findByEmail(cambios.getEmail());
+
+        if (usuarioConEmail.isPresent() &&
+                !usuarioConEmail.get().getId().equals(usuario.getId())) {
+            throw new UsuarioServiceException(
+                    "El usuario " + cambios.getEmail() + " ya está registrado");
+        }
+
+        usuario.setNombre(cambios.getNombre());
+        usuario.setFechaNacimiento(cambios.getFechaNacimiento());
+        usuario.setEmail(cambios.getEmail());
+
+        UsuarioData resultado = modelMapper.map(usuario, UsuarioData.class);
+        resultado.setPassword(null);
+
+        return resultado;
+    }
 }

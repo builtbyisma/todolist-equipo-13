@@ -368,4 +368,142 @@ public class TareaWebTest {
                 .andExpect(content().string(containsString("background-color:#ccff00")))
                 .andExpect(content().string(containsString("background-color:#39ff14")));
     }
+    
+    @Test
+    public void listaTareasFiltraPorBusquedaParcial() throws Exception {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        String url = "/usuarios/" + usuarioId + "/tareas";
+
+        this.mockMvc.perform(get(url).param("busqueda", "coche"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Lavar coche"),
+                        not(containsString("Renovar DNI"))
+                )));
+    }
+
+    @Test
+    public void listaTareasFiltraSinDistinguirMayusculas() throws Exception {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        String url = "/usuarios/" + usuarioId + "/tareas";
+
+        this.mockMvc.perform(get(url).param("busqueda", "COcHe"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Lavar coche"),
+                        not(containsString("Renovar DNI"))
+                )));
+    }
+
+    @Test
+    public void listaTareasConBusquedaVaciaOEspaciosMuestraTodasLasTareas() throws Exception {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        String url = "/usuarios/" + usuarioId + "/tareas";
+
+        this.mockMvc.perform(get(url).param("busqueda", "   "))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Lavar coche"),
+                        containsString("Renovar DNI")
+                )));
+    }
+
+    @Test
+    public void listaTareasConBusquedaExigeUsuarioPropietarioLogeado() throws Exception {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId + 999L);
+
+        String url = "/usuarios/" + usuarioId + "/tareas";
+
+        this.mockMvc.perform(get(url).param("busqueda", "coche"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    public void listaTareasMuestraBarraDeBusqueda() throws Exception {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        String url = "/usuarios/" + usuarioId + "/tareas";
+
+        this.mockMvc.perform(get(url))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("id=\"busquedaTareas\""),
+                        containsString("name=\"busqueda\""),
+                        containsString("placeholder=\"Buscar tareas por título...\""),
+                        not(containsString("No se encontraron tareas que coincidan con la búsqueda."))
+                )));
+    }
+
+    @Test
+    public void listaTareasConservaTerminoBuscadoEnElCampo() throws Exception {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        String url = "/usuarios/" + usuarioId + "/tareas";
+
+        this.mockMvc.perform(get(url).param("busqueda", "coche"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("value=\"coche\"")));
+    }
+
+    @Test
+    public void listaTareasSinCoincidenciasMuestraMensajeInformativo() throws Exception {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        String url = "/usuarios/" + usuarioId + "/tareas";
+
+        this.mockMvc.perform(get(url).param("busqueda", "bicicleta"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        not(containsString("Lavar coche")),
+                        not(containsString("Renovar DNI")),
+                        containsString("No se encontraron tareas que coincidan con la búsqueda.")
+                )));
+    }
+
+    @Test
+    public void listaTareasPeticionAjaxDevuelveFragmentoActualizadoSinRecarga() throws Exception {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        String url = "/usuarios/" + usuarioId + "/tareas";
+
+        this.mockMvc.perform(get(url)
+                        .param("busqueda", "coche")
+                        .header("X-Requested-With", "XMLHttpRequest"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("id=\"contenedorTareas\""),
+                        containsString("Lavar coche"),
+                        not(containsString("Renovar DNI")),
+                        not(containsString("navbar-brand"))
+                )));
+    }
+
+    @Test
+    public void listaTareasIncluyeActualizacionDinamicaSinRecarga() throws Exception {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        String url = "/usuarios/" + usuarioId + "/tareas";
+
+        this.mockMvc.perform(get(url))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("id=\"formBusquedaTareas\""),
+                        containsString("id=\"contenedorTareas\""),
+                        containsString("function actualizarListadoTareas("),
+                        containsString("'X-Requested-With': 'XMLHttpRequest'"),
+                        containsString("inputBusqueda.addEventListener('input'")
+                )));
+    }
 }

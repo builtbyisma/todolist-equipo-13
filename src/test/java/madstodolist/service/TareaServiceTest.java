@@ -1,7 +1,10 @@
 package madstodolist.service;
 
 import madstodolist.dto.TareaData;
+import madstodolist.dto.EquipoData;
 import madstodolist.dto.UsuarioData;
+import madstodolist.repository.TareaRepository;
+import madstodolist.service.EquipoService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -28,6 +31,12 @@ public class TareaServiceTest {
 
     @Autowired
     TareaService tareaService;
+
+    @Autowired
+    EquipoService equipoService;
+
+    @Autowired
+    TareaRepository tareaRepository;
 
     // Método para inicializar los datos de prueba en la BD
     // Devuelve un mapa con los identificadores del usuario y de la primera tarea añadida
@@ -155,6 +164,297 @@ public class TareaServiceTest {
 
         // THEN: el resultado está vacío
         assertThat(tareas).isEmpty();
+    }
+
+    @Test
+    public void propietarioPuedeCrearTareaAsociadaAlEquipo() {
+        UsuarioData propietario = new UsuarioData();
+        propietario.setEmail("propietario@ua");
+        propietario.setPassword("123");
+        propietario = usuarioService.registrar(propietario);
+        EquipoData equipo = equipoService.crearEquipo("Proyecto", propietario.getId());
+
+        TareaData creada = tareaService.nuevaTareaEquipo(
+                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente");
+        TareaData recuperada = tareaService.findById(creada.getId());
+
+        assertThat(recuperada.getTitulo()).isEqualTo("Preparar entrega");
+        assertThat(recuperada.getUsuarioId()).isEqualTo(propietario.getId());
+        assertThat(recuperada.getEquipoId()).isEqualTo(equipo.getId());
+    }
+
+    @Test
+    public void coordinadorPuedeCrearTareaAsociadaAlEquipo() {
+        UsuarioData propietario = new UsuarioData();
+        propietario.setEmail("propietario@ua");
+        propietario.setPassword("123");
+        propietario = usuarioService.registrar(propietario);
+        UsuarioData coordinador = new UsuarioData();
+        coordinador.setEmail("coordinador@ua");
+        coordinador.setPassword("456");
+        coordinador = usuarioService.registrar(coordinador);
+        EquipoData equipo = equipoService.crearEquipo("Proyecto", propietario.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), coordinador.getId());
+        equipoService.asignarRolCoordinador(equipo.getId(), propietario.getId(), coordinador.getId());
+
+        TareaData creada = tareaService.nuevaTareaEquipo(
+                equipo.getId(), coordinador.getId(), "Revisar entrega", "Pendiente");
+        TareaData recuperada = tareaService.findById(creada.getId());
+
+        assertThat(recuperada.getUsuarioId()).isEqualTo(coordinador.getId());
+        assertThat(recuperada.getEquipoId()).isEqualTo(equipo.getId());
+        assertThat(recuperada.getTitulo()).isEqualTo("Revisar entrega");
+    }
+
+    @Test
+    public void colaboradorNoPuedeCrearTareaDeEquipo() {
+        UsuarioData propietario = new UsuarioData();
+        propietario.setEmail("propietario@ua");
+        propietario.setPassword("123");
+        propietario = usuarioService.registrar(propietario);
+        UsuarioData colaborador = new UsuarioData();
+        colaborador.setEmail("colaborador@ua");
+        colaborador.setPassword("456");
+        colaborador = usuarioService.registrar(colaborador);
+        EquipoData equipo = equipoService.crearEquipo("Proyecto", propietario.getId());
+        Long colaboradorId = colaborador.getId();
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), colaboradorId);
+
+        assertThatThrownBy(() -> tareaService.nuevaTareaEquipo(
+                equipo.getId(), colaboradorId, "Tarea no autorizada", "Pendiente"))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessage("Solo el propietario o el coordinador puede crear tareas de equipo");
+
+        assertThat(tareaRepository.count()).isZero();
+    }
+
+    @Test
+    public void soloLosMiembrosPuedenConsultarTareasDeEquipo() {
+        UsuarioData propietario = new UsuarioData();
+        propietario.setEmail("propietario@ua");
+        propietario.setPassword("123");
+        propietario = usuarioService.registrar(propietario);
+        UsuarioData miembro = new UsuarioData();
+        miembro.setEmail("miembro@ua");
+        miembro.setPassword("456");
+        miembro = usuarioService.registrar(miembro);
+        UsuarioData ajeno = new UsuarioData();
+        ajeno.setEmail("ajeno@ua");
+        ajeno.setPassword("789");
+        ajeno = usuarioService.registrar(ajeno);
+        EquipoData equipo = equipoService.crearEquipo("Proyecto", propietario.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro.getId());
+        tareaService.nuevaTareaEquipo(equipo.getId(), propietario.getId(), "Acta de reunión", "Pendiente");
+        Long ajenoId = ajeno.getId();
+
+        assertThat(tareaService.tareasEquipo(equipo.getId(), miembro.getId()))
+                .extracting(TareaData::getTitulo).containsExactly("Acta de reunión");
+        assertThatThrownBy(() -> tareaService.tareasEquipo(equipo.getId(), ajenoId))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessage("El usuario no pertenece al equipo");
+    }
+
+    @Test
+    public void tareasDeUnEquipoNoAparecenEnOtro() {
+        UsuarioData propietario = new UsuarioData();
+        propietario.setEmail("propietario@ua");
+        propietario.setPassword("123");
+        propietario = usuarioService.registrar(propietario);
+        EquipoData equipoUno = equipoService.crearEquipo("Proyecto uno", propietario.getId());
+        EquipoData equipoDos = equipoService.crearEquipo("Proyecto dos", propietario.getId());
+        tareaService.nuevaTareaEquipo(equipoUno.getId(), propietario.getId(), "Tarea uno", "Pendiente");
+        tareaService.nuevaTareaEquipo(equipoDos.getId(), propietario.getId(), "Tarea dos", "Pendiente");
+
+        assertThat(tareaService.tareasEquipo(equipoUno.getId(), propietario.getId()))
+                .extracting(TareaData::getTitulo).containsExactly("Tarea uno");
+        assertThat(tareaService.tareasEquipo(equipoDos.getId(), propietario.getId()))
+                .extracting(TareaData::getTitulo).containsExactly("Tarea dos");
+    }
+
+    @Test
+    public void propietarioNoPuedeModificarTareaDeOtroEquipo() {
+        UsuarioData propietarioUno = new UsuarioData();
+        propietarioUno.setEmail("propietario-uno@ua");
+        propietarioUno.setPassword("123");
+        propietarioUno = usuarioService.registrar(propietarioUno);
+        UsuarioData propietarioDos = new UsuarioData();
+        propietarioDos.setEmail("propietario-dos@ua");
+        propietarioDos.setPassword("456");
+        propietarioDos = usuarioService.registrar(propietarioDos);
+        EquipoData equipoUno = equipoService.crearEquipo("Proyecto uno", propietarioUno.getId());
+        EquipoData equipoDos = equipoService.crearEquipo("Proyecto dos", propietarioDos.getId());
+        TareaData tareaDos = tareaService.nuevaTareaEquipo(
+                equipoDos.getId(), propietarioDos.getId(), "Tarea de otro equipo", "Pendiente");
+        Long propietarioUnoId = propietarioUno.getId();
+
+        assertThatThrownBy(() -> tareaService.modificarTareaEquipo(
+                equipoUno.getId(), propietarioUnoId, tareaDos.getId(), "Cambio no autorizado"))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessage("La tarea no pertenece al equipo");
+
+        TareaData recuperada = tareaService.findById(tareaDos.getId());
+        assertThat(recuperada.getTitulo()).isEqualTo("Tarea de otro equipo");
+        assertThat(recuperada.getEquipoId()).isEqualTo(equipoDos.getId());
+    }
+
+    @Test
+    public void propietarioNoPuedeEliminarTareaDeOtroEquipo() {
+        UsuarioData propietarioUno = new UsuarioData();
+        propietarioUno.setEmail("propietario-uno@ua");
+        propietarioUno.setPassword("123");
+        propietarioUno = usuarioService.registrar(propietarioUno);
+        UsuarioData propietarioDos = new UsuarioData();
+        propietarioDos.setEmail("propietario-dos@ua");
+        propietarioDos.setPassword("456");
+        propietarioDos = usuarioService.registrar(propietarioDos);
+        EquipoData equipoUno = equipoService.crearEquipo("Proyecto uno", propietarioUno.getId());
+        EquipoData equipoDos = equipoService.crearEquipo("Proyecto dos", propietarioDos.getId());
+        TareaData tareaDos = tareaService.nuevaTareaEquipo(
+                equipoDos.getId(), propietarioDos.getId(), "Tarea de otro equipo", "Pendiente");
+        Long propietarioUnoId = propietarioUno.getId();
+
+        assertThatThrownBy(() -> tareaService.eliminarTareaEquipo(
+                equipoUno.getId(), propietarioUnoId, tareaDos.getId()))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessage("La tarea no pertenece al equipo");
+
+        assertThat(tareaService.findById(tareaDos.getId())).isNotNull();
+        assertThat(tareaService.tareasEquipo(equipoDos.getId(), propietarioDos.getId()))
+                .extracting(TareaData::getId).containsExactly(tareaDos.getId());
+    }
+
+    @Test
+    public void propietarioPuedeModificarTareaDeEquipo() {
+        UsuarioData propietario = new UsuarioData();
+        propietario.setEmail("propietario@ua");
+        propietario.setPassword("123");
+        propietario = usuarioService.registrar(propietario);
+        EquipoData equipo = equipoService.crearEquipo("Proyecto", propietario.getId());
+        TareaData tarea = tareaService.nuevaTareaEquipo(
+                equipo.getId(), propietario.getId(), "Título original", "Pendiente");
+
+        tareaService.modificarTareaEquipo(equipo.getId(), propietario.getId(), tarea.getId(), "Título actualizado");
+        TareaData recuperada = tareaService.findById(tarea.getId());
+
+        assertThat(recuperada.getTitulo()).isEqualTo("Título actualizado");
+        assertThat(recuperada.getEquipoId()).isEqualTo(equipo.getId());
+        assertThat(recuperada.getUsuarioId()).isEqualTo(propietario.getId());
+    }
+
+    @Test
+    public void coordinadorPuedeModificarTareaCreadaPorElPropietario() {
+        UsuarioData propietario = new UsuarioData();
+        propietario.setEmail("propietario@ua");
+        propietario.setPassword("123");
+        propietario = usuarioService.registrar(propietario);
+        UsuarioData coordinador = new UsuarioData();
+        coordinador.setEmail("coordinador@ua");
+        coordinador.setPassword("456");
+        coordinador = usuarioService.registrar(coordinador);
+        EquipoData equipo = equipoService.crearEquipo("Proyecto", propietario.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), coordinador.getId());
+        equipoService.asignarRolCoordinador(equipo.getId(), propietario.getId(), coordinador.getId());
+        TareaData tarea = tareaService.nuevaTareaEquipo(
+                equipo.getId(), propietario.getId(), "Título original", "Pendiente");
+
+        tareaService.modificarTareaEquipo(equipo.getId(), coordinador.getId(), tarea.getId(), "Título coordinado");
+        TareaData recuperada = tareaService.findById(tarea.getId());
+
+        assertThat(recuperada.getTitulo()).isEqualTo("Título coordinado");
+        assertThat(recuperada.getEquipoId()).isEqualTo(equipo.getId());
+        assertThat(recuperada.getUsuarioId()).isEqualTo(propietario.getId());
+    }
+
+    @Test
+    public void colaboradorNoPuedeModificarTareaDeEquipo() {
+        UsuarioData propietario = new UsuarioData();
+        propietario.setEmail("propietario@ua");
+        propietario.setPassword("123");
+        propietario = usuarioService.registrar(propietario);
+        UsuarioData colaborador = new UsuarioData();
+        colaborador.setEmail("colaborador@ua");
+        colaborador.setPassword("456");
+        colaborador = usuarioService.registrar(colaborador);
+        EquipoData equipo = equipoService.crearEquipo("Proyecto", propietario.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), colaborador.getId());
+        TareaData tarea = tareaService.nuevaTareaEquipo(
+                equipo.getId(), propietario.getId(), "Título original", "Pendiente");
+        Long colaboradorId = colaborador.getId();
+
+        assertThatThrownBy(() -> tareaService.modificarTareaEquipo(
+                equipo.getId(), colaboradorId, tarea.getId(), "Cambio no autorizado"))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessage("Solo el propietario o el coordinador puede modificar tareas de equipo");
+
+        assertThat(tareaService.findById(tarea.getId()).getTitulo()).isEqualTo("Título original");
+    }
+
+    @Test
+    public void propietarioPuedeEliminarTareaDeEquipo() {
+        UsuarioData propietario = new UsuarioData();
+        propietario.setEmail("propietario@ua");
+        propietario.setPassword("123");
+        propietario = usuarioService.registrar(propietario);
+        EquipoData equipo = equipoService.crearEquipo("Proyecto", propietario.getId());
+        TareaData tarea = tareaService.nuevaTareaEquipo(
+                equipo.getId(), propietario.getId(), "Tarea a eliminar", "Pendiente");
+
+        tareaService.eliminarTareaEquipo(equipo.getId(), propietario.getId(), tarea.getId());
+
+        assertThat(tareaService.findById(tarea.getId())).isNull();
+        assertThat(tareaService.tareasEquipo(equipo.getId(), propietario.getId())).isEmpty();
+    }
+
+    @Test
+    public void coordinadorPuedeEliminarTareasDeEquipo() {
+        UsuarioData propietario = new UsuarioData();
+        propietario.setEmail("propietario@ua");
+        propietario.setPassword("123");
+        propietario = usuarioService.registrar(propietario);
+        UsuarioData coordinador = new UsuarioData();
+        coordinador.setEmail("coordinador@ua");
+        coordinador.setPassword("456");
+        coordinador = usuarioService.registrar(coordinador);
+        EquipoData equipo = equipoService.crearEquipo("Proyecto", propietario.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), coordinador.getId());
+        equipoService.asignarRolCoordinador(equipo.getId(), propietario.getId(), coordinador.getId());
+        TareaData tareaPropietario = tareaService.nuevaTareaEquipo(
+                equipo.getId(), propietario.getId(), "Tarea del propietario", "Pendiente");
+        TareaData tareaCoordinador = tareaService.nuevaTareaEquipo(
+                equipo.getId(), coordinador.getId(), "Tarea del coordinador", "Pendiente");
+
+        tareaService.eliminarTareaEquipo(equipo.getId(), coordinador.getId(), tareaPropietario.getId());
+        tareaService.eliminarTareaEquipo(equipo.getId(), coordinador.getId(), tareaCoordinador.getId());
+
+        assertThat(tareaService.findById(tareaPropietario.getId())).isNull();
+        assertThat(tareaService.findById(tareaCoordinador.getId())).isNull();
+        assertThat(tareaService.tareasEquipo(equipo.getId(), coordinador.getId())).isEmpty();
+    }
+
+    @Test
+    public void colaboradorNoPuedeEliminarTareaDeEquipo() {
+        UsuarioData propietario = new UsuarioData();
+        propietario.setEmail("propietario@ua");
+        propietario.setPassword("123");
+        propietario = usuarioService.registrar(propietario);
+        UsuarioData colaborador = new UsuarioData();
+        colaborador.setEmail("colaborador@ua");
+        colaborador.setPassword("456");
+        colaborador = usuarioService.registrar(colaborador);
+        EquipoData equipo = equipoService.crearEquipo("Proyecto", propietario.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), colaborador.getId());
+        TareaData tarea = tareaService.nuevaTareaEquipo(
+                equipo.getId(), propietario.getId(), "Tarea compartida", "Pendiente");
+        Long colaboradorId = colaborador.getId();
+
+        assertThatThrownBy(() -> tareaService.eliminarTareaEquipo(
+                equipo.getId(), colaboradorId, tarea.getId()))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessage("Solo el propietario o el coordinador puede eliminar tareas de equipo");
+
+        assertThat(tareaService.findById(tarea.getId())).isNotNull();
+        assertThat(tareaService.tareasEquipo(equipo.getId(), propietario.getId()))
+                .extracting(TareaData::getId).containsExactly(tarea.getId());
     }
 
     @Test

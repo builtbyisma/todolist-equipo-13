@@ -1,8 +1,11 @@
 package madstodolist.service;
 
 import madstodolist.model.Tarea;
+import madstodolist.model.Equipo;
+import madstodolist.model.RolEquipo;
 import madstodolist.repository.TareaRepository;
 import madstodolist.model.Usuario;
+import madstodolist.repository.EquipoRepository;
 import madstodolist.repository.UsuarioRepository;
 import madstodolist.dto.TareaData;
 import org.slf4j.Logger;
@@ -27,6 +30,8 @@ public class TareaService {
     @Autowired
     private UsuarioRepository usuarioRepository;
     @Autowired
+    private EquipoRepository equipoRepository;
+    @Autowired
     private TareaRepository tareaRepository;
     @Autowired
     private ModelMapper modelMapper;
@@ -44,6 +49,23 @@ public class TareaService {
         return modelMapper.map(tarea, TareaData.class);
     }
 
+    @Transactional
+    public TareaData nuevaTareaEquipo(Long idEquipo, Long idUsuarioCreador, String tituloTarea, String estado) {
+        if (idEquipo == null || idUsuarioCreador == null) {
+            throw new TareaServiceException("Los identificadores del equipo y del creador son obligatorios");
+        }
+        Equipo equipo = equipoRepository.findById(idEquipo)
+                .orElseThrow(() -> new TareaServiceException("Equipo " + idEquipo + " no existe al crear tarea de equipo"));
+        Usuario creador = usuarioRepository.findById(idUsuarioCreador)
+                .orElseThrow(() -> new TareaServiceException("Usuario " + idUsuarioCreador + " no existe al crear tarea de equipo"));
+        comprobarPermisoGestionarTareasEquipo(equipo, creador, "crear");
+
+        String estadoTarea = (estado == null || estado.trim().isEmpty()) ? "Pendiente" : estado;
+        Tarea tarea = new Tarea(creador, equipo, tituloTarea, estadoTarea);
+        tareaRepository.save(tarea);
+        return tareaData(tarea);
+    }
+
     @Transactional(readOnly = true)
     public List<TareaData> allTareasUsuario(Long idUsuario) {
         logger.debug("Devolviendo todas las tareas del usuario " + idUsuario);
@@ -53,11 +75,31 @@ public class TareaService {
         }
         // Hacemos uso de Java Stream API para mapear la lista de entidades a DTOs.
         List<TareaData> tareas = usuario.getTareas().stream()
+                .filter(tarea -> tarea.getEquipo() == null)
                 .map(tarea -> modelMapper.map(tarea, TareaData.class))
                 .collect(Collectors.toList());
         // Ordenamos la lista por id de tarea
         Collections.sort(tareas, (a, b) -> a.getId() < b.getId() ? -1 : a.getId() == b.getId() ? 0 : 1);
         return tareas;
+    }
+
+    @Transactional(readOnly = true)
+    public List<TareaData> tareasEquipo(Long idEquipo, Long idUsuario) {
+        if (idEquipo == null || idUsuario == null) {
+            throw new TareaServiceException("Los identificadores del equipo y del usuario son obligatorios");
+        }
+        Equipo equipo = equipoRepository.findById(idEquipo)
+                .orElseThrow(() -> new TareaServiceException("No existe equipo con id " + idEquipo));
+        Usuario usuario = usuarioRepository.findById(idUsuario)
+                .orElseThrow(() -> new TareaServiceException("No existe usuario con id " + idUsuario));
+        if (equipo.getRolUsuario(usuario) == null) {
+            throw new TareaServiceException("El usuario no pertenece al equipo");
+        }
+
+        return tareaRepository.findByEquipo_Id(idEquipo).stream()
+                .map(this::tareaData)
+                .sorted((a, b) -> a.getId().compareTo(b.getId()))
+                .collect(Collectors.toList());
     }
 
     @Transactional(readOnly = true)
@@ -76,7 +118,20 @@ public class TareaService {
         logger.debug("Buscando tarea " + tareaId);
         Tarea tarea = tareaRepository.findById(tareaId).orElse(null);
         if (tarea == null) return null;
-        else return modelMapper.map(tarea, TareaData.class);
+        else return tareaData(tarea);
+    }
+
+    private TareaData tareaData(Tarea tarea) {
+        TareaData tareaData = modelMapper.map(tarea, TareaData.class);
+        tareaData.setEquipoId(tarea.getEquipo() == null ? null : tarea.getEquipo().getId());
+        return tareaData;
+    }
+
+    private void comprobarPermisoGestionarTareasEquipo(Equipo equipo, Usuario usuario, String accion) {
+        RolEquipo rol = equipo.getRolUsuario(usuario);
+        if (rol != RolEquipo.PROPIETARIO && rol != RolEquipo.COORDINADOR) {
+            throw new TareaServiceException("Solo el propietario o el coordinador puede " + accion + " tareas de equipo");
+        }
     }
 
     @Transactional
@@ -90,6 +145,46 @@ public class TareaService {
         tarea.setEstado((nuevoEstado == null || nuevoEstado.trim().isEmpty()) ? "Pendiente" : nuevoEstado);
         tarea = tareaRepository.save(tarea);
         return modelMapper.map(tarea, TareaData.class);
+    }
+
+    @Transactional
+    public TareaData modificarTareaEquipo(Long idEquipo, Long idUsuario, Long idTarea, String nuevoTitulo) {
+        if (idEquipo == null || idUsuario == null || idTarea == null) {
+            throw new TareaServiceException("Los identificadores del equipo, usuario y tarea son obligatorios");
+        }
+        Equipo equipo = equipoRepository.findById(idEquipo)
+                .orElseThrow(() -> new TareaServiceException("No existe equipo con id " + idEquipo));
+        Usuario usuario = usuarioRepository.findById(idUsuario)
+                .orElseThrow(() -> new TareaServiceException("No existe usuario con id " + idUsuario));
+        comprobarPermisoGestionarTareasEquipo(equipo, usuario, "modificar");
+
+        Tarea tarea = tareaRepository.findById(idTarea)
+                .orElseThrow(() -> new TareaServiceException("No existe tarea con id " + idTarea));
+        if (tarea.getEquipo() == null || !idEquipo.equals(tarea.getEquipo().getId())) {
+            throw new TareaServiceException("La tarea no pertenece al equipo");
+        }
+        tarea.setTitulo(nuevoTitulo);
+        tareaRepository.save(tarea);
+        return tareaData(tarea);
+    }
+
+    @Transactional
+    public void eliminarTareaEquipo(Long idEquipo, Long idUsuario, Long idTarea) {
+        if (idEquipo == null || idUsuario == null || idTarea == null) {
+            throw new TareaServiceException("Los identificadores del equipo, usuario y tarea son obligatorios");
+        }
+        Equipo equipo = equipoRepository.findById(idEquipo)
+                .orElseThrow(() -> new TareaServiceException("No existe equipo con id " + idEquipo));
+        Usuario usuario = usuarioRepository.findById(idUsuario)
+                .orElseThrow(() -> new TareaServiceException("No existe usuario con id " + idUsuario));
+        comprobarPermisoGestionarTareasEquipo(equipo, usuario, "eliminar");
+
+        Tarea tarea = tareaRepository.findById(idTarea)
+                .orElseThrow(() -> new TareaServiceException("No existe tarea con id " + idTarea));
+        if (tarea.getEquipo() == null || !idEquipo.equals(tarea.getEquipo().getId())) {
+            throw new TareaServiceException("La tarea no pertenece al equipo");
+        }
+        tareaRepository.delete(tarea);
     }
 
     @Transactional
