@@ -130,6 +130,31 @@ public class EquipoService {
         equipo.removeUsuario(usuario);
     }
 
+    @Transactional
+    public void eliminarMiembroDeEquipo(Long idEquipo, Long idUsuarioPropietario, Long idUsuarioMiembro) {
+        if (idEquipo == null || idUsuarioPropietario == null || idUsuarioMiembro == null) {
+            throw new EquipoServiceException("Los identificadores del equipo y de los usuarios son obligatorios");
+        }
+        Equipo equipo = equipoRepository.findById(idEquipo)
+                .orElseThrow(() -> new EquipoServiceException("No existe equipo con id " + idEquipo));
+        Usuario propietario = usuarioRepository.findById(idUsuarioPropietario)
+                .orElseThrow(() -> new EquipoServiceException("No existe usuario con id " + idUsuarioPropietario));
+        Usuario miembro = usuarioRepository.findById(idUsuarioMiembro)
+                .orElseThrow(() -> new EquipoServiceException("No existe usuario con id " + idUsuarioMiembro));
+
+        if (equipo.getRolUsuario(propietario) != RolEquipo.PROPIETARIO) {
+            throw new EquipoServiceException("Solo el propietario puede eliminar miembros del equipo");
+        }
+        RolEquipo rolMiembro = equipo.getRolUsuario(miembro);
+        if (rolMiembro == null) {
+            throw new EquipoServiceException("El usuario no pertenece al equipo");
+        }
+        if (rolMiembro == RolEquipo.PROPIETARIO) {
+            throw new EquipoServiceException("El propietario no puede ser eliminado del equipo");
+        }
+        equipo.removeUsuario(miembro);
+    }
+
     @Transactional(readOnly = true)
     public RolEquipo obtenerRolUsuario(Long idEquipo, Long idUsuario) {
         if (idEquipo == null || idUsuario == null) {

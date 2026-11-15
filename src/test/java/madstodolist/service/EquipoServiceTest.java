@@ -120,6 +120,26 @@ public class EquipoServiceTest {
                 .isEqualTo(RolEquipo.PROPIETARIO);
     }
 
+    @Test
+    public void propietarioPuedeEliminarUnMiembroDelEquipo() {
+        UsuarioData propietarioData = new UsuarioData();
+        propietarioData.setEmail("propietario@ua");
+        propietarioData.setPassword("123");
+        UsuarioData propietario = usuarioService.registrar(propietarioData);
+        UsuarioData miembroData = new UsuarioData();
+        miembroData.setEmail("miembro@ua");
+        miembroData.setPassword("456");
+        UsuarioData miembro = usuarioService.registrar(miembroData);
+
+        EquipoData equipo = equipoService.crearEquipo("Proyecto 1", propietario.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro.getId());
+        equipoService.eliminarMiembroDeEquipo(equipo.getId(), propietario.getId(), miembro.getId());
+
+        assertThat(equipoService.usuariosEquipo(equipo.getId()))
+                .containsExactly(propietario);
+        assertThat(equipoService.equiposUsuario(miembro.getId())).isEmpty();
+    }
+
     @ParameterizedTest
     @NullAndEmptySource
     @ValueSource(strings = {" ", " \t\n"})
