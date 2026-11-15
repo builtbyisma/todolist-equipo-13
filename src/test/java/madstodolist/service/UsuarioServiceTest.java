@@ -752,4 +752,51 @@ public class UsuarioServiceTest {
                 .extracting(UsuarioData::getId)
                 .containsExactlyInAnyOrder(propietarioId, miembroId);
     }
+
+    @Test
+    public void eliminarCuentaDespuesDeTransferirPropiedad() {
+        // GIVEN
+        Long propietarioId = addUsuarioBD();
+
+        UsuarioData nuevo = new UsuarioData();
+        nuevo.setEmail("nuevo@ua.es");
+        nuevo.setPassword("456");
+        Long nuevoPropietarioId =
+                usuarioService.registrar(nuevo).getId();
+
+        EquipoData equipo = equipoService.crearEquipo(
+                "Equipo de prueba", propietarioId);
+
+        equipoService.añadirUsuarioAEquipo(
+                equipo.getId(), nuevoPropietarioId);
+
+        equipoService.transferirPropiedad(
+                equipo.getId(), propietarioId, nuevoPropietarioId);
+
+        // Comprobar que la propiedad se ha transferido
+        assertThat(equipoService.obtenerRolUsuario(
+                equipo.getId(), nuevoPropietarioId))
+                .isEqualTo(RolEquipo.PROPIETARIO);
+
+        // WHEN
+        usuarioService.eliminarCuenta(propietarioId);
+
+        // THEN
+        assertThat(usuarioService.findById(propietarioId))
+                .isNull();
+
+        assertThat(usuarioService.findById(nuevoPropietarioId))
+                .isNotNull();
+
+        assertThat(equipoService.recuperarEquipo(equipo.getId()))
+                .isNotNull();
+
+        assertThat(equipoService.obtenerRolUsuario(
+                equipo.getId(), nuevoPropietarioId))
+                .isEqualTo(RolEquipo.PROPIETARIO);
+
+        assertThat(equipoService.usuariosEquipo(equipo.getId()))
+                .extracting(UsuarioData::getId)
+                .containsExactly(nuevoPropietarioId);
+    }
 }
