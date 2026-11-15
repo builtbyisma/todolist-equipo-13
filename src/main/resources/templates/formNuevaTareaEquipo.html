@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="fragments :: head (titulo='Nueva tarea de equipo')"></head>
+
+<body>
+<nav th:replace="fragments :: menuUsuario(${usuario})"></nav>
+<div class="container-fluid">
+    <h2>Nueva tarea para el equipo <span th:text="${equipo.nombre}"></span></h2>
+    <form method="post" th:action="@{/equipos/{id}/tareas/nueva(id=${equipo.id})}" th:object="${tareaData}">
+        <div class="col-6">
+            <div class="form-group">
+                <label for="titulo">Título de la tarea:</label>
+                <input class="form-control" id="titulo" name="titulo" required th:field="*{titulo}" type="text"/>
+            </div>
+            <button class="btn btn-primary" type="submit">Crear tarea</button>
+            <a class="btn btn-link" th:href="@{/equipos/{id}/tareas(id=${equipo.id})}">Cancelar</a>
+        </div>
+    </form>
+</div>
+<div th:replace="fragments::javascript"></div>
+</body>
+</html>
