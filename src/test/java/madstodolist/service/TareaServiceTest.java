@@ -337,6 +337,32 @@ public class TareaServiceTest {
     }
 
     @Test
+    public void coordinadorPuedeEliminarTareasDeEquipo() {
+        UsuarioData propietario = new UsuarioData();
+        propietario.setEmail("propietario@ua");
+        propietario.setPassword("123");
+        propietario = usuarioService.registrar(propietario);
+        UsuarioData coordinador = new UsuarioData();
+        coordinador.setEmail("coordinador@ua");
+        coordinador.setPassword("456");
+        coordinador = usuarioService.registrar(coordinador);
+        EquipoData equipo = equipoService.crearEquipo("Proyecto", propietario.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), coordinador.getId());
+        equipoService.asignarRolCoordinador(equipo.getId(), propietario.getId(), coordinador.getId());
+        TareaData tareaPropietario = tareaService.nuevaTareaEquipo(
+                equipo.getId(), propietario.getId(), "Tarea del propietario", "Pendiente");
+        TareaData tareaCoordinador = tareaService.nuevaTareaEquipo(
+                equipo.getId(), coordinador.getId(), "Tarea del coordinador", "Pendiente");
+
+        tareaService.eliminarTareaEquipo(equipo.getId(), coordinador.getId(), tareaPropietario.getId());
+        tareaService.eliminarTareaEquipo(equipo.getId(), coordinador.getId(), tareaCoordinador.getId());
+
+        assertThat(tareaService.findById(tareaPropietario.getId())).isNull();
+        assertThat(tareaService.findById(tareaCoordinador.getId())).isNull();
+        assertThat(tareaService.tareasEquipo(equipo.getId(), coordinador.getId())).isEmpty();
+    }
+
+    @Test
     public void buscarTareasIgnorandoEspaciosExteriores() {
         // GIVEN: un usuario con una tarea titulada "Lavar coche"
         Long usuarioId = addUsuarioTareasBD().get("usuarioId");
