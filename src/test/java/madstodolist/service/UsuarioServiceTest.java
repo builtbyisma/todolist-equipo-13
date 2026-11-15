@@ -12,6 +12,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
+import java.sql.Date;
 
 @SpringBootTest
 @Sql(scripts = "/clean-db.sql")
@@ -373,6 +374,7 @@ public class UsuarioServiceTest {
     }
 
     @Test
+    //AM
     public void modificarDatosUsuarioInexistenteDevuelveError() {
         // GIVEN
         // Unos cambios para un usuario inexistente en la BD.
@@ -387,5 +389,37 @@ public class UsuarioServiceTest {
                 .hasMessage("El usuario no existe");
 
         assertThat(usuarioService.findAll()).isEmpty();
+    }
+
+    @Test
+    //AM
+    public void modificarDatosUsuarioActualizaFechaNacimiento() {
+        // GIVEN
+        // Un usuario en la BD y una nueva fecha de nacimiento.
+        Long usuarioId = addUsuarioBD();
+
+        Date nuevaFecha = Date.valueOf("2003-05-15");
+
+        UsuarioData cambios = new UsuarioData();
+        cambios.setNombre("Usuario Ejemplo");
+        cambios.setFechaNacimiento(nuevaFecha);
+
+        // WHEN
+        // Modificamos la fecha de nacimiento del usuario.
+        UsuarioData resultado =
+                usuarioService.modificarDatosUsuario(usuarioId, cambios);
+
+        // THEN
+        // La fecha de nacimiento se actualiza correctamente en la BD.
+        assertThat(resultado.getFechaNacimiento())
+                .isEqualTo(nuevaFecha);
+
+        UsuarioData usuarioBD = usuarioService.findById(usuarioId);
+
+        assertThat(usuarioBD.getFechaNacimiento())
+                .isEqualTo(nuevaFecha);
+
+        assertThat(usuarioBD.getNombre())
+                .isEqualTo("Usuario Ejemplo");
     }
 }

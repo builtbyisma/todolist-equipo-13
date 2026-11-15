@@ -130,6 +130,7 @@ public class UsuarioService {
                         new UsuarioServiceException("El usuario no existe"));
 
         usuario.setNombre(cambios.getNombre());
+        usuario.setFechaNacimiento(cambios.getFechaNacimiento());
 
         UsuarioData resultado = modelMapper.map(usuario, UsuarioData.class);
         resultado.setPassword(null);
