@@ -1,11 +1,17 @@
 package madstodolist.controller;
 
 import madstodolist.authentication.ManagerUserSession;
+import madstodolist.controller.exception.EquipoNotFoundException;
+import madstodolist.controller.exception.UsuarioNoMiembroEquipoException;
 import madstodolist.controller.exception.UsuarioNoLogeadoException;
 import madstodolist.controller.exception.TareaNotFoundException;
 import madstodolist.dto.TareaData;
+import madstodolist.dto.EquipoData;
 import madstodolist.dto.UsuarioData;
+import madstodolist.service.EquipoService;
+import madstodolist.service.EquipoServiceException;
 import madstodolist.service.TareaService;
+import madstodolist.service.TareaServiceException;
 import madstodolist.service.UsuarioService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
@@ -24,6 +30,9 @@ public class TareaController {
 
     @Autowired
     TareaService tareaService;
+
+    @Autowired
+    EquipoService equipoService;
 
     @Autowired
     ManagerUserSession managerUserSession;
@@ -68,6 +77,37 @@ public class TareaController {
         model.addAttribute("usuario", usuario);
         model.addAttribute("tareas", tareas);
         return "listaTareas";
+    }
+
+    @GetMapping("/equipos/{id}/tareas")
+    public String listadoTareasEquipo(@PathVariable("id") Long idEquipo, Model model) {
+        Long idUsuario = managerUserSession.usuarioLogeado();
+        UsuarioData usuario = idUsuario == null ? null : usuarioService.findById(idUsuario);
+        if (usuario == null) {
+            throw new UsuarioNoLogeadoException();
+        }
+
+        EquipoData equipo;
+        try {
+            equipo = equipoService.recuperarEquipo(idEquipo);
+        } catch (EquipoServiceException ex) {
+            throw new EquipoNotFoundException();
+        }
+
+        List<TareaData> tareas;
+        try {
+            tareas = tareaService.tareasEquipo(idEquipo, usuario.getId());
+        } catch (TareaServiceException ex) {
+            if ("El usuario no pertenece al equipo".equals(ex.getMessage())) {
+                throw new UsuarioNoMiembroEquipoException();
+            }
+            throw ex;
+        }
+
+        model.addAttribute("usuario", usuario);
+        model.addAttribute("equipo", equipo);
+        model.addAttribute("tareas", tareas);
+        return "listaTareasEquipo";
     }
 
     @GetMapping("/tareas/{id}/editar")

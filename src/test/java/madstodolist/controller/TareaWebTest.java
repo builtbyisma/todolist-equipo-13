@@ -1,8 +1,10 @@
 package madstodolist.controller;
 
 import madstodolist.authentication.ManagerUserSession;
+import madstodolist.dto.EquipoData;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
+import madstodolist.service.EquipoService;
 import madstodolist.service.TareaService;
 import madstodolist.service.UsuarioService;
 import org.junit.jupiter.api.Test;
@@ -32,6 +34,9 @@ public class TareaWebTest {
     // Declaramos los servicios como Autowired
     @Autowired
     private TareaService tareaService;
+
+    @Autowired
+    private EquipoService equipoService;
 
     @Autowired
     private UsuarioService usuarioService;
@@ -111,6 +116,38 @@ public class TareaWebTest {
                         containsString("Lavar coche"),
                         containsString("Renovar DNI")
                 ))));
+    }
+
+    @Test
+    public void miembroPuedeConsultarTareasDeEquipo() throws Exception {
+        UsuarioData propietario = new UsuarioData();
+        propietario.setEmail("propietario@ua");
+        propietario.setNombre("Propietario");
+        propietario.setPassword("123");
+        propietario = usuarioService.registrar(propietario);
+        UsuarioData miembro = new UsuarioData();
+        miembro.setEmail("miembro@ua");
+        miembro.setNombre("Miembro");
+        miembro.setPassword("456");
+        miembro = usuarioService.registrar(miembro);
+        EquipoData equipo = equipoService.crearEquipo("Proyecto compartido", propietario.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro.getId());
+        TareaData tarea = tareaService.nuevaTareaEquipo(
+                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente");
+        when(managerUserSession.usuarioLogeado()).thenReturn(miembro.getId());
+
+        mockMvc.perform(get("/equipos/" + equipo.getId() + "/miembros"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(
+                        "href=\"/equipos/" + equipo.getId() + "/tareas\">")));
+
+        mockMvc.perform(get("/equipos/" + equipo.getId() + "/tareas"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("listaTareasEquipo"))
+                .andExpect(model().attribute("equipo", equipo))
+                .andExpect(model().attribute("tareas", contains(tarea)))
+                .andExpect(content().string(containsString("Proyecto compartido")))
+                .andExpect(content().string(containsString("Preparar entrega")));
     }
 
     @Test
