@@ -577,4 +577,26 @@ public class UsuarioServiceTest {
         assertThat(usuarioBD.isAdministrador()).isFalse();
         assertThat(usuarioBD.isBloqueado()).isFalse();
     }
+
+    @Test
+    public void eliminarCuentaSinTareasNiEquipos() {
+        // GIVEN
+        Long usuarioId = addUsuarioBD();
+
+        UsuarioData otro = new UsuarioData();
+        otro.setEmail("otro@ua.es");
+        otro.setPassword("456");
+        Long otroId = usuarioService.registrar(otro).getId();
+
+        // WHEN
+        usuarioService.eliminarCuenta(usuarioId);
+
+        // THEN
+        assertThat(usuarioService.findById(usuarioId)).isNull();
+        assertThat(usuarioService.findByEmail("user@ua")).isNull();
+
+        // El otro usuario no se elimina
+        assertThat(usuarioService.findById(otroId)).isNotNull();
+        assertThat(usuarioService.findAll()).hasSize(1);
+    }
 }

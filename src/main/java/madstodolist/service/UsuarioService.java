@@ -151,4 +151,13 @@ public class UsuarioService {
 
         return resultado;
     }
+
+    @Transactional
+    public void eliminarCuenta(Long usuarioId) {
+        Usuario usuario = usuarioRepository.findById(usuarioId)
+                .orElseThrow(() ->
+                        new UsuarioServiceException("El usuario no existe"));
+
+        usuarioRepository.delete(usuario);
+    }
 }
