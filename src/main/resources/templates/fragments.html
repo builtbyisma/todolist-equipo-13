@@ -35,7 +35,7 @@
                     data-toggle="dropdown" aria-haspopup="true" aria-expanded="false"
                     th:text="${usuario.nombre}">Nombre del usuario</button>
             <div class="dropdown-menu dropdown-menu-right" aria-labelledby="menuUsuario">
-                <span class="dropdown-item disabled" aria-disabled="true">Cuenta</span>
+                <a class="dropdown-item" th:href="@{/cuenta}">Cuenta</a>
                 <a class="dropdown-item" th:href="@{/logout}"
                    th:text="${'Cerrar sesión ' + usuario.nombre}">Cerrar sesión</a>
             </div>

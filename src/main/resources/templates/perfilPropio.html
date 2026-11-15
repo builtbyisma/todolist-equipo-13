@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="fragments :: head (titulo='Mi perfil')"></head>
+
+<body>
+
+<nav th:replace="~{fragments :: menuUsuario(${usuario})}"></nav>
+
+<div class="container-fluid">
+    <div class="row mt-3">
+        <div class="col">
+
+            <h2>Mi perfil</h2>
+
+            <dl>
+                <dt>Identificador</dt>
+                <dd th:text="${perfil.id}"></dd>
+
+                <dt>Correo electrónico</dt>
+                <dd th:text="${perfil.email}"></dd>
+
+                <dt>Nombre</dt>
+                <dd th:text="${#strings.isEmpty(perfil.nombre)
+                    ? 'Sin especificar' : perfil.nombre}"></dd>
+
+                <dt>Fecha de nacimiento</dt>
+                <dd th:text="${perfil.fechaNacimiento != null
+                    ? #dates.format(perfil.fechaNacimiento, 'dd/MM/yyyy')
+                    : 'Sin especificar'}"></dd>
+            </dl>
+
+        </div>
+    </div>
+</div>
+
+<div th:replace="fragments :: javascript"></div>
+
+</body>
+</html>
