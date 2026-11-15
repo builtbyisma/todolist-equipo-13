@@ -128,7 +128,8 @@ public class UsuarioService {
                 .orElseThrow(() ->
                         new UsuarioServiceException("El usuario no existe"));
         
-        if (cambios == null || cambios.getEmail() == null) {
+        if (cambios == null || cambios.getEmail() == null
+                || cambios.getEmail().isEmpty()) {
             throw new UsuarioServiceException("El usuario no tiene email");
         }
 
