@@ -297,6 +297,30 @@ public class TareaServiceTest {
     }
 
     @Test
+    public void colaboradorNoPuedeModificarTareaDeEquipo() {
+        UsuarioData propietario = new UsuarioData();
+        propietario.setEmail("propietario@ua");
+        propietario.setPassword("123");
+        propietario = usuarioService.registrar(propietario);
+        UsuarioData colaborador = new UsuarioData();
+        colaborador.setEmail("colaborador@ua");
+        colaborador.setPassword("456");
+        colaborador = usuarioService.registrar(colaborador);
+        EquipoData equipo = equipoService.crearEquipo("Proyecto", propietario.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), colaborador.getId());
+        TareaData tarea = tareaService.nuevaTareaEquipo(
+                equipo.getId(), propietario.getId(), "Título original", "Pendiente");
+        Long colaboradorId = colaborador.getId();
+
+        assertThatThrownBy(() -> tareaService.modificarTareaEquipo(
+                equipo.getId(), colaboradorId, tarea.getId(), "Cambio no autorizado"))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessage("Solo el propietario o el coordinador puede modificar tareas de equipo");
+
+        assertThat(tareaService.findById(tarea.getId()).getTitulo()).isEqualTo("Título original");
+    }
+
+    @Test
     public void buscarTareasIgnorandoEspaciosExteriores() {
         // GIVEN: un usuario con una tarea titulada "Lavar coche"
         Long usuarioId = addUsuarioTareasBD().get("usuarioId");
