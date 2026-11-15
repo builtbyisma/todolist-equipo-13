@@ -710,4 +710,46 @@ public class UsuarioServiceTest {
                 equipo.getId(), otroId))
                 .isEqualTo(RolEquipo.COLABORADOR);
     }
+
+    @Test
+    public void eliminarCuentaPropietarioDeEquipoSeRechaza() {
+        // GIVEN
+        Long propietarioId = addUsuarioBD();
+
+        UsuarioData miembro = new UsuarioData();
+        miembro.setEmail("miembro@ua.es");
+        miembro.setPassword("456");
+
+        Long miembroId = usuarioService.registrar(miembro).getId();
+
+        EquipoData equipo = equipoService.crearEquipo(
+                "Equipo de prueba", propietarioId);
+
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), miembroId);
+
+        // WHEN, THEN
+        assertThatThrownBy(() ->
+                usuarioService.eliminarCuenta(propietarioId))
+                .isInstanceOf(UsuarioServiceException.class)
+                .hasMessage(
+                    "No se puede eliminar la cuenta mientras sea propietario de un equipo");
+
+        // El propietario sigue existiendo
+        assertThat(usuarioService.findById(propietarioId))
+                .isNotNull();
+
+        // El equipo sigue existiendo
+        assertThat(equipoService.recuperarEquipo(equipo.getId()))
+                .isNotNull();
+
+        // Se conserva la propiedad
+        assertThat(equipoService.obtenerRolUsuario(
+                equipo.getId(), propietarioId))
+                .isEqualTo(RolEquipo.PROPIETARIO);
+
+        // Ambos usuarios siguen perteneciendo al equipo
+        assertThat(equipoService.usuariosEquipo(equipo.getId()))
+                .extracting(UsuarioData::getId)
+                .containsExactlyInAnyOrder(propietarioId, miembroId);
+    }
 }

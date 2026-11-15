@@ -17,6 +17,8 @@ import java.util.Optional;
 import madstodolist.model.Tarea;
 import madstodolist.repository.TareaRepository;
 import java.util.stream.Collectors;
+import madstodolist.model.Equipo;
+import madstodolist.model.RolEquipo;
 
 @Service
 public class UsuarioService {
@@ -162,6 +164,21 @@ public class UsuarioService {
         Usuario usuario = usuarioRepository.findById(usuarioId)
                 .orElseThrow(() ->
                         new UsuarioServiceException("El usuario no existe"));
+
+        List<Equipo> equipos = new ArrayList<>(usuario.getEquipos());
+
+        // Comprobar que no es propietario de ningún equipo
+        for (Equipo equipo : equipos) {
+            if (equipo.getRolUsuario(usuario) == RolEquipo.PROPIETARIO) {
+                throw new UsuarioServiceException(
+                        "No se puede eliminar la cuenta mientras sea propietario de un equipo");
+            }
+        }
+
+        // Desvincular al usuario de sus equipos
+        for (Equipo equipo : equipos) {
+            equipo.removeUsuario(usuario);
+        }
 
         // Recuperar únicamente las tareas personales
         List<Tarea> tareasPersonales = usuario.getTareas()
