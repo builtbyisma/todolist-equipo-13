@@ -255,6 +255,24 @@ public class TareaServiceTest {
     }
 
     @Test
+    public void propietarioPuedeModificarTareaDeEquipo() {
+        UsuarioData propietario = new UsuarioData();
+        propietario.setEmail("propietario@ua");
+        propietario.setPassword("123");
+        propietario = usuarioService.registrar(propietario);
+        EquipoData equipo = equipoService.crearEquipo("Proyecto", propietario.getId());
+        TareaData tarea = tareaService.nuevaTareaEquipo(
+                equipo.getId(), propietario.getId(), "Título original", "Pendiente");
+
+        tareaService.modificarTareaEquipo(equipo.getId(), propietario.getId(), tarea.getId(), "Título actualizado");
+        TareaData recuperada = tareaService.findById(tarea.getId());
+
+        assertThat(recuperada.getTitulo()).isEqualTo("Título actualizado");
+        assertThat(recuperada.getEquipoId()).isEqualTo(equipo.getId());
+        assertThat(recuperada.getUsuarioId()).isEqualTo(propietario.getId());
+    }
+
+    @Test
     public void buscarTareasIgnorandoEspaciosExteriores() {
         // GIVEN: un usuario con una tarea titulada "Lavar coche"
         Long usuarioId = addUsuarioTareasBD().get("usuarioId");
