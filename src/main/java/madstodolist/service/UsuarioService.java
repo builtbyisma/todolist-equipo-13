@@ -121,7 +121,6 @@ public class UsuarioService {
     }
     
     @Transactional
-    // AM
     public UsuarioData modificarDatosUsuario(Long usuarioId,
                                             UsuarioData cambios) {
 
@@ -129,8 +128,18 @@ public class UsuarioService {
                 .orElseThrow(() ->
                         new UsuarioServiceException("El usuario no existe"));
 
+        Optional<Usuario> usuarioConEmail =
+                usuarioRepository.findByEmail(cambios.getEmail());
+
+        if (usuarioConEmail.isPresent() &&
+                !usuarioConEmail.get().getId().equals(usuario.getId())) {
+            throw new UsuarioServiceException(
+                    "El usuario " + cambios.getEmail() + " ya está registrado");
+        }
+
         usuario.setNombre(cambios.getNombre());
         usuario.setFechaNacimiento(cambios.getFechaNacimiento());
+        usuario.setEmail(cambios.getEmail());
 
         UsuarioData resultado = modelMapper.map(usuario, UsuarioData.class);
         resultado.setPassword(null);

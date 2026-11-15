@@ -1,18 +1,19 @@
 package madstodolist.service;
 
-import madstodolist.dto.UsuarioData;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
+
+import java.sql.Date;
+import java.util.List;
+
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.jdbc.Sql;
 
-import java.util.List;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.assertj.core.api.Assertions.tuple;
-import java.sql.Date;
+import madstodolist.dto.UsuarioData;
 
 @SpringBootTest
 @Sql(scripts = "/clean-db.sql")
@@ -392,25 +393,22 @@ public class UsuarioServiceTest {
     }
 
     @Test
-    //AM
     public void modificarDatosUsuarioActualizaFechaNacimiento() {
         // GIVEN
-        // Un usuario en la BD y una nueva fecha de nacimiento.
         Long usuarioId = addUsuarioBD();
 
         Date nuevaFecha = Date.valueOf("2003-05-15");
 
         UsuarioData cambios = new UsuarioData();
         cambios.setNombre("Usuario Ejemplo");
+        cambios.setEmail("user@ua");
         cambios.setFechaNacimiento(nuevaFecha);
 
         // WHEN
-        // Modificamos la fecha de nacimiento del usuario.
         UsuarioData resultado =
                 usuarioService.modificarDatosUsuario(usuarioId, cambios);
 
         // THEN
-        // La fecha de nacimiento se actualiza correctamente en la BD.
         assertThat(resultado.getFechaNacimiento())
                 .isEqualTo(nuevaFecha);
 
@@ -421,5 +419,69 @@ public class UsuarioServiceTest {
 
         assertThat(usuarioBD.getNombre())
                 .isEqualTo("Usuario Ejemplo");
+    }
+
+    @Test
+    public void modificarDatosUsuarioActualizaEmail() {
+        // GIVEN
+        Long usuarioId = addUsuarioBD();
+
+        UsuarioData cambios = new UsuarioData();
+        cambios.setNombre("Usuario Ejemplo");
+        cambios.setEmail("nuevo@ua.es");
+
+        // WHEN
+        UsuarioData resultado =
+                usuarioService.modificarDatosUsuario(usuarioId, cambios);
+
+        // THEN
+        assertThat(resultado.getEmail()).isEqualTo("nuevo@ua.es");
+        assertThat(resultado.getPassword()).isNull();
+
+        // El correo anterior deja de estar registrado
+        assertThat(usuarioService.findByEmail("user@ua")).isNull();
+
+        // El nuevo correo identifica al mismo usuario
+        UsuarioData usuarioBD =
+                usuarioService.findByEmail("nuevo@ua.es");
+
+        assertThat(usuarioBD).isNotNull();
+        assertThat(usuarioBD.getId()).isEqualTo(usuarioId);
+        assertThat(usuarioBD.getPassword()).isEqualTo("123");
+
+        // Puede iniciar sesión con el nuevo correo
+        assertThat(usuarioService.login("nuevo@ua.es", "123"))
+                .isEqualTo(UsuarioService.LoginStatus.LOGIN_OK);
+    }
+
+    @Test
+    public void modificarDatosUsuarioRechazaEmailDuplicado() {
+        // GIVEN
+        Long usuarioId = addUsuarioBD();
+
+        UsuarioData segundoUsuario = new UsuarioData();
+        segundoUsuario.setEmail("otro@ua.es");
+        segundoUsuario.setPassword("456");
+
+        Long segundoId = usuarioService.registrar(segundoUsuario).getId();
+
+        UsuarioData cambios = new UsuarioData();
+        cambios.setNombre("Nombre actualizado");
+        cambios.setEmail("otro@ua.es");
+
+        // WHEN, THEN
+        assertThatThrownBy(() ->
+                usuarioService.modificarDatosUsuario(usuarioId, cambios))
+                .isInstanceOf(UsuarioServiceException.class)
+                .hasMessage("El usuario otro@ua.es ya está registrado");
+
+        // Ninguna cuenta debe modificarse
+        UsuarioData primero = usuarioService.findById(usuarioId);
+        UsuarioData segundo = usuarioService.findById(segundoId);
+
+        assertThat(primero.getEmail()).isEqualTo("user@ua");
+        assertThat(primero.getNombre()).isEqualTo("Usuario Ejemplo");
+        assertThat(segundo.getEmail()).isEqualTo("otro@ua.es");
+        assertThat(usuarioService.findAll()).hasSize(2);
     }
 }
