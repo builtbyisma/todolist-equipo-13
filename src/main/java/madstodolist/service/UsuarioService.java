@@ -14,6 +14,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import madstodolist.model.Tarea;
+import madstodolist.repository.TareaRepository;
+import java.util.stream.Collectors;
 
 @Service
 public class UsuarioService {
@@ -26,6 +29,8 @@ public class UsuarioService {
     private UsuarioRepository usuarioRepository;
     @Autowired
     private ModelMapper modelMapper;
+    @Autowired
+    private TareaRepository tareaRepository;
 
     @Transactional(readOnly = true)
     public LoginStatus login(String eMail, String password) {
@@ -158,6 +163,16 @@ public class UsuarioService {
                 .orElseThrow(() ->
                         new UsuarioServiceException("El usuario no existe"));
 
+        // Recuperar únicamente las tareas personales
+        List<Tarea> tareasPersonales = usuario.getTareas()
+                .stream()
+                .filter(tarea -> tarea.getEquipo() == null)
+                .collect(Collectors.toList());
+
+        // Eliminar las tareas personales
+        tareaRepository.deleteAll(tareasPersonales);
+
+        // Eliminar la cuenta
         usuarioRepository.delete(usuario);
     }
 }

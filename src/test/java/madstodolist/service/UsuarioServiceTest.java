@@ -14,6 +14,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.jdbc.Sql;
 
 import madstodolist.dto.UsuarioData;
+import madstodolist.dto.TareaData;
 
 @SpringBootTest
 @Sql(scripts = "/clean-db.sql")
@@ -21,6 +22,8 @@ public class UsuarioServiceTest {
 
     @Autowired
     private UsuarioService usuarioService;
+    @Autowired
+    private TareaService tareaService;
 
     // Método para inicializar los datos de prueba en la BD
     // Devuelve el identificador del usuario de la BD
@@ -613,5 +616,46 @@ public class UsuarioServiceTest {
 
         // No se ha modificado la base de datos
         assertThat(usuarioService.findAll()).isEmpty();
+    }
+
+    @Test
+    public void eliminarCuentaConTareasPersonales() {
+        // GIVEN
+        Long usuarioId = addUsuarioBD();
+
+        UsuarioData otro = new UsuarioData();
+        otro.setEmail("otro@ua.es");
+        otro.setPassword("456");
+        Long otroId = usuarioService.registrar(otro).getId();
+
+        // Dos tareas del usuario que eliminaremos
+        TareaData tarea1 = tareaService.nuevaTareaUsuario(
+                usuarioId, "Lavar coche", "Pendiente");
+
+        TareaData tarea2 = tareaService.nuevaTareaUsuario(
+                usuarioId, "Comprar comida", "Completada");
+
+        // Una tarea de otro usuario
+        TareaData tareaOtro = tareaService.nuevaTareaUsuario(
+                otroId, "Estudiar MADS", "Pendiente");
+
+        // WHEN
+        usuarioService.eliminarCuenta(usuarioId);
+
+        // THEN
+        assertThat(usuarioService.findById(usuarioId)).isNull();
+
+        // Las tareas del usuario eliminado desaparecen
+        assertThat(tareaService.findById(tarea1.getId())).isNull();
+        assertThat(tareaService.findById(tarea2.getId())).isNull();
+
+        // El otro usuario y su tarea permanecen
+        assertThat(usuarioService.findById(otroId)).isNotNull();
+        assertThat(tareaService.findById(tareaOtro.getId()))
+                .isNotNull();
+
+        assertThat(tareaService.allTareasUsuario(otroId))
+                .extracting(TareaData::getId)
+                .containsExactly(tareaOtro.getId());
     }
 }
