@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
+import madstodolist.controller.exception.UsuarioNoLogeadoException;
 
 @Controller
 public class UsuarioController {
@@ -66,5 +67,28 @@ public class UsuarioController {
         }
         usuarioService.cambiarBloqueo(idUsuario, bloqueado);
         return "redirect:/registrados";
+    }
+
+    @GetMapping("/cuenta")
+    public String mostrarPerfilPropio(Model model) {
+
+        // Obtener el usuario de la sesión
+        Long usuarioId = managerUserSession.usuarioLogeado();
+
+        if (usuarioId == null) {
+            throw new UsuarioNoLogeadoException();
+        }
+
+        // Consultar los datos del perfil
+        UsuarioData perfil = usuarioService.consultarPerfil(usuarioId);
+
+        if (perfil == null) {
+            throw new UsuarioNoLogeadoException();
+        }
+
+        model.addAttribute("usuario", perfil);
+        model.addAttribute("perfil", perfil);
+
+        return "perfilPropio";
     }
 }
