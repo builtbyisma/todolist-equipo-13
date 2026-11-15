@@ -100,6 +100,33 @@ public class EquipoServiceTest {
     }
 
     @Test
+    public void rolDeUnUsuarioSeMantieneAisladoEnCadaEquipo() {
+        UsuarioData propietarioUnoData = new UsuarioData();
+        propietarioUnoData.setEmail("propietario-uno@ua");
+        propietarioUnoData.setPassword("123");
+        UsuarioData propietarioUno = usuarioService.registrar(propietarioUnoData);
+        UsuarioData propietarioDosData = new UsuarioData();
+        propietarioDosData.setEmail("propietario-dos@ua");
+        propietarioDosData.setPassword("456");
+        UsuarioData propietarioDos = usuarioService.registrar(propietarioDosData);
+        UsuarioData miembroData = new UsuarioData();
+        miembroData.setEmail("miembro@ua");
+        miembroData.setPassword("789");
+        UsuarioData miembro = usuarioService.registrar(miembroData);
+
+        EquipoData equipoUno = equipoService.crearEquipo("Proyecto 1", propietarioUno.getId());
+        EquipoData equipoDos = equipoService.crearEquipo("Proyecto 2", propietarioDos.getId());
+        equipoService.añadirUsuarioAEquipo(equipoUno.getId(), miembro.getId());
+        equipoService.añadirUsuarioAEquipo(equipoDos.getId(), miembro.getId());
+        equipoService.asignarRolCoordinador(equipoUno.getId(), propietarioUno.getId(), miembro.getId());
+
+        assertThat(equipoService.obtenerRolUsuario(equipoUno.getId(), miembro.getId()))
+                .isEqualTo(RolEquipo.COORDINADOR);
+        assertThat(equipoService.obtenerRolUsuario(equipoDos.getId(), miembro.getId()))
+                .isEqualTo(RolEquipo.COLABORADOR);
+    }
+
+    @Test
     public void propietarioPuedeTransferirSuRolYElAnteriorPasaAColaborador() {
         UsuarioData propietarioData = new UsuarioData();
         propietarioData.setEmail("propietario@ua");
