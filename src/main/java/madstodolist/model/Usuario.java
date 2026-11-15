@@ -4,9 +4,12 @@ import javax.persistence.*;
 import javax.validation.constraints.NotNull;
 import java.io.Serializable;
 import java.util.Date;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 @Entity
 @Table(name = "usuarios")
@@ -35,8 +38,8 @@ public class Usuario implements Serializable {
     @OneToMany(mappedBy = "usuario")
     Set<Tarea> tareas = new HashSet<>();
 
-    @ManyToMany(mappedBy = "usuarios")
-    Set<Equipo> equipos = new HashSet<>();
+    @OneToMany(mappedBy = "usuario", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<EquipoUsuario> roles = new ArrayList<>();
 
     // Constructor vacío necesario para JPA/Hibernate.
     // No debe usarse desde la aplicación.
@@ -112,13 +115,21 @@ public class Usuario implements Serializable {
     }
 
     public Set<Equipo> getEquipos() {
-        return equipos;
+        return roles.stream()
+                .map(EquipoUsuario::getEquipo)
+                .collect(Collectors.toCollection(HashSet::new));
     }
 
     public void addEquipo(Equipo equipo) {
-        if (equipos.add(equipo)) {
-            equipo.addUsuario(this);
-        }
+        equipo.addUsuario(this);
+    }
+
+    void addRol(EquipoUsuario rol) {
+        roles.add(rol);
+    }
+
+    void removeRol(EquipoUsuario rol) {
+        roles.remove(rol);
     }
 
     // Método helper para añadir una tarea a la lista y establecer la relación inversa

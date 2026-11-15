@@ -1,6 +1,7 @@
 package madstodolist.service;
 
 import madstodolist.dto.UsuarioData;
+import madstodolist.model.RolEquipo;
 import madstodolist.model.Usuario;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.jdbc.Sql;
@@ -33,6 +34,206 @@ public class EquipoServiceTest {
         EquipoData equipoBd = equipoService.recuperarEquipo(equipo.getId());
         assertThat(equipoBd).isNotNull();
         assertThat(equipoBd.getNombre()).isEqualTo("Proyecto 1");
+    }
+
+    @Test
+    public void crearEquipoAsignaYPersisteElRolDePropietarioAlCreador() {
+        UsuarioData creadorData = new UsuarioData();
+        creadorData.setEmail("creador@ua");
+        creadorData.setPassword("123");
+        UsuarioData creador = usuarioService.registrar(creadorData);
+
+        EquipoData equipo = equipoService.crearEquipo("Proyecto 1", creador.getId());
+
+        assertThat(equipoService.obtenerRolUsuario(equipo.getId(), creador.getId()))
+                .isEqualTo(RolEquipo.PROPIETARIO);
+    }
+
+    @Test
+    public void alUnirseAUnEquipoElUsuarioRecibeRolColaborador() {
+        UsuarioData creadorData = new UsuarioData();
+        creadorData.setEmail("creador@ua");
+        creadorData.setPassword("123");
+        UsuarioData creador = usuarioService.registrar(creadorData);
+        UsuarioData miembroData = new UsuarioData();
+        miembroData.setEmail("miembro@ua");
+        miembroData.setPassword("456");
+        UsuarioData miembro = usuarioService.registrar(miembroData);
+
+        EquipoData equipo = equipoService.crearEquipo("Proyecto 1", creador.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro.getId());
+
+        assertThat(equipoService.obtenerRolUsuario(equipo.getId(), miembro.getId()))
+                .isEqualTo(RolEquipo.COLABORADOR);
+    }
+
+    @Test
+    public void soloElPropietarioPuedeAsignarRolCoordinador() {
+        UsuarioData propietarioData = new UsuarioData();
+        propietarioData.setEmail("propietario@ua");
+        propietarioData.setPassword("123");
+        UsuarioData propietario = usuarioService.registrar(propietarioData);
+        UsuarioData colaboradorData = new UsuarioData();
+        colaboradorData.setEmail("colaborador@ua");
+        colaboradorData.setPassword("456");
+        UsuarioData colaborador = usuarioService.registrar(colaboradorData);
+        UsuarioData miembroData = new UsuarioData();
+        miembroData.setEmail("miembro@ua");
+        miembroData.setPassword("789");
+        UsuarioData miembro = usuarioService.registrar(miembroData);
+
+        EquipoData equipo = equipoService.crearEquipo("Proyecto 1", propietario.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), colaborador.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro.getId());
+
+        assertThatThrownBy(() -> equipoService.asignarRolCoordinador(
+                equipo.getId(), colaborador.getId(), miembro.getId()))
+                .isInstanceOf(EquipoServiceException.class)
+                .hasMessage("Solo el propietario puede asignar el rol de coordinador");
+        assertThat(equipoService.obtenerRolUsuario(equipo.getId(), miembro.getId()))
+                .isEqualTo(RolEquipo.COLABORADOR);
+
+        equipoService.asignarRolCoordinador(equipo.getId(), propietario.getId(), miembro.getId());
+
+        assertThat(equipoService.obtenerRolUsuario(equipo.getId(), miembro.getId()))
+                .isEqualTo(RolEquipo.COORDINADOR);
+    }
+
+    @Test
+    public void rolDeUnUsuarioSeMantieneAisladoEnCadaEquipo() {
+        UsuarioData propietarioUnoData = new UsuarioData();
+        propietarioUnoData.setEmail("propietario-uno@ua");
+        propietarioUnoData.setPassword("123");
+        UsuarioData propietarioUno = usuarioService.registrar(propietarioUnoData);
+        UsuarioData propietarioDosData = new UsuarioData();
+        propietarioDosData.setEmail("propietario-dos@ua");
+        propietarioDosData.setPassword("456");
+        UsuarioData propietarioDos = usuarioService.registrar(propietarioDosData);
+        UsuarioData miembroData = new UsuarioData();
+        miembroData.setEmail("miembro@ua");
+        miembroData.setPassword("789");
+        UsuarioData miembro = usuarioService.registrar(miembroData);
+
+        EquipoData equipoUno = equipoService.crearEquipo("Proyecto 1", propietarioUno.getId());
+        EquipoData equipoDos = equipoService.crearEquipo("Proyecto 2", propietarioDos.getId());
+        equipoService.añadirUsuarioAEquipo(equipoUno.getId(), miembro.getId());
+        equipoService.añadirUsuarioAEquipo(equipoDos.getId(), miembro.getId());
+        equipoService.asignarRolCoordinador(equipoUno.getId(), propietarioUno.getId(), miembro.getId());
+
+        assertThat(equipoService.obtenerRolUsuario(equipoUno.getId(), miembro.getId()))
+                .isEqualTo(RolEquipo.COORDINADOR);
+        assertThat(equipoService.obtenerRolUsuario(equipoDos.getId(), miembro.getId()))
+                .isEqualTo(RolEquipo.COLABORADOR);
+    }
+
+    @Test
+    public void rolAsignadoPermaneceAlVolverAAccederAlEquipo() {
+        UsuarioData propietarioData = new UsuarioData();
+        propietarioData.setEmail("propietario@ua");
+        propietarioData.setPassword("123");
+        UsuarioData propietario = usuarioService.registrar(propietarioData);
+        UsuarioData miembroData = new UsuarioData();
+        miembroData.setEmail("miembro@ua");
+        miembroData.setPassword("456");
+        UsuarioData miembro = usuarioService.registrar(miembroData);
+
+        EquipoData equipo = equipoService.crearEquipo("Proyecto 1", propietario.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro.getId());
+        equipoService.asignarRolCoordinador(equipo.getId(), propietario.getId(), miembro.getId());
+
+        EquipoData equipoRecuperado = equipoService.recuperarEquipo(equipo.getId());
+
+        assertThat(equipoRecuperado.getId()).isEqualTo(equipo.getId());
+        assertThat(equipoService.obtenerRolUsuario(equipoRecuperado.getId(), miembro.getId()))
+                .isEqualTo(RolEquipo.COORDINADOR);
+    }
+
+    @Test
+    public void propietarioPuedeTransferirSuRolYElAnteriorPasaAColaborador() {
+        UsuarioData propietarioData = new UsuarioData();
+        propietarioData.setEmail("propietario@ua");
+        propietarioData.setPassword("123");
+        UsuarioData propietario = usuarioService.registrar(propietarioData);
+        UsuarioData nuevoPropietarioData = new UsuarioData();
+        nuevoPropietarioData.setEmail("nuevo-propietario@ua");
+        nuevoPropietarioData.setPassword("456");
+        UsuarioData nuevoPropietario = usuarioService.registrar(nuevoPropietarioData);
+
+        EquipoData equipo = equipoService.crearEquipo("Proyecto 1", propietario.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), nuevoPropietario.getId());
+        equipoService.transferirPropiedad(equipo.getId(), propietario.getId(), nuevoPropietario.getId());
+
+        assertThat(equipoService.obtenerRolUsuario(equipo.getId(), propietario.getId()))
+                .isEqualTo(RolEquipo.COLABORADOR);
+        assertThat(equipoService.obtenerRolUsuario(equipo.getId(), nuevoPropietario.getId()))
+                .isEqualTo(RolEquipo.PROPIETARIO);
+    }
+
+    @Test
+    public void noPropietarioNoPuedeTransferirLaPropiedad() {
+        UsuarioData propietarioData = new UsuarioData();
+        propietarioData.setEmail("propietario@ua");
+        propietarioData.setPassword("123");
+        UsuarioData propietario = usuarioService.registrar(propietarioData);
+        UsuarioData colaboradorData = new UsuarioData();
+        colaboradorData.setEmail("colaborador@ua");
+        colaboradorData.setPassword("456");
+        UsuarioData colaborador = usuarioService.registrar(colaboradorData);
+
+        EquipoData equipo = equipoService.crearEquipo("Proyecto 1", propietario.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), colaborador.getId());
+
+        assertThatThrownBy(() -> equipoService.transferirPropiedad(
+                equipo.getId(), colaborador.getId(), propietario.getId()))
+                .isInstanceOf(EquipoServiceException.class)
+                .hasMessage("Solo el propietario puede transferir la propiedad");
+        assertThat(equipoService.obtenerRolUsuario(equipo.getId(), propietario.getId()))
+                .isEqualTo(RolEquipo.PROPIETARIO);
+        assertThat(equipoService.obtenerRolUsuario(equipo.getId(), colaborador.getId()))
+                .isEqualTo(RolEquipo.COLABORADOR);
+    }
+
+    @Test
+    public void propietarioNoPuedeTransferirLaPropiedadAUsuarioAjeno() {
+        UsuarioData propietarioData = new UsuarioData();
+        propietarioData.setEmail("propietario@ua");
+        propietarioData.setPassword("123");
+        UsuarioData propietario = usuarioService.registrar(propietarioData);
+        UsuarioData externoData = new UsuarioData();
+        externoData.setEmail("externo@ua");
+        externoData.setPassword("456");
+        UsuarioData externo = usuarioService.registrar(externoData);
+
+        EquipoData equipo = equipoService.crearEquipo("Proyecto 1", propietario.getId());
+
+        assertThatThrownBy(() -> equipoService.transferirPropiedad(
+                equipo.getId(), propietario.getId(), externo.getId()))
+                .isInstanceOf(EquipoServiceException.class)
+                .hasMessage("El nuevo propietario debe pertenecer al equipo");
+        assertThat(equipoService.obtenerRolUsuario(equipo.getId(), propietario.getId()))
+                .isEqualTo(RolEquipo.PROPIETARIO);
+        assertThat(equipoService.usuariosEquipo(equipo.getId()))
+                .containsExactly(propietario);
+    }
+
+    @Test
+    public void propietarioPuedeEliminarUnMiembroDelEquipo() {
+        UsuarioData propietarioData = new UsuarioData();
+        propietarioData.setEmail("propietario@ua");
+        propietarioData.setPassword("123");
+        UsuarioData propietario = usuarioService.registrar(propietarioData);
+        UsuarioData miembroData = new UsuarioData();
+        miembroData.setEmail("miembro@ua");
+        miembroData.setPassword("456");
+        UsuarioData miembro = usuarioService.registrar(miembroData);
+
+        EquipoData equipo = equipoService.crearEquipo("Proyecto 1", propietario.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro.getId());
+        equipoService.eliminarMiembroDeEquipo(equipo.getId(), propietario.getId(), miembro.getId());
+
+        assertThat(equipoService.usuariosEquipo(equipo.getId()))
+                .containsExactly(propietario);
+        assertThat(equipoService.equiposUsuario(miembro.getId())).isEmpty();
     }
 
     @ParameterizedTest
