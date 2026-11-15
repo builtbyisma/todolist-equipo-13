@@ -170,6 +170,32 @@ public class EquipoService {
         equipo.setRolUsuario(miembro, RolEquipo.COORDINADOR);
     }
 
+    @Transactional
+    public void transferirPropiedad(Long idEquipo, Long idUsuarioPropietario, Long idNuevoPropietario) {
+        if (idEquipo == null || idUsuarioPropietario == null || idNuevoPropietario == null) {
+            throw new EquipoServiceException("Los identificadores del equipo y de los usuarios son obligatorios");
+        }
+        Equipo equipo = equipoRepository.findById(idEquipo)
+                .orElseThrow(() -> new EquipoServiceException("No existe equipo con id " + idEquipo));
+        Usuario propietario = usuarioRepository.findById(idUsuarioPropietario)
+                .orElseThrow(() -> new EquipoServiceException("No existe usuario con id " + idUsuarioPropietario));
+        Usuario nuevoPropietario = usuarioRepository.findById(idNuevoPropietario)
+                .orElseThrow(() -> new EquipoServiceException("No existe usuario con id " + idNuevoPropietario));
+
+        if (equipo.getRolUsuario(propietario) != RolEquipo.PROPIETARIO) {
+            throw new EquipoServiceException("Solo el propietario puede transferir la propiedad");
+        }
+        if (equipo.getRolUsuario(nuevoPropietario) == null) {
+            throw new EquipoServiceException("El nuevo propietario debe pertenecer al equipo");
+        }
+        if (propietario.equals(nuevoPropietario)) {
+            return;
+        }
+
+        equipo.setRolUsuario(propietario, RolEquipo.COLABORADOR);
+        equipo.setRolUsuario(nuevoPropietario, RolEquipo.PROPIETARIO);
+    }
+
     @Transactional(readOnly = true)
     public List<UsuarioData> usuariosEquipo(Long id) {
         Equipo equipo = equipoRepository.findById(id).orElse(null);

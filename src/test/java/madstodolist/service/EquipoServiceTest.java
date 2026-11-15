@@ -99,6 +99,27 @@ public class EquipoServiceTest {
                 .isEqualTo(RolEquipo.COORDINADOR);
     }
 
+    @Test
+    public void propietarioPuedeTransferirSuRolYElAnteriorPasaAColaborador() {
+        UsuarioData propietarioData = new UsuarioData();
+        propietarioData.setEmail("propietario@ua");
+        propietarioData.setPassword("123");
+        UsuarioData propietario = usuarioService.registrar(propietarioData);
+        UsuarioData nuevoPropietarioData = new UsuarioData();
+        nuevoPropietarioData.setEmail("nuevo-propietario@ua");
+        nuevoPropietarioData.setPassword("456");
+        UsuarioData nuevoPropietario = usuarioService.registrar(nuevoPropietarioData);
+
+        EquipoData equipo = equipoService.crearEquipo("Proyecto 1", propietario.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), nuevoPropietario.getId());
+        equipoService.transferirPropiedad(equipo.getId(), propietario.getId(), nuevoPropietario.getId());
+
+        assertThat(equipoService.obtenerRolUsuario(equipo.getId(), propietario.getId()))
+                .isEqualTo(RolEquipo.COLABORADOR);
+        assertThat(equipoService.obtenerRolUsuario(equipo.getId(), nuevoPropietario.getId()))
+                .isEqualTo(RolEquipo.PROPIETARIO);
+    }
+
     @ParameterizedTest
     @NullAndEmptySource
     @ValueSource(strings = {" ", " \t\n"})
