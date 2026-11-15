@@ -229,6 +229,32 @@ public class TareaServiceTest {
     }
 
     @Test
+    public void soloLosMiembrosPuedenConsultarTareasDeEquipo() {
+        UsuarioData propietario = new UsuarioData();
+        propietario.setEmail("propietario@ua");
+        propietario.setPassword("123");
+        propietario = usuarioService.registrar(propietario);
+        UsuarioData miembro = new UsuarioData();
+        miembro.setEmail("miembro@ua");
+        miembro.setPassword("456");
+        miembro = usuarioService.registrar(miembro);
+        UsuarioData ajeno = new UsuarioData();
+        ajeno.setEmail("ajeno@ua");
+        ajeno.setPassword("789");
+        ajeno = usuarioService.registrar(ajeno);
+        EquipoData equipo = equipoService.crearEquipo("Proyecto", propietario.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro.getId());
+        tareaService.nuevaTareaEquipo(equipo.getId(), propietario.getId(), "Acta de reunión", "Pendiente");
+        Long ajenoId = ajeno.getId();
+
+        assertThat(tareaService.tareasEquipo(equipo.getId(), miembro.getId()))
+                .extracting(TareaData::getTitulo).containsExactly("Acta de reunión");
+        assertThatThrownBy(() -> tareaService.tareasEquipo(equipo.getId(), ajenoId))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessage("El usuario no pertenece al equipo");
+    }
+
+    @Test
     public void buscarTareasIgnorandoEspaciosExteriores() {
         // GIVEN: un usuario con una tarea titulada "Lavar coche"
         Long usuarioId = addUsuarioTareasBD().get("usuarioId");

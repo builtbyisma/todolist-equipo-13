@@ -87,6 +87,25 @@ public class TareaService {
     }
 
     @Transactional(readOnly = true)
+    public List<TareaData> tareasEquipo(Long idEquipo, Long idUsuario) {
+        if (idEquipo == null || idUsuario == null) {
+            throw new TareaServiceException("Los identificadores del equipo y del usuario son obligatorios");
+        }
+        Equipo equipo = equipoRepository.findById(idEquipo)
+                .orElseThrow(() -> new TareaServiceException("No existe equipo con id " + idEquipo));
+        Usuario usuario = usuarioRepository.findById(idUsuario)
+                .orElseThrow(() -> new TareaServiceException("No existe usuario con id " + idUsuario));
+        if (equipo.getRolUsuario(usuario) == null) {
+            throw new TareaServiceException("El usuario no pertenece al equipo");
+        }
+
+        return tareaRepository.findByEquipo_Id(idEquipo).stream()
+                .map(this::tareaData)
+                .sorted((a, b) -> a.getId().compareTo(b.getId()))
+                .collect(Collectors.toList());
+    }
+
+    @Transactional(readOnly = true)
     public List<TareaData> buscarTareasUsuario(Long idUsuario, String termino) {
         if (termino == null) {
             throw new TareaServiceException("La consulta no puede ser nula");
