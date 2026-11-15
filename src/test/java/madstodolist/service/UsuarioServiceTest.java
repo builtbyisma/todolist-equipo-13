@@ -550,4 +550,31 @@ public class UsuarioServiceTest {
         assertThat(usuarioBD.getEmail()).isEqualTo("user@ua");
         assertThat(usuarioBD.getNombre()).isEqualTo("Usuario Ejemplo");
     }
+
+    @Test
+    public void modificarDatosUsuarioSinCambiosConservaDatos() {
+        // GIVEN
+        Long usuarioId = addUsuarioBD();
+        UsuarioData cambios = usuarioService.findById(usuarioId);
+
+        // WHEN
+        UsuarioData resultado =
+                usuarioService.modificarDatosUsuario(usuarioId, cambios);
+
+        // THEN
+        assertThat(resultado.getId()).isEqualTo(usuarioId);
+        assertThat(resultado.getEmail()).isEqualTo("user@ua");
+        assertThat(resultado.getNombre()).isEqualTo("Usuario Ejemplo");
+        assertThat(resultado.getPassword()).isNull();
+
+        // Comprobar los datos persistidos
+        UsuarioData usuarioBD = usuarioService.findById(usuarioId);
+
+        assertThat(usuarioBD.getId()).isEqualTo(usuarioId);
+        assertThat(usuarioBD.getEmail()).isEqualTo("user@ua");
+        assertThat(usuarioBD.getNombre()).isEqualTo("Usuario Ejemplo");
+        assertThat(usuarioBD.getPassword()).isEqualTo("123");
+        assertThat(usuarioBD.isAdministrador()).isFalse();
+        assertThat(usuarioBD.isBloqueado()).isFalse();
+    }
 }
