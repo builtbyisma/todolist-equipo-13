@@ -81,8 +81,7 @@ public class TareaWebTest {
                     .andExpect(content().string(containsString("<a class=\"navbar-brand\" href=\"/about\">ToDoList</a>")))
                     .andExpect(content().string(containsString("href=\"/usuarios/" + usuarioId + "/tareas\">Tareas</a>")))
                     .andExpect(content().string(containsString(">Usuario de tareas</button>")))
-                    .andExpect(content().string(containsString(">Cuenta</span>")))
-                    .andExpect(content().string(containsString("href=\"/logout\">Cerrar sesión Usuario de tareas</a>")))
+                    .andExpect(content().string(containsString("href=\"/cuenta\">Cuenta</a>")))                    .andExpect(content().string(containsString("href=\"/logout\">Cerrar sesión Usuario de tareas</a>")))
                     .andExpect(content().string(not(containsString("href=\"/login\""))))
                     .andExpect(content().string(not(containsString("href=\"/registro\""))));
         }

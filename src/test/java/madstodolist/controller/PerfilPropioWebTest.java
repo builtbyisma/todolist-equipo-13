@@ -72,4 +72,41 @@ public class PerfilPropioWebTest {
         mockMvc.perform(get("/cuenta").session(session))
                 .andExpect(status().isUnauthorized());
     }
+
+    @Test
+    public void modificarURLNoPermiteConsultarOtroPerfil() throws Exception {
+        // GIVEN
+        UsuarioData propio = new UsuarioData();
+        propio.setEmail("propio@ua.es");
+        propio.setNombre("Usuario propio");
+        propio.setPassword("123");
+        propio = usuarioService.registrar(propio);
+
+        UsuarioData ajeno = new UsuarioData();
+        ajeno.setEmail("ajeno@ua.es");
+        ajeno.setNombre("Usuario ajeno");
+        ajeno.setPassword("456");
+        ajeno = usuarioService.registrar(ajeno);
+
+        MockHttpSession session = new MockHttpSession();
+        session.setAttribute("idUsuarioLogeado", propio.getId());
+
+        // WHEN: intentar indicar el ID de otro usuario
+        mockMvc.perform(get("/cuenta")
+                        .param("id", ajeno.getId().toString())
+                        .param("usuarioId", ajeno.getId().toString())
+                        .session(session))
+
+                // THEN: sigue mostrando el perfil propio
+                .andExpect(status().isOk())
+                .andExpect(view().name("perfilPropio"))
+                .andExpect(content().string(
+                        containsString("propio@ua.es")))
+                .andExpect(content().string(
+                        containsString("Usuario propio")))
+                .andExpect(content().string(
+                        not(containsString("ajeno@ua.es"))))
+                .andExpect(content().string(
+                        not(containsString("Usuario ajeno"))));
+    }
 }
