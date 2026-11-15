@@ -298,6 +298,32 @@ public class TareaServiceTest {
     }
 
     @Test
+    public void propietarioNoPuedeEliminarTareaDeOtroEquipo() {
+        UsuarioData propietarioUno = new UsuarioData();
+        propietarioUno.setEmail("propietario-uno@ua");
+        propietarioUno.setPassword("123");
+        propietarioUno = usuarioService.registrar(propietarioUno);
+        UsuarioData propietarioDos = new UsuarioData();
+        propietarioDos.setEmail("propietario-dos@ua");
+        propietarioDos.setPassword("456");
+        propietarioDos = usuarioService.registrar(propietarioDos);
+        EquipoData equipoUno = equipoService.crearEquipo("Proyecto uno", propietarioUno.getId());
+        EquipoData equipoDos = equipoService.crearEquipo("Proyecto dos", propietarioDos.getId());
+        TareaData tareaDos = tareaService.nuevaTareaEquipo(
+                equipoDos.getId(), propietarioDos.getId(), "Tarea de otro equipo", "Pendiente");
+        Long propietarioUnoId = propietarioUno.getId();
+
+        assertThatThrownBy(() -> tareaService.eliminarTareaEquipo(
+                equipoUno.getId(), propietarioUnoId, tareaDos.getId()))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessage("La tarea no pertenece al equipo");
+
+        assertThat(tareaService.findById(tareaDos.getId())).isNotNull();
+        assertThat(tareaService.tareasEquipo(equipoDos.getId(), propietarioDos.getId()))
+                .extracting(TareaData::getId).containsExactly(tareaDos.getId());
+    }
+
+    @Test
     public void propietarioPuedeModificarTareaDeEquipo() {
         UsuarioData propietario = new UsuarioData();
         propietario.setEmail("propietario@ua");
