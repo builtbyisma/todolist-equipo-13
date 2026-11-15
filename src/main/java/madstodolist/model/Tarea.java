@@ -27,14 +27,23 @@ public class Tarea implements Serializable {
     @JoinColumn(name = "usuario_id")
     private Usuario usuario;
 
+    @ManyToOne
+    @JoinColumn(name = "equipo_id")
+    private Equipo equipo;
+
     // Constructor vacío necesario para JPA/Hibernate.
     // No debe usarse desde la aplicación.
     public Tarea() {}
 
     // Al crear una tarea la asociamos automáticamente a un usuario
     public Tarea(Usuario usuario, String titulo, String estado) {
+        this(usuario, null, titulo, estado);
+    }
+
+    public Tarea(Usuario usuario, Equipo equipo, String titulo, String estado) {
         this.titulo = titulo;
         this.estado = estado;
+        this.equipo = equipo;
         setUsuario(usuario); // Esto añadirá la tarea a la lista de tareas del usuario
     }
 
@@ -71,6 +80,14 @@ public class Tarea implements Serializable {
             // Añade la tarea a la lista de tareas del usuario
             usuario.addTarea(this);
         }
+    }
+
+    public Equipo getEquipo() {
+        return equipo;
+    }
+
+    public void setEquipo(Equipo equipo) {
+        this.equipo = equipo;
     }
 
     public String getEstado() {
