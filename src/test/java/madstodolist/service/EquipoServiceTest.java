@@ -127,6 +127,28 @@ public class EquipoServiceTest {
     }
 
     @Test
+    public void rolAsignadoPermaneceAlVolverAAccederAlEquipo() {
+        UsuarioData propietarioData = new UsuarioData();
+        propietarioData.setEmail("propietario@ua");
+        propietarioData.setPassword("123");
+        UsuarioData propietario = usuarioService.registrar(propietarioData);
+        UsuarioData miembroData = new UsuarioData();
+        miembroData.setEmail("miembro@ua");
+        miembroData.setPassword("456");
+        UsuarioData miembro = usuarioService.registrar(miembroData);
+
+        EquipoData equipo = equipoService.crearEquipo("Proyecto 1", propietario.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro.getId());
+        equipoService.asignarRolCoordinador(equipo.getId(), propietario.getId(), miembro.getId());
+
+        EquipoData equipoRecuperado = equipoService.recuperarEquipo(equipo.getId());
+
+        assertThat(equipoRecuperado.getId()).isEqualTo(equipo.getId());
+        assertThat(equipoService.obtenerRolUsuario(equipoRecuperado.getId(), miembro.getId()))
+                .isEqualTo(RolEquipo.COORDINADOR);
+    }
+
+    @Test
     public void propietarioPuedeTransferirSuRolYElAnteriorPasaAColaborador() {
         UsuarioData propietarioData = new UsuarioData();
         propietarioData.setEmail("propietario@ua");
