@@ -15,6 +15,8 @@ import org.springframework.test.context.jdbc.Sql;
 
 import madstodolist.dto.UsuarioData;
 import madstodolist.dto.TareaData;
+import madstodolist.dto.EquipoData;
+import madstodolist.model.RolEquipo;
 
 @SpringBootTest
 @Sql(scripts = "/clean-db.sql")
@@ -24,6 +26,8 @@ public class UsuarioServiceTest {
     private UsuarioService usuarioService;
     @Autowired
     private TareaService tareaService;
+    @Autowired
+    private EquipoService equipoService;
 
     // Método para inicializar los datos de prueba en la BD
     // Devuelve el identificador del usuario de la BD
@@ -657,5 +661,53 @@ public class UsuarioServiceTest {
         assertThat(tareaService.allTareasUsuario(otroId))
                 .extracting(TareaData::getId)
                 .containsExactly(tareaOtro.getId());
+    }
+
+    @Test
+    public void eliminarCuentaMiembroDeEquipoConservaEquipo() {
+        // GIVEN
+        Long propietarioId = addUsuarioBD();
+
+        UsuarioData miembro = new UsuarioData();
+        miembro.setEmail("miembro@ua.es");
+        miembro.setPassword("456");
+        Long miembroId = usuarioService.registrar(miembro).getId();
+
+        UsuarioData otro = new UsuarioData();
+        otro.setEmail("otro@ua.es");
+        otro.setPassword("789");
+        Long otroId = usuarioService.registrar(otro).getId();
+
+        // Creamos el equipo y añadimos los miembros
+        EquipoData equipo = equipoService.crearEquipo(
+                "Equipo de prueba", propietarioId);
+
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), miembroId);
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), otroId);
+
+        // WHEN
+        usuarioService.eliminarCuenta(miembroId);
+
+        // THEN
+        // La cuenta eliminada ya no existe
+        assertThat(usuarioService.findById(miembroId)).isNull();
+
+        // El equipo sigue existiendo
+        assertThat(equipoService.recuperarEquipo(equipo.getId()))
+                .isNotNull();
+
+        // Permanecen el propietario y el otro miembro
+        assertThat(equipoService.usuariosEquipo(equipo.getId()))
+                .extracting(UsuarioData::getId)
+                .containsExactlyInAnyOrder(propietarioId, otroId);
+
+        // Se conservan los roles
+        assertThat(equipoService.obtenerRolUsuario(
+                equipo.getId(), propietarioId))
+                .isEqualTo(RolEquipo.PROPIETARIO);
+
+        assertThat(equipoService.obtenerRolUsuario(
+                equipo.getId(), otroId))
+                .isEqualTo(RolEquipo.COLABORADOR);
     }
 }
