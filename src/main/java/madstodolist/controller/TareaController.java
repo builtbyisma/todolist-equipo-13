@@ -58,6 +58,23 @@ public class TareaController {
         return "redirect:/usuarios/" + idUsuario + "/tareas";
      }
 
+    @GetMapping("/tareas/{id}")
+    public String descripcionTarea(@PathVariable(value="id") Long idTarea, Model model,
+                                   HttpSession session) {
+
+        TareaData tarea = tareaService.findById(idTarea);
+        if (tarea == null) {
+            throw new TareaNotFoundException();
+        }
+
+        comprobarUsuarioLogeado(tarea.getUsuarioId());
+
+        UsuarioData usuario = usuarioService.findById(tarea.getUsuarioId());
+        model.addAttribute("usuario", usuario);
+        model.addAttribute("tareaDescripcion", tarea);
+        return "descripcionTarea";
+    }
+
     @GetMapping("/usuarios/{id}/tareas")
     public String listadoTareas(@PathVariable(value="id") Long idUsuario,
                                 @RequestParam(value="busqueda", required=false) String busqueda,
@@ -94,6 +111,7 @@ public class TareaController {
         model.addAttribute("usuario", usuario);
         model.addAttribute("tarea", tarea);
         tareaData.setTitulo(tarea.getTitulo());
+        tareaData.setEstado(tarea.getEstado());
         return "formEditarTarea";
     }
 
@@ -109,7 +127,7 @@ public class TareaController {
 
         comprobarUsuarioLogeado(idUsuario);
 
-        tareaService.modificaTarea(idTarea, tareaData.getTitulo());
+        tareaService.modificaTarea(idTarea, tareaData.getTitulo(), tareaData.getEstado());
         flash.addFlashAttribute("mensaje", "Tarea modificada correctamente");
         return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
     }

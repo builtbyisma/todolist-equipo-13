@@ -135,13 +135,14 @@ public class TareaService {
     }
 
     @Transactional
-    public TareaData modificaTarea(Long idTarea, String nuevoTitulo) {
+    public TareaData modificaTarea(Long idTarea, String nuevoTitulo, String nuevoEstado) {
         logger.debug("Modificando tarea " + idTarea + " - " + nuevoTitulo);
         Tarea tarea = tareaRepository.findById(idTarea).orElse(null);
         if (tarea == null) {
             throw new TareaServiceException("No existe tarea con id " + idTarea);
         }
         tarea.setTitulo(nuevoTitulo);
+        tarea.setEstado((nuevoEstado == null || nuevoEstado.trim().isEmpty()) ? "Pendiente" : nuevoEstado);
         tarea = tareaRepository.save(tarea);
         return modelMapper.map(tarea, TareaData.class);
     }
@@ -204,5 +205,14 @@ public class TareaService {
             throw new TareaServiceException("No existe tarea o usuario id");
         }
         return usuario.getTareas().contains(tarea);
+    }
+
+    // Utilidad para recuperar una tarea por su título en la BD
+    @Transactional(readOnly = true)
+    public TareaData buscarTareaPorTitulo(Long usuarioId, String titulo) {
+        return allTareasUsuario(usuarioId).stream()
+                .filter(t -> t.getTitulo().equals(titulo))
+                .findFirst()
+                .orElse(null);
     }
 }

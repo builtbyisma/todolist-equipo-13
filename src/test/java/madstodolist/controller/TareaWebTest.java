@@ -16,6 +16,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.util.HashMap;
 import java.util.Map;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.*;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -72,7 +73,8 @@ public class TareaWebTest {
         String[] rutas = {
                 "/usuarios/" + usuarioId + "/tareas",
                 "/usuarios/" + usuarioId + "/tareas/nueva",
-                "/tareas/" + ids.get("tareaId") + "/editar"
+                "/tareas/" + ids.get("tareaId") + "/editar",
+                "/tareas/" + ids.get("tareaId")
         };
 
         for (String ruta : rutas) {
@@ -226,6 +228,146 @@ public class TareaWebTest {
                 .andExpect(content().string(containsString("Limpiar cristales coche")));
     }
 
+    @Test
+    public void getFormNuevaTareaIncluyeCampoEstado() throws Exception {
+        // GIVEN
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN, THEN
+        // el formulario de nueva tarea contiene el select de estado
+        // con los tres valores posibles
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas/nueva"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("name=\"estado\"")))
+                .andExpect(content().string(containsString("value=\"Pendiente\"")))
+                .andExpect(content().string(containsString("value=\"En progreso\"")))
+                .andExpect(content().string(containsString("value=\"Completada\"")));
+    }
+
+    @Test
+    public void postNuevaTareaConEstadoLoGuarda() throws Exception {
+        // GIVEN
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN
+        // creamos una tarea indicando el estado "En progreso",
+
+        this.mockMvc.perform(post("/usuarios/" + usuarioId + "/tareas/nueva")
+                        .param("titulo", "Práctica 4 de MADS")
+                        .param("estado", "En progreso"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/tareas"));
+
+        // THEN
+        // la tarea se ha guardado en la BD con ese estado
+
+        TareaData tareaBD = tareaService.buscarTareaPorTitulo(usuarioId, "Práctica 4 de MADS");
+        assertThat(tareaBD).isNotNull();
+        assertThat(tareaBD.getEstado()).isEqualTo("En progreso");
+    }
+
+    @Test
+    public void postNuevaTareaSinEstadoQuedaPendiente() throws Exception {
+        // GIVEN
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN
+        // creamos una tarea sin indicar el estado,
+
+        this.mockMvc.perform(post("/usuarios/" + usuarioId + "/tareas/nueva")
+                        .param("titulo", "Comprar pan"))
+                .andExpect(status().is3xxRedirection());
+
+        // THEN
+        // la tarea se ha guardado con el estado por defecto
+
+        TareaData tareaBD = tareaService.buscarTareaPorTitulo(usuarioId, "Comprar pan");
+        assertThat(tareaBD).isNotNull();
+        assertThat(tareaBD.getEstado()).isEqualTo("Pendiente");
+    }
+
+    @Test
+    public void getFormEditarTareaMuestraEstadoActual() throws Exception {
+        // GIVEN
+        // una tarea con estado "Completada"
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        TareaData completada = tareaService.nuevaTareaUsuario(usuarioId, "Entregar informe", "Completada");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN
+        String html = this.mockMvc.perform(get("/tareas/" + completada.getId() + "/editar"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        // THEN
+        // el select de estado aparece con la opción "Completada" preseleccionada
+        // (el lookahead permite que value y selected salgan en cualquier orden)
+        assertThat(html).containsPattern("<option(?=[^>]*value=\"Completada\")[^>]*selected");
+    }
+
+    @Test
+    public void postEditarTareaModificaEstado() throws Exception {
+        // GIVEN
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN
+        // modificamos la tarea cambiando su estado a "Completada",
+
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/editar")
+                        .param("titulo", "Lavar coche")
+                        .param("estado", "Completada"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/tareas"));
+
+        // THEN
+        // la tarea en la BD tiene el nuevo estado
+        assertThat(tareaService.findById(tareaId).getEstado()).isEqualTo("Completada");
+    }
+
+    @Test
+    public void getDescripcionTareaMuestraEstado() throws Exception {
+        // GIVEN
+        // una tarea con estado "En progreso"
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        TareaData enProgreso = tareaService.nuevaTareaUsuario(usuarioId, "Preparar examen", "En progreso");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN, THEN
+        // la página de descripción muestra el título, el estado
+        // y el badge con el color fosforescente asociado
+
+        this.mockMvc.perform(get("/tareas/" + enProgreso.getId()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Preparar examen")))
+                .andExpect(content().string(containsString("En progreso")))
+                .andExpect(content().string(containsString("background-color:#ff00cc")));
+    }
+
+    @Test
+    public void listaTareasMuestraColoresPorEstado() throws Exception {
+        // GIVEN
+        // dos tareas "Pendiente" (addUsuarioTareasBD) y una "Completada"
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        tareaService.nuevaTareaUsuario(usuarioId, "Tarea terminada", "Completada");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN, THEN
+        // el listado muestra el badge de color de cada estado:
+        // amarillo para Pendiente y verde para Completada
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("background-color:#ccff00")))
+                .andExpect(content().string(containsString("background-color:#39ff14")));
+    }
+    
     @Test
     public void listaTareasFiltraPorBusquedaParcial() throws Exception {
         Long usuarioId = addUsuarioTareasBD().get("usuarioId");
