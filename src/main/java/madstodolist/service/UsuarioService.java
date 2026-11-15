@@ -14,6 +14,11 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import madstodolist.model.Tarea;
+import madstodolist.repository.TareaRepository;
+import java.util.stream.Collectors;
+import madstodolist.model.Equipo;
+import madstodolist.model.RolEquipo;
 
 @Service
 public class UsuarioService {
@@ -26,6 +31,8 @@ public class UsuarioService {
     private UsuarioRepository usuarioRepository;
     @Autowired
     private ModelMapper modelMapper;
+    @Autowired
+    private TareaRepository tareaRepository;
 
     @Transactional(readOnly = true)
     public LoginStatus login(String eMail, String password) {
@@ -150,5 +157,49 @@ public class UsuarioService {
         resultado.setPassword(null);
 
         return resultado;
+    }
+
+    @Transactional
+    public void eliminarCuenta(Long usuarioId) {
+        Usuario usuario = usuarioRepository.findById(usuarioId)
+                .orElseThrow(() ->
+                        new UsuarioServiceException("El usuario no existe"));
+
+        List<Equipo> equipos = new ArrayList<>(usuario.getEquipos());
+
+        // Comprobar que no es propietario de ningún equipo
+        for (Equipo equipo : equipos) {
+            if (equipo.getRolUsuario(usuario) == RolEquipo.PROPIETARIO) {
+                throw new UsuarioServiceException(
+                        "No se puede eliminar la cuenta mientras sea propietario de un equipo");
+            }
+        }
+
+        // Impedir eliminar cuentas con tareas de equipo
+        boolean tieneTareasEquipo = usuario.getTareas()
+                .stream()
+                .anyMatch(tarea -> tarea.getEquipo() != null);
+
+        if (tieneTareasEquipo) {
+            throw new UsuarioServiceException(
+                    "No se puede eliminar la cuenta mientras tenga tareas de equipo");
+        }
+
+        // Desvincular al usuario de sus equipos
+        for (Equipo equipo : equipos) {
+            equipo.removeUsuario(usuario);
+        }
+
+        // Recuperar únicamente las tareas personales
+        List<Tarea> tareasPersonales = usuario.getTareas()
+                .stream()
+                .filter(tarea -> tarea.getEquipo() == null)
+                .collect(Collectors.toList());
+
+        // Eliminar las tareas personales
+        tareaRepository.deleteAll(tareasPersonales);
+
+        // Eliminar la cuenta
+        usuarioRepository.delete(usuario);
     }
 }

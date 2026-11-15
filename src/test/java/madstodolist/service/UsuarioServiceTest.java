@@ -14,6 +14,9 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.jdbc.Sql;
 
 import madstodolist.dto.UsuarioData;
+import madstodolist.dto.TareaData;
+import madstodolist.dto.EquipoData;
+import madstodolist.model.RolEquipo;
 
 @SpringBootTest
 @Sql(scripts = "/clean-db.sql")
@@ -21,6 +24,10 @@ public class UsuarioServiceTest {
 
     @Autowired
     private UsuarioService usuarioService;
+    @Autowired
+    private TareaService tareaService;
+    @Autowired
+    private EquipoService equipoService;
 
     // Método para inicializar los datos de prueba en la BD
     // Devuelve el identificador del usuario de la BD
@@ -576,5 +583,341 @@ public class UsuarioServiceTest {
         assertThat(usuarioBD.getPassword()).isEqualTo("123");
         assertThat(usuarioBD.isAdministrador()).isFalse();
         assertThat(usuarioBD.isBloqueado()).isFalse();
+    }
+
+    @Test
+    public void eliminarCuentaSinTareasNiEquipos() {
+        // GIVEN
+        Long usuarioId = addUsuarioBD();
+
+        UsuarioData otro = new UsuarioData();
+        otro.setEmail("otro@ua.es");
+        otro.setPassword("456");
+        Long otroId = usuarioService.registrar(otro).getId();
+
+        // WHEN
+        usuarioService.eliminarCuenta(usuarioId);
+
+        // THEN
+        assertThat(usuarioService.findById(usuarioId)).isNull();
+        assertThat(usuarioService.findByEmail("user@ua")).isNull();
+
+        // El otro usuario no se elimina
+        assertThat(usuarioService.findById(otroId)).isNotNull();
+        assertThat(usuarioService.findAll()).hasSize(1);
+    }
+
+    @Test
+    public void eliminarCuentaUsuarioInexistente() {
+        // GIVEN
+        Long usuarioId = Long.MAX_VALUE;
+
+        // WHEN, THEN
+        assertThatThrownBy(() ->
+                usuarioService.eliminarCuenta(usuarioId))
+                .isInstanceOf(UsuarioServiceException.class)
+                .hasMessage("El usuario no existe");
+
+        // No se ha modificado la base de datos
+        assertThat(usuarioService.findAll()).isEmpty();
+    }
+
+    @Test
+    public void eliminarCuentaConTareasPersonales() {
+        // GIVEN
+        Long usuarioId = addUsuarioBD();
+
+        UsuarioData otro = new UsuarioData();
+        otro.setEmail("otro@ua.es");
+        otro.setPassword("456");
+        Long otroId = usuarioService.registrar(otro).getId();
+
+        // Dos tareas del usuario que eliminaremos
+        TareaData tarea1 = tareaService.nuevaTareaUsuario(
+                usuarioId, "Lavar coche", "Pendiente");
+
+        TareaData tarea2 = tareaService.nuevaTareaUsuario(
+                usuarioId, "Comprar comida", "Completada");
+
+        // Una tarea de otro usuario
+        TareaData tareaOtro = tareaService.nuevaTareaUsuario(
+                otroId, "Estudiar MADS", "Pendiente");
+
+        // WHEN
+        usuarioService.eliminarCuenta(usuarioId);
+
+        // THEN
+        assertThat(usuarioService.findById(usuarioId)).isNull();
+
+        // Las tareas del usuario eliminado desaparecen
+        assertThat(tareaService.findById(tarea1.getId())).isNull();
+        assertThat(tareaService.findById(tarea2.getId())).isNull();
+
+        // El otro usuario y su tarea permanecen
+        assertThat(usuarioService.findById(otroId)).isNotNull();
+        assertThat(tareaService.findById(tareaOtro.getId()))
+                .isNotNull();
+
+        assertThat(tareaService.allTareasUsuario(otroId))
+                .extracting(TareaData::getId)
+                .containsExactly(tareaOtro.getId());
+    }
+
+    @Test
+    public void eliminarCuentaMiembroDeEquipoConservaEquipo() {
+        // GIVEN
+        Long propietarioId = addUsuarioBD();
+
+        UsuarioData miembro = new UsuarioData();
+        miembro.setEmail("miembro@ua.es");
+        miembro.setPassword("456");
+        Long miembroId = usuarioService.registrar(miembro).getId();
+
+        UsuarioData otro = new UsuarioData();
+        otro.setEmail("otro@ua.es");
+        otro.setPassword("789");
+        Long otroId = usuarioService.registrar(otro).getId();
+
+        // Creamos el equipo y añadimos los miembros
+        EquipoData equipo = equipoService.crearEquipo(
+                "Equipo de prueba", propietarioId);
+
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), miembroId);
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), otroId);
+
+        // WHEN
+        usuarioService.eliminarCuenta(miembroId);
+
+        // THEN
+        // La cuenta eliminada ya no existe
+        assertThat(usuarioService.findById(miembroId)).isNull();
+
+        // El equipo sigue existiendo
+        assertThat(equipoService.recuperarEquipo(equipo.getId()))
+                .isNotNull();
+
+        // Permanecen el propietario y el otro miembro
+        assertThat(equipoService.usuariosEquipo(equipo.getId()))
+                .extracting(UsuarioData::getId)
+                .containsExactlyInAnyOrder(propietarioId, otroId);
+
+        // Se conservan los roles
+        assertThat(equipoService.obtenerRolUsuario(
+                equipo.getId(), propietarioId))
+                .isEqualTo(RolEquipo.PROPIETARIO);
+
+        assertThat(equipoService.obtenerRolUsuario(
+                equipo.getId(), otroId))
+                .isEqualTo(RolEquipo.COLABORADOR);
+    }
+
+    @Test
+    public void eliminarCuentaPropietarioDeEquipoSeRechaza() {
+        // GIVEN
+        Long propietarioId = addUsuarioBD();
+
+        UsuarioData miembro = new UsuarioData();
+        miembro.setEmail("miembro@ua.es");
+        miembro.setPassword("456");
+
+        Long miembroId = usuarioService.registrar(miembro).getId();
+
+        EquipoData equipo = equipoService.crearEquipo(
+                "Equipo de prueba", propietarioId);
+
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), miembroId);
+
+        // WHEN, THEN
+        assertThatThrownBy(() ->
+                usuarioService.eliminarCuenta(propietarioId))
+                .isInstanceOf(UsuarioServiceException.class)
+                .hasMessage(
+                    "No se puede eliminar la cuenta mientras sea propietario de un equipo");
+
+        // El propietario sigue existiendo
+        assertThat(usuarioService.findById(propietarioId))
+                .isNotNull();
+
+        // El equipo sigue existiendo
+        assertThat(equipoService.recuperarEquipo(equipo.getId()))
+                .isNotNull();
+
+        // Se conserva la propiedad
+        assertThat(equipoService.obtenerRolUsuario(
+                equipo.getId(), propietarioId))
+                .isEqualTo(RolEquipo.PROPIETARIO);
+
+        // Ambos usuarios siguen perteneciendo al equipo
+        assertThat(equipoService.usuariosEquipo(equipo.getId()))
+                .extracting(UsuarioData::getId)
+                .containsExactlyInAnyOrder(propietarioId, miembroId);
+    }
+
+    @Test
+    public void eliminarCuentaDespuesDeTransferirPropiedad() {
+        // GIVEN
+        Long propietarioId = addUsuarioBD();
+
+        UsuarioData nuevo = new UsuarioData();
+        nuevo.setEmail("nuevo@ua.es");
+        nuevo.setPassword("456");
+        Long nuevoPropietarioId =
+                usuarioService.registrar(nuevo).getId();
+
+        EquipoData equipo = equipoService.crearEquipo(
+                "Equipo de prueba", propietarioId);
+
+        equipoService.añadirUsuarioAEquipo(
+                equipo.getId(), nuevoPropietarioId);
+
+        equipoService.transferirPropiedad(
+                equipo.getId(), propietarioId, nuevoPropietarioId);
+
+        // Comprobar que la propiedad se ha transferido
+        assertThat(equipoService.obtenerRolUsuario(
+                equipo.getId(), nuevoPropietarioId))
+                .isEqualTo(RolEquipo.PROPIETARIO);
+
+        // WHEN
+        usuarioService.eliminarCuenta(propietarioId);
+
+        // THEN
+        assertThat(usuarioService.findById(propietarioId))
+                .isNull();
+
+        assertThat(usuarioService.findById(nuevoPropietarioId))
+                .isNotNull();
+
+        assertThat(equipoService.recuperarEquipo(equipo.getId()))
+                .isNotNull();
+
+        assertThat(equipoService.obtenerRolUsuario(
+                equipo.getId(), nuevoPropietarioId))
+                .isEqualTo(RolEquipo.PROPIETARIO);
+
+        assertThat(equipoService.usuariosEquipo(equipo.getId()))
+                .extracting(UsuarioData::getId)
+                .containsExactly(nuevoPropietarioId);
+    }
+
+    @Test
+    public void eliminarCuentaConTareasEquipoSeRechaza() {
+        // GIVEN
+        Long propietarioId = addUsuarioBD();
+
+        UsuarioData coordinador = new UsuarioData();
+        coordinador.setEmail("coordinador@ua.es");
+        coordinador.setPassword("456");
+        Long coordinadorId =
+                usuarioService.registrar(coordinador).getId();
+
+        EquipoData equipo = equipoService.crearEquipo(
+                "Equipo de prueba", propietarioId);
+
+        equipoService.añadirUsuarioAEquipo(
+                equipo.getId(), coordinadorId);
+
+        equipoService.asignarRolCoordinador(
+                equipo.getId(), propietarioId, coordinadorId);
+
+        // Crear una tarea de equipo
+        TareaData tareaEquipo = tareaService.nuevaTareaEquipo(
+                equipo.getId(), coordinadorId,
+                "Preparar entrega", "Pendiente");
+
+        // Crear también una tarea personal
+        TareaData tareaPersonal = tareaService.nuevaTareaUsuario(
+                coordinadorId, "Estudiar MADS", "Pendiente");
+
+        // WHEN, THEN
+        assertThatThrownBy(() ->
+                usuarioService.eliminarCuenta(coordinadorId))
+                .isInstanceOf(UsuarioServiceException.class)
+                .hasMessage(
+                    "No se puede eliminar la cuenta mientras tenga tareas de equipo");
+
+        // La cuenta sigue existiendo
+        assertThat(usuarioService.findById(coordinadorId))
+                .isNotNull();
+
+        // Ninguna tarea se ha eliminado
+        assertThat(tareaService.findById(tareaEquipo.getId()))
+                .isNotNull();
+
+        assertThat(tareaService.findById(tareaPersonal.getId()))
+                .isNotNull();
+
+        // El equipo conserva sus miembros y roles
+        assertThat(equipoService.obtenerRolUsuario(
+                equipo.getId(), propietarioId))
+                .isEqualTo(RolEquipo.PROPIETARIO);
+
+        assertThat(equipoService.obtenerRolUsuario(
+                equipo.getId(), coordinadorId))
+                .isEqualTo(RolEquipo.COORDINADOR);
+    }
+
+    @Test
+    public void eliminarCuentaTrasEliminarTareasEquipo() {
+        // GIVEN
+        Long propietarioId = addUsuarioBD();
+
+        UsuarioData coordinador = new UsuarioData();
+        coordinador.setEmail("coordinador@ua.es");
+        coordinador.setPassword("456");
+        Long coordinadorId = usuarioService.registrar(coordinador).getId();
+
+        EquipoData equipo = equipoService.crearEquipo(
+                "Equipo de prueba", propietarioId);
+
+        equipoService.añadirUsuarioAEquipo(
+                equipo.getId(), coordinadorId);
+
+        equipoService.asignarRolCoordinador(
+                equipo.getId(), propietarioId, coordinadorId);
+
+        // Tarea creada por el coordinador
+        TareaData tareaCoordinador = tareaService.nuevaTareaEquipo(
+                equipo.getId(), coordinadorId,
+                "Preparar entrega", "Pendiente");
+
+        // Tarea del propietario que debe conservarse
+        TareaData tareaPropietario = tareaService.nuevaTareaEquipo(
+                equipo.getId(), propietarioId,
+                "Revisar entrega", "Pendiente");
+
+        // Eliminamos la tarea que impedía borrar la cuenta
+        tareaService.eliminarTareaEquipo(
+                equipo.getId(), propietarioId, tareaCoordinador.getId());
+
+        // WHEN
+        usuarioService.eliminarCuenta(coordinadorId);
+
+        // THEN
+        assertThat(usuarioService.findById(coordinadorId)).isNull();
+
+        // El equipo y el propietario permanecen
+        assertThat(equipoService.recuperarEquipo(equipo.getId()))
+                .isNotNull();
+
+        assertThat(usuarioService.findById(propietarioId))
+                .isNotNull();
+
+        assertThat(equipoService.obtenerRolUsuario(
+                equipo.getId(), propietarioId))
+                .isEqualTo(RolEquipo.PROPIETARIO);
+
+        // Solo permanece el propietario como miembro
+        assertThat(equipoService.usuariosEquipo(equipo.getId()))
+                .extracting(UsuarioData::getId)
+                .containsExactly(propietarioId);
+
+        // La tarea eliminada no existe
+        assertThat(tareaService.findById(tareaCoordinador.getId()))
+                .isNull();
+
+        // La tarea del propietario sigue existiendo
+        assertThat(tareaService.findById(tareaPropietario.getId()))
+                .isNotNull();
     }
 }
