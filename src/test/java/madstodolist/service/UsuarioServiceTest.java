@@ -336,4 +336,39 @@ public class UsuarioServiceTest {
         assertThat(perfil.getPassword()).isNull();
     }
 
+    @Test
+    // AM
+    public void modificarDatosUsuarioActualizaNombreSinAlterarCamposProtegidos() {
+        // GIVEN
+        // Un usuario en la BD y cambios en su nombre y campos protegidos.
+
+        Long usuarioId = addUsuarioBD();
+
+        UsuarioData cambios = new UsuarioData();
+        cambios.setId(Long.MAX_VALUE);
+        cambios.setEmail("user@ua");
+        cambios.setNombre("Nombre actualizado");
+        cambios.setPassword("password-no-permitida");
+        cambios.setAdministrador(true);
+        cambios.setBloqueado(true);
+
+        // WHEN
+        // Modificamos los datos del usuario.
+        UsuarioData resultado =
+                usuarioService.modificarDatosUsuario(usuarioId, cambios);
+
+        // THEN
+        // Se actualiza el nombre sin modificar los campos protegidos.
+        UsuarioData usuarioBD = usuarioService.findById(usuarioId);
+
+        assertThat(resultado.getNombre()).isEqualTo("Nombre actualizado");
+        assertThat(resultado.getPassword()).isNull();
+
+        assertThat(usuarioBD.getId()).isEqualTo(usuarioId);
+        assertThat(usuarioBD.getNombre()).isEqualTo("Nombre actualizado");
+        assertThat(usuarioBD.getEmail()).isEqualTo("user@ua");
+        assertThat(usuarioBD.getPassword()).isEqualTo("123");
+        assertThat(usuarioBD.isAdministrador()).isFalse();
+        assertThat(usuarioBD.isBloqueado()).isFalse();
+    }
 }

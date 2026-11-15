@@ -119,4 +119,21 @@ public class UsuarioService {
 
         return usuario;
     }
+    
+    @Transactional
+    // AM
+    public UsuarioData modificarDatosUsuario(Long usuarioId,
+                                            UsuarioData cambios) {
+
+        Usuario usuario = usuarioRepository.findById(usuarioId)
+                .orElseThrow(() ->
+                        new UsuarioServiceException("El usuario no existe"));
+
+        usuario.setNombre(cambios.getNombre());
+
+        UsuarioData resultado = modelMapper.map(usuario, UsuarioData.class);
+        resultado.setPassword(null);
+
+        return resultado;
+    }
 }
