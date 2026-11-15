@@ -1,6 +1,7 @@
 package madstodolist.repository;
 
 import madstodolist.model.Equipo;
+import madstodolist.model.RolEquipo;
 import madstodolist.model.Usuario;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -8,6 +9,8 @@ import org.springframework.test.context.jdbc.Sql;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
+
+import org.assertj.core.api.SoftAssertions;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -25,6 +28,25 @@ public class EquipoTest {
     public void crearEquipo() {
         Equipo equipo = new Equipo("Proyecto P1");
         assertThat(equipo.getNombre()).isEqualTo("Proyecto P1");
+    }
+
+    @Test
+    public void unEquipoNoPuedeTenerDosPropietarios() {
+        Equipo equipo = new Equipo("Proyecto P1");
+        Usuario propietario = new Usuario("propietario@ua");
+        Usuario colaborador = new Usuario("colaborador@ua");
+        Usuario otroUsuario = new Usuario("otro@ua");
+        equipo.addUsuario(propietario, RolEquipo.PROPIETARIO);
+        equipo.addUsuario(colaborador);
+
+        SoftAssertions softly = new SoftAssertions();
+        softly.assertThatThrownBy(() -> equipo.addUsuario(otroUsuario, RolEquipo.PROPIETARIO))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("El equipo ya tiene un propietario");
+        softly.assertThatThrownBy(() -> equipo.setRolUsuario(colaborador, RolEquipo.PROPIETARIO))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("El equipo ya tiene un propietario");
+        softly.assertAll();
     }
 
     @Test

@@ -67,6 +67,7 @@ public class Equipo implements Serializable {
         Objects.requireNonNull(usuario);
         Objects.requireNonNull(rol);
         if (buscarRol(usuario) != null) return;
+        comprobarPropietarioUnico(usuario, rol);
 
         EquipoUsuario rolUsuario = new EquipoUsuario(this, usuario, rol);
         roles.add(rolUsuario);
@@ -92,7 +93,16 @@ public class Equipo implements Serializable {
         if (rolUsuario == null) {
             throw new IllegalArgumentException("El usuario no pertenece al equipo");
         }
+        comprobarPropietarioUnico(usuario, rol);
         rolUsuario.setRol(rol);
+    }
+
+    private void comprobarPropietarioUnico(Usuario usuario, RolEquipo rol) {
+        if (rol == RolEquipo.PROPIETARIO && roles.stream()
+                .anyMatch(rolUsuario -> rolUsuario.getRol() == RolEquipo.PROPIETARIO
+                        && !rolUsuario.getUsuario().equals(usuario))) {
+            throw new IllegalStateException("El equipo ya tiene un propietario");
+        }
     }
 
     private EquipoUsuario buscarRol(Usuario usuario) {
