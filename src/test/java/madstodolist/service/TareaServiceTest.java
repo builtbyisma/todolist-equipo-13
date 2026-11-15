@@ -255,6 +255,23 @@ public class TareaServiceTest {
     }
 
     @Test
+    public void tareasDeUnEquipoNoAparecenEnOtro() {
+        UsuarioData propietario = new UsuarioData();
+        propietario.setEmail("propietario@ua");
+        propietario.setPassword("123");
+        propietario = usuarioService.registrar(propietario);
+        EquipoData equipoUno = equipoService.crearEquipo("Proyecto uno", propietario.getId());
+        EquipoData equipoDos = equipoService.crearEquipo("Proyecto dos", propietario.getId());
+        tareaService.nuevaTareaEquipo(equipoUno.getId(), propietario.getId(), "Tarea uno", "Pendiente");
+        tareaService.nuevaTareaEquipo(equipoDos.getId(), propietario.getId(), "Tarea dos", "Pendiente");
+
+        assertThat(tareaService.tareasEquipo(equipoUno.getId(), propietario.getId()))
+                .extracting(TareaData::getTitulo).containsExactly("Tarea uno");
+        assertThat(tareaService.tareasEquipo(equipoDos.getId(), propietario.getId()))
+                .extracting(TareaData::getTitulo).containsExactly("Tarea dos");
+    }
+
+    @Test
     public void propietarioPuedeModificarTareaDeEquipo() {
         UsuarioData propietario = new UsuarioData();
         propietario.setEmail("propietario@ua");
