@@ -856,4 +856,68 @@ public class UsuarioServiceTest {
                 equipo.getId(), coordinadorId))
                 .isEqualTo(RolEquipo.COORDINADOR);
     }
+
+    @Test
+    public void eliminarCuentaTrasEliminarTareasEquipo() {
+        // GIVEN
+        Long propietarioId = addUsuarioBD();
+
+        UsuarioData coordinador = new UsuarioData();
+        coordinador.setEmail("coordinador@ua.es");
+        coordinador.setPassword("456");
+        Long coordinadorId = usuarioService.registrar(coordinador).getId();
+
+        EquipoData equipo = equipoService.crearEquipo(
+                "Equipo de prueba", propietarioId);
+
+        equipoService.añadirUsuarioAEquipo(
+                equipo.getId(), coordinadorId);
+
+        equipoService.asignarRolCoordinador(
+                equipo.getId(), propietarioId, coordinadorId);
+
+        // Tarea creada por el coordinador
+        TareaData tareaCoordinador = tareaService.nuevaTareaEquipo(
+                equipo.getId(), coordinadorId,
+                "Preparar entrega", "Pendiente");
+
+        // Tarea del propietario que debe conservarse
+        TareaData tareaPropietario = tareaService.nuevaTareaEquipo(
+                equipo.getId(), propietarioId,
+                "Revisar entrega", "Pendiente");
+
+        // Eliminamos la tarea que impedía borrar la cuenta
+        tareaService.eliminarTareaEquipo(
+                equipo.getId(), propietarioId, tareaCoordinador.getId());
+
+        // WHEN
+        usuarioService.eliminarCuenta(coordinadorId);
+
+        // THEN
+        assertThat(usuarioService.findById(coordinadorId)).isNull();
+
+        // El equipo y el propietario permanecen
+        assertThat(equipoService.recuperarEquipo(equipo.getId()))
+                .isNotNull();
+
+        assertThat(usuarioService.findById(propietarioId))
+                .isNotNull();
+
+        assertThat(equipoService.obtenerRolUsuario(
+                equipo.getId(), propietarioId))
+                .isEqualTo(RolEquipo.PROPIETARIO);
+
+        // Solo permanece el propietario como miembro
+        assertThat(equipoService.usuariosEquipo(equipo.getId()))
+                .extracting(UsuarioData::getId)
+                .containsExactly(propietarioId);
+
+        // La tarea eliminada no existe
+        assertThat(tareaService.findById(tareaCoordinador.getId()))
+                .isNull();
+
+        // La tarea del propietario sigue existiendo
+        assertThat(tareaService.findById(tareaPropietario.getId()))
+                .isNotNull();
+    }
 }
