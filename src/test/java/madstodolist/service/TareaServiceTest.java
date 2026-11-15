@@ -1,7 +1,9 @@
 package madstodolist.service;
 
 import madstodolist.dto.TareaData;
+import madstodolist.dto.EquipoData;
 import madstodolist.dto.UsuarioData;
+import madstodolist.service.EquipoService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -28,6 +30,9 @@ public class TareaServiceTest {
 
     @Autowired
     TareaService tareaService;
+
+    @Autowired
+    EquipoService equipoService;
 
     // Método para inicializar los datos de prueba en la BD
     // Devuelve un mapa con los identificadores del usuario y de la primera tarea añadida
@@ -155,6 +160,23 @@ public class TareaServiceTest {
 
         // THEN: el resultado está vacío
         assertThat(tareas).isEmpty();
+    }
+
+    @Test
+    public void propietarioPuedeCrearTareaAsociadaAlEquipo() {
+        UsuarioData propietario = new UsuarioData();
+        propietario.setEmail("propietario@ua");
+        propietario.setPassword("123");
+        propietario = usuarioService.registrar(propietario);
+        EquipoData equipo = equipoService.crearEquipo("Proyecto", propietario.getId());
+
+        TareaData creada = tareaService.nuevaTareaEquipo(
+                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente");
+        TareaData recuperada = tareaService.findById(creada.getId());
+
+        assertThat(recuperada.getTitulo()).isEqualTo("Preparar entrega");
+        assertThat(recuperada.getUsuarioId()).isEqualTo(propietario.getId());
+        assertThat(recuperada.getEquipoId()).isEqualTo(equipo.getId());
     }
 
     @Test

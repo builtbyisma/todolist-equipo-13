@@ -1,8 +1,11 @@
 package madstodolist.service;
 
 import madstodolist.model.Tarea;
+import madstodolist.model.Equipo;
+import madstodolist.model.RolEquipo;
 import madstodolist.repository.TareaRepository;
 import madstodolist.model.Usuario;
+import madstodolist.repository.EquipoRepository;
 import madstodolist.repository.UsuarioRepository;
 import madstodolist.dto.TareaData;
 import org.slf4j.Logger;
@@ -27,6 +30,8 @@ public class TareaService {
     @Autowired
     private UsuarioRepository usuarioRepository;
     @Autowired
+    private EquipoRepository equipoRepository;
+    @Autowired
     private TareaRepository tareaRepository;
     @Autowired
     private ModelMapper modelMapper;
@@ -44,6 +49,26 @@ public class TareaService {
         return modelMapper.map(tarea, TareaData.class);
     }
 
+    @Transactional
+    public TareaData nuevaTareaEquipo(Long idEquipo, Long idUsuarioCreador, String tituloTarea, String estado) {
+        if (idEquipo == null || idUsuarioCreador == null) {
+            throw new TareaServiceException("Los identificadores del equipo y del creador son obligatorios");
+        }
+        Equipo equipo = equipoRepository.findById(idEquipo)
+                .orElseThrow(() -> new TareaServiceException("Equipo " + idEquipo + " no existe al crear tarea de equipo"));
+        Usuario creador = usuarioRepository.findById(idUsuarioCreador)
+                .orElseThrow(() -> new TareaServiceException("Usuario " + idUsuarioCreador + " no existe al crear tarea de equipo"));
+        RolEquipo rol = equipo.getRolUsuario(creador);
+        if (rol != RolEquipo.PROPIETARIO && rol != RolEquipo.COORDINADOR) {
+            throw new TareaServiceException("Solo el propietario o el coordinador puede crear tareas de equipo");
+        }
+
+        String estadoTarea = (estado == null || estado.trim().isEmpty()) ? "Pendiente" : estado;
+        Tarea tarea = new Tarea(creador, equipo, tituloTarea, estadoTarea);
+        tareaRepository.save(tarea);
+        return tareaData(tarea);
+    }
+
     @Transactional(readOnly = true)
     public List<TareaData> allTareasUsuario(Long idUsuario) {
         logger.debug("Devolviendo todas las tareas del usuario " + idUsuario);
@@ -53,6 +78,7 @@ public class TareaService {
         }
         // Hacemos uso de Java Stream API para mapear la lista de entidades a DTOs.
         List<TareaData> tareas = usuario.getTareas().stream()
+                .filter(tarea -> tarea.getEquipo() == null)
                 .map(tarea -> modelMapper.map(tarea, TareaData.class))
                 .collect(Collectors.toList());
         // Ordenamos la lista por id de tarea
@@ -76,7 +102,13 @@ public class TareaService {
         logger.debug("Buscando tarea " + tareaId);
         Tarea tarea = tareaRepository.findById(tareaId).orElse(null);
         if (tarea == null) return null;
-        else return modelMapper.map(tarea, TareaData.class);
+        else return tareaData(tarea);
+    }
+
+    private TareaData tareaData(Tarea tarea) {
+        TareaData tareaData = modelMapper.map(tarea, TareaData.class);
+        tareaData.setEquipoId(tarea.getEquipo() == null ? null : tarea.getEquipo().getId());
+        return tareaData;
     }
 
     @Transactional
