@@ -599,4 +599,19 @@ public class UsuarioServiceTest {
         assertThat(usuarioService.findById(otroId)).isNotNull();
         assertThat(usuarioService.findAll()).hasSize(1);
     }
+
+    @Test
+    public void eliminarCuentaUsuarioInexistente() {
+        // GIVEN
+        Long usuarioId = Long.MAX_VALUE;
+
+        // WHEN, THEN
+        assertThatThrownBy(() ->
+                usuarioService.eliminarCuenta(usuarioId))
+                .isInstanceOf(UsuarioServiceException.class)
+                .hasMessage("El usuario no existe");
+
+        // No se ha modificado la base de datos
+        assertThat(usuarioService.findAll()).isEmpty();
+    }
 }
