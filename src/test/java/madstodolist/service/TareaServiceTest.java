@@ -272,6 +272,32 @@ public class TareaServiceTest {
     }
 
     @Test
+    public void propietarioNoPuedeModificarTareaDeOtroEquipo() {
+        UsuarioData propietarioUno = new UsuarioData();
+        propietarioUno.setEmail("propietario-uno@ua");
+        propietarioUno.setPassword("123");
+        propietarioUno = usuarioService.registrar(propietarioUno);
+        UsuarioData propietarioDos = new UsuarioData();
+        propietarioDos.setEmail("propietario-dos@ua");
+        propietarioDos.setPassword("456");
+        propietarioDos = usuarioService.registrar(propietarioDos);
+        EquipoData equipoUno = equipoService.crearEquipo("Proyecto uno", propietarioUno.getId());
+        EquipoData equipoDos = equipoService.crearEquipo("Proyecto dos", propietarioDos.getId());
+        TareaData tareaDos = tareaService.nuevaTareaEquipo(
+                equipoDos.getId(), propietarioDos.getId(), "Tarea de otro equipo", "Pendiente");
+        Long propietarioUnoId = propietarioUno.getId();
+
+        assertThatThrownBy(() -> tareaService.modificarTareaEquipo(
+                equipoUno.getId(), propietarioUnoId, tareaDos.getId(), "Cambio no autorizado"))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessage("La tarea no pertenece al equipo");
+
+        TareaData recuperada = tareaService.findById(tareaDos.getId());
+        assertThat(recuperada.getTitulo()).isEqualTo("Tarea de otro equipo");
+        assertThat(recuperada.getEquipoId()).isEqualTo(equipoDos.getId());
+    }
+
+    @Test
     public void propietarioPuedeModificarTareaDeEquipo() {
         UsuarioData propietario = new UsuarioData();
         propietario.setEmail("propietario@ua");
