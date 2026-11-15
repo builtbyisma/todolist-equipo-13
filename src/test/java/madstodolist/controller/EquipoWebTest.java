@@ -2,6 +2,7 @@ package madstodolist.controller;
 
 import madstodolist.dto.EquipoData;
 import madstodolist.dto.UsuarioData;
+import madstodolist.model.RolEquipo;
 import madstodolist.service.EquipoService;
 import madstodolist.service.UsuarioService;
 import org.junit.jupiter.api.Test;
@@ -622,6 +623,155 @@ public class EquipoWebTest {
                 .andExpect(content().string(not(containsString("Este equipo no tiene miembros."))))
                 .andExpect(content().string(containsString("Cerrar sesión Usuario de equipos")))
                 .andExpect(content().string(containsString("href=\"/equipos\">Volver al listado de equipos</a>")));
+    }
+
+    @Test
+    public void miembrosMuestraRolesYControlesSoloAlPropietario() throws Exception {
+        UsuarioData propietario = crearUsuario(false);
+        UsuarioData miembro = new UsuarioData();
+        miembro.setEmail("miembro@ua.es");
+        miembro.setNombre("Miembro");
+        miembro.setPassword("123");
+        miembro = usuarioService.registrar(miembro);
+        EquipoData equipo = equipoService.crearEquipo("Roles", propietario.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro.getId());
+
+        mockMvc.perform(get("/equipos/" + equipo.getId() + "/miembros")
+                        .session(sesion(propietario.getId())))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("<td>PROPIETARIO</td>")))
+                .andExpect(content().string(containsString("<td>COLABORADOR</td>")))
+                .andExpect(content().string(containsString("Hacer coordinador")))
+                .andExpect(content().string(containsString("Transferir propiedad")))
+                .andExpect(content().string(containsString("Eliminar miembro")));
+
+        mockMvc.perform(get("/equipos/" + equipo.getId() + "/miembros")
+                        .session(sesion(miembro.getId())))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("Hacer coordinador"))))
+                .andExpect(content().string(not(containsString("Transferir propiedad"))))
+                .andExpect(content().string(not(containsString("Eliminar miembro"))));
+    }
+
+    @Test
+    public void propietarioPuedeEliminarMiembroDesdeLaVista() throws Exception {
+        UsuarioData propietario = crearUsuario(false);
+        UsuarioData miembro = new UsuarioData();
+        miembro.setEmail("miembro@ua.es");
+        miembro.setPassword("123");
+        miembro = usuarioService.registrar(miembro);
+        EquipoData equipo = equipoService.crearEquipo("Roles", propietario.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro.getId());
+
+        mockMvc.perform(post("/equipos/" + equipo.getId() + "/miembros/" + miembro.getId() + "/eliminar")
+                        .session(sesion(propietario.getId())))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/equipos/" + equipo.getId() + "/miembros"))
+                .andExpect(flash().attribute("mensaje", "Miembro eliminado del equipo correctamente"));
+
+        assertThat(equipoService.usuariosEquipo(equipo.getId())).containsExactly(propietario);
+    }
+
+    @Test
+    public void miembroNoPropietarioNoPuedeEliminarMiembrosDesdePeticionDirecta() throws Exception {
+        UsuarioData propietario = crearUsuario(false);
+        UsuarioData solicitante = new UsuarioData();
+        solicitante.setEmail("solicitante@ua.es");
+        solicitante.setPassword("123");
+        solicitante = usuarioService.registrar(solicitante);
+        UsuarioData miembro = new UsuarioData();
+        miembro.setEmail("miembro@ua.es");
+        miembro.setPassword("123");
+        miembro = usuarioService.registrar(miembro);
+        EquipoData equipo = equipoService.crearEquipo("Roles", propietario.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), solicitante.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro.getId());
+
+        mockMvc.perform(post("/equipos/" + equipo.getId() + "/miembros/" + miembro.getId() + "/eliminar")
+                        .session(sesion(solicitante.getId())))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(flash().attribute("error", "Solo el propietario puede eliminar miembros del equipo"));
+
+        assertThat(equipoService.usuariosEquipo(equipo.getId()))
+                .containsExactlyInAnyOrder(propietario, solicitante, miembro);
+    }
+
+    @Test
+    public void propietarioPuedeAsignarCoordinadorDesdeLaVista() throws Exception {
+        UsuarioData propietario = crearUsuario(false);
+        UsuarioData miembro = new UsuarioData();
+        miembro.setEmail("miembro@ua.es");
+        miembro.setPassword("123");
+        miembro = usuarioService.registrar(miembro);
+        EquipoData equipo = equipoService.crearEquipo("Roles", propietario.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro.getId());
+
+        mockMvc.perform(post("/equipos/" + equipo.getId() + "/miembros/" + miembro.getId() + "/coordinador")
+                        .session(sesion(propietario.getId())))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/equipos/" + equipo.getId() + "/miembros"))
+                .andExpect(flash().attribute("mensaje", "Rol de coordinador asignado correctamente"));
+
+        assertThat(equipoService.obtenerRolUsuario(equipo.getId(), miembro.getId()))
+                .isEqualTo(RolEquipo.COORDINADOR);
+    }
+
+    @Test
+    public void miembroNoPropietarioNoPuedeAsignarCoordinadorDesdeLaVista() throws Exception {
+        UsuarioData propietario = crearUsuario(false);
+        UsuarioData solicitante = new UsuarioData();
+        solicitante.setEmail("solicitante@ua.es");
+        solicitante.setPassword("123");
+        solicitante = usuarioService.registrar(solicitante);
+        UsuarioData miembro = new UsuarioData();
+        miembro.setEmail("miembro@ua.es");
+        miembro.setPassword("123");
+        miembro = usuarioService.registrar(miembro);
+        EquipoData equipo = equipoService.crearEquipo("Roles", propietario.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), solicitante.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro.getId());
+
+        mockMvc.perform(post("/equipos/" + equipo.getId() + "/miembros/" + miembro.getId() + "/coordinador")
+                        .session(sesion(solicitante.getId())))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(flash().attribute("error", "Solo el propietario puede asignar el rol de coordinador"));
+
+        assertThat(equipoService.obtenerRolUsuario(equipo.getId(), miembro.getId()))
+                .isEqualTo(RolEquipo.COLABORADOR);
+    }
+
+    @Test
+    public void propietarioPuedeTransferirPropiedadDesdeLaVistaSoloAUnMiembro() throws Exception {
+        UsuarioData propietario = crearUsuario(false);
+        UsuarioData nuevoPropietario = new UsuarioData();
+        nuevoPropietario.setEmail("nuevo@ua.es");
+        nuevoPropietario.setPassword("123");
+        nuevoPropietario = usuarioService.registrar(nuevoPropietario);
+        UsuarioData ajeno = new UsuarioData();
+        ajeno.setEmail("ajeno@ua.es");
+        ajeno.setPassword("123");
+        ajeno = usuarioService.registrar(ajeno);
+        EquipoData equipo = equipoService.crearEquipo("Roles", propietario.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), nuevoPropietario.getId());
+
+        mockMvc.perform(post("/equipos/" + equipo.getId() + "/transferir-propiedad")
+                        .session(sesion(propietario.getId()))
+                        .param("idNuevoPropietario", ajeno.getId().toString()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(flash().attribute("error", "El nuevo propietario debe pertenecer al equipo"));
+        assertThat(equipoService.obtenerRolUsuario(equipo.getId(), propietario.getId()))
+                .isEqualTo(RolEquipo.PROPIETARIO);
+
+        mockMvc.perform(post("/equipos/" + equipo.getId() + "/transferir-propiedad")
+                        .session(sesion(propietario.getId()))
+                        .param("idNuevoPropietario", nuevoPropietario.getId().toString()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(flash().attribute("mensaje", "Propiedad del equipo transferida correctamente"));
+
+        assertThat(equipoService.obtenerRolUsuario(equipo.getId(), propietario.getId()))
+                .isEqualTo(RolEquipo.COLABORADOR);
+        assertThat(equipoService.obtenerRolUsuario(equipo.getId(), nuevoPropietario.getId()))
+                .isEqualTo(RolEquipo.PROPIETARIO);
     }
 
     @Test
