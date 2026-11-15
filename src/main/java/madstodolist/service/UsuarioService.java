@@ -175,6 +175,16 @@ public class UsuarioService {
             }
         }
 
+        // Impedir eliminar cuentas con tareas de equipo
+        boolean tieneTareasEquipo = usuario.getTareas()
+                .stream()
+                .anyMatch(tarea -> tarea.getEquipo() != null);
+
+        if (tieneTareasEquipo) {
+            throw new UsuarioServiceException(
+                    "No se puede eliminar la cuenta mientras tenga tareas de equipo");
+        }
+
         // Desvincular al usuario de sus equipos
         for (Equipo equipo : equipos) {
             equipo.removeUsuario(usuario);

@@ -799,4 +799,61 @@ public class UsuarioServiceTest {
                 .extracting(UsuarioData::getId)
                 .containsExactly(nuevoPropietarioId);
     }
+
+    @Test
+    public void eliminarCuentaConTareasEquipoSeRechaza() {
+        // GIVEN
+        Long propietarioId = addUsuarioBD();
+
+        UsuarioData coordinador = new UsuarioData();
+        coordinador.setEmail("coordinador@ua.es");
+        coordinador.setPassword("456");
+        Long coordinadorId =
+                usuarioService.registrar(coordinador).getId();
+
+        EquipoData equipo = equipoService.crearEquipo(
+                "Equipo de prueba", propietarioId);
+
+        equipoService.añadirUsuarioAEquipo(
+                equipo.getId(), coordinadorId);
+
+        equipoService.asignarRolCoordinador(
+                equipo.getId(), propietarioId, coordinadorId);
+
+        // Crear una tarea de equipo
+        TareaData tareaEquipo = tareaService.nuevaTareaEquipo(
+                equipo.getId(), coordinadorId,
+                "Preparar entrega", "Pendiente");
+
+        // Crear también una tarea personal
+        TareaData tareaPersonal = tareaService.nuevaTareaUsuario(
+                coordinadorId, "Estudiar MADS", "Pendiente");
+
+        // WHEN, THEN
+        assertThatThrownBy(() ->
+                usuarioService.eliminarCuenta(coordinadorId))
+                .isInstanceOf(UsuarioServiceException.class)
+                .hasMessage(
+                    "No se puede eliminar la cuenta mientras tenga tareas de equipo");
+
+        // La cuenta sigue existiendo
+        assertThat(usuarioService.findById(coordinadorId))
+                .isNotNull();
+
+        // Ninguna tarea se ha eliminado
+        assertThat(tareaService.findById(tareaEquipo.getId()))
+                .isNotNull();
+
+        assertThat(tareaService.findById(tareaPersonal.getId()))
+                .isNotNull();
+
+        // El equipo conserva sus miembros y roles
+        assertThat(equipoService.obtenerRolUsuario(
+                equipo.getId(), propietarioId))
+                .isEqualTo(RolEquipo.PROPIETARIO);
+
+        assertThat(equipoService.obtenerRolUsuario(
+                equipo.getId(), coordinadorId))
+                .isEqualTo(RolEquipo.COORDINADOR);
+    }
 }
