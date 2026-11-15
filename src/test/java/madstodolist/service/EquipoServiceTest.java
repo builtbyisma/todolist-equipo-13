@@ -49,6 +49,24 @@ public class EquipoServiceTest {
                 .isEqualTo(RolEquipo.PROPIETARIO);
     }
 
+    @Test
+    public void alUnirseAUnEquipoElUsuarioRecibeRolColaborador() {
+        UsuarioData creadorData = new UsuarioData();
+        creadorData.setEmail("creador@ua");
+        creadorData.setPassword("123");
+        UsuarioData creador = usuarioService.registrar(creadorData);
+        UsuarioData miembroData = new UsuarioData();
+        miembroData.setEmail("miembro@ua");
+        miembroData.setPassword("456");
+        UsuarioData miembro = usuarioService.registrar(miembroData);
+
+        EquipoData equipo = equipoService.crearEquipo("Proyecto 1", creador.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro.getId());
+
+        assertThat(equipoService.obtenerRolUsuario(equipo.getId(), miembro.getId()))
+                .isEqualTo(RolEquipo.COLABORADOR);
+    }
+
     @ParameterizedTest
     @NullAndEmptySource
     @ValueSource(strings = {" ", " \t\n"})
