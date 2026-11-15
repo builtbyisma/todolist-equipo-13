@@ -371,4 +371,21 @@ public class UsuarioServiceTest {
         assertThat(usuarioBD.isAdministrador()).isFalse();
         assertThat(usuarioBD.isBloqueado()).isFalse();
     }
+
+    @Test
+    public void modificarDatosUsuarioInexistenteDevuelveError() {
+        // GIVEN
+        // Unos cambios para un usuario inexistente en la BD.
+        UsuarioData cambios = new UsuarioData();
+        cambios.setNombre("Nuevo nombre");
+
+        // WHEN, THEN
+        // La modificación lanza una excepción y la BD permanece vacía.
+        assertThatThrownBy(() ->
+                usuarioService.modificarDatosUsuario(Long.MAX_VALUE, cambios))
+                .isInstanceOf(UsuarioServiceException.class)
+                .hasMessage("El usuario no existe");
+
+        assertThat(usuarioService.findAll()).isEmpty();
+    }
 }
