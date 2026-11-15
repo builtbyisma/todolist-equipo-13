@@ -121,6 +121,29 @@ public class EquipoServiceTest {
     }
 
     @Test
+    public void propietarioNoPuedeTransferirLaPropiedadAUsuarioAjeno() {
+        UsuarioData propietarioData = new UsuarioData();
+        propietarioData.setEmail("propietario@ua");
+        propietarioData.setPassword("123");
+        UsuarioData propietario = usuarioService.registrar(propietarioData);
+        UsuarioData externoData = new UsuarioData();
+        externoData.setEmail("externo@ua");
+        externoData.setPassword("456");
+        UsuarioData externo = usuarioService.registrar(externoData);
+
+        EquipoData equipo = equipoService.crearEquipo("Proyecto 1", propietario.getId());
+
+        assertThatThrownBy(() -> equipoService.transferirPropiedad(
+                equipo.getId(), propietario.getId(), externo.getId()))
+                .isInstanceOf(EquipoServiceException.class)
+                .hasMessage("El nuevo propietario debe pertenecer al equipo");
+        assertThat(equipoService.obtenerRolUsuario(equipo.getId(), propietario.getId()))
+                .isEqualTo(RolEquipo.PROPIETARIO);
+        assertThat(equipoService.usuariosEquipo(equipo.getId()))
+                .containsExactly(propietario);
+    }
+
+    @Test
     public void propietarioPuedeEliminarUnMiembroDelEquipo() {
         UsuarioData propietarioData = new UsuarioData();
         propietarioData.setEmail("propietario@ua");
