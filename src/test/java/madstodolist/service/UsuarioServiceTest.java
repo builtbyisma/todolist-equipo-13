@@ -275,4 +275,26 @@ public class UsuarioServiceTest {
         assertThat(usuario.getEmail()).isEqualTo("user@ua");
         assertThat(usuario.getNombre()).isEqualTo("Usuario Ejemplo");
     }
+
+    @Test
+    //AM
+    public void consultarPerfilDevuelveDatosSinPassword() {
+        // GIVEN
+        // Un usuario en la BD
+
+        Long usuarioId = addUsuarioBD();
+
+        // WHEN
+        // Consultamos el perfil del usuario mediante su ID
+
+        UsuarioData perfil = usuarioService.consultarPerfil(usuarioId);
+
+        // THEN
+        //El perfil contiene los datos correctos y no incluye la contraseña
+
+        assertThat(perfil.getId()).isEqualTo(usuarioId);
+        assertThat(perfil.getEmail()).isEqualTo("user@ua");
+        assertThat(perfil.getNombre()).isEqualTo("Usuario Ejemplo");
+        assertThat(perfil.getPassword()).isNull();
+    }
 }

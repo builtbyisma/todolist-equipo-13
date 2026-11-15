@@ -107,4 +107,16 @@ public class UsuarioService {
             return modelMapper.map(usuario, UsuarioData.class);
         }
     }
+
+    //AM
+    @Transactional(readOnly = true)
+    public UsuarioData consultarPerfil(Long usuarioId) {
+        UsuarioData usuario = findById(usuarioId);
+
+        if (usuario != null) {
+            usuario.setPassword(null);
+        }
+
+        return usuario;
+    }
 }
