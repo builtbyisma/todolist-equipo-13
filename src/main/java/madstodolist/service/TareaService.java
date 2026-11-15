@@ -168,6 +168,25 @@ public class TareaService {
     }
 
     @Transactional
+    public void eliminarTareaEquipo(Long idEquipo, Long idUsuario, Long idTarea) {
+        if (idEquipo == null || idUsuario == null || idTarea == null) {
+            throw new TareaServiceException("Los identificadores del equipo, usuario y tarea son obligatorios");
+        }
+        Equipo equipo = equipoRepository.findById(idEquipo)
+                .orElseThrow(() -> new TareaServiceException("No existe equipo con id " + idEquipo));
+        Usuario usuario = usuarioRepository.findById(idUsuario)
+                .orElseThrow(() -> new TareaServiceException("No existe usuario con id " + idUsuario));
+        comprobarPermisoGestionarTareasEquipo(equipo, usuario, "eliminar");
+
+        Tarea tarea = tareaRepository.findById(idTarea)
+                .orElseThrow(() -> new TareaServiceException("No existe tarea con id " + idTarea));
+        if (tarea.getEquipo() == null || !idEquipo.equals(tarea.getEquipo().getId())) {
+            throw new TareaServiceException("La tarea no pertenece al equipo");
+        }
+        tareaRepository.delete(tarea);
+    }
+
+    @Transactional
     public void borraTarea(Long idTarea) {
         logger.debug("Borrando tarea " + idTarea);
         Tarea tarea = tareaRepository.findById(idTarea).orElse(null);

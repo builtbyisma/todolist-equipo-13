@@ -321,6 +321,22 @@ public class TareaServiceTest {
     }
 
     @Test
+    public void propietarioPuedeEliminarTareaDeEquipo() {
+        UsuarioData propietario = new UsuarioData();
+        propietario.setEmail("propietario@ua");
+        propietario.setPassword("123");
+        propietario = usuarioService.registrar(propietario);
+        EquipoData equipo = equipoService.crearEquipo("Proyecto", propietario.getId());
+        TareaData tarea = tareaService.nuevaTareaEquipo(
+                equipo.getId(), propietario.getId(), "Tarea a eliminar", "Pendiente");
+
+        tareaService.eliminarTareaEquipo(equipo.getId(), propietario.getId(), tarea.getId());
+
+        assertThat(tareaService.findById(tarea.getId())).isNull();
+        assertThat(tareaService.tareasEquipo(equipo.getId(), propietario.getId())).isEmpty();
+    }
+
+    @Test
     public void buscarTareasIgnorandoEspaciosExteriores() {
         // GIVEN: un usuario con una tarea titulada "Lavar coche"
         Long usuarioId = addUsuarioTareasBD().get("usuarioId");
