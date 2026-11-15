@@ -67,9 +67,10 @@ public class EquipoController {
     @PostMapping("/equipos/nuevo")
     public String crearEquipo(@ModelAttribute("equipoData") EquipoData equipoData,
                               Model model, RedirectAttributes flash) {
-        model.addAttribute("usuario", comprobarUsuarioLogeado());
+        UsuarioData usuario = comprobarUsuarioLogeado();
+        model.addAttribute("usuario", usuario);
         try {
-            equipoService.crearEquipo(equipoData.getNombre());
+            equipoService.crearEquipo(equipoData.getNombre(), usuario.getId());
         } catch (EquipoServiceException ex) {
             model.addAttribute("error", ex.getMessage());
             return "formNuevoEquipo";

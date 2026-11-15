@@ -3,6 +3,7 @@ package madstodolist.service;
 import madstodolist.dto.EquipoData;
 import madstodolist.dto.UsuarioData;
 import madstodolist.model.Equipo;
+import madstodolist.model.RolEquipo;
 import madstodolist.model.Usuario;
 import madstodolist.repository.EquipoRepository;
 import madstodolist.repository.UsuarioRepository;
@@ -29,10 +30,27 @@ public class EquipoService {
 
     @Transactional
     public EquipoData crearEquipo(String nombre) {
+        return crearEquipo(nombre, null, false);
+    }
+
+    @Transactional
+    public EquipoData crearEquipo(String nombre, Long idUsuarioCreador) {
+        if (idUsuarioCreador == null) {
+            throw new EquipoServiceException("El identificador del usuario creador es obligatorio");
+        }
+        Usuario creador = usuarioRepository.findById(idUsuarioCreador)
+                .orElseThrow(() -> new EquipoServiceException("No existe usuario con id " + idUsuarioCreador));
+        return crearEquipo(nombre, creador, true);
+    }
+
+    private EquipoData crearEquipo(String nombre, Usuario creador, boolean asignarPropietario) {
         if (nombre == null || nombre.trim().isEmpty()) {
             throw new EquipoServiceException("El nombre del equipo no puede estar vacío");
         }
         Equipo equipo = new Equipo(nombre);
+        if (asignarPropietario) {
+            equipo.addUsuario(creador, RolEquipo.PROPIETARIO);
+        }
         equipo = equipoRepository.save(equipo);
         return modelMapper.map(equipo, EquipoData.class);
     }
@@ -94,7 +112,7 @@ public class EquipoService {
         if (equipo.getUsuarios().contains(usuario)) {
             throw new EquipoServiceException("El usuario ya pertenece al equipo");
         }
-        equipo.addUsuario(usuario);
+        equipo.addUsuario(usuario, RolEquipo.COLABORADOR);
     }
 
     @Transactional
@@ -109,8 +127,23 @@ public class EquipoService {
         if (!equipo.getUsuarios().contains(usuario)) {
             throw new EquipoServiceException("El usuario no pertenece al equipo");
         }
-        equipo.getUsuarios().remove(usuario);
-        usuario.getEquipos().remove(equipo);
+        equipo.removeUsuario(usuario);
+    }
+
+    @Transactional(readOnly = true)
+    public RolEquipo obtenerRolUsuario(Long idEquipo, Long idUsuario) {
+        if (idEquipo == null || idUsuario == null) {
+            throw new EquipoServiceException("Los identificadores del equipo y del usuario son obligatorios");
+        }
+        Equipo equipo = equipoRepository.findById(idEquipo)
+                .orElseThrow(() -> new EquipoServiceException("No existe equipo con id " + idEquipo));
+        Usuario usuario = usuarioRepository.findById(idUsuario)
+                .orElseThrow(() -> new EquipoServiceException("No existe usuario con id " + idUsuario));
+        RolEquipo rol = equipo.getRolUsuario(usuario);
+        if (rol == null) {
+            throw new EquipoServiceException("El usuario no pertenece al equipo");
+        }
+        return rol;
     }
 
     @Transactional(readOnly = true)

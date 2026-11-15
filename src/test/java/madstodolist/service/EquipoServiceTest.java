@@ -1,6 +1,7 @@
 package madstodolist.service;
 
 import madstodolist.dto.UsuarioData;
+import madstodolist.model.RolEquipo;
 import madstodolist.model.Usuario;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.jdbc.Sql;
@@ -33,6 +34,19 @@ public class EquipoServiceTest {
         EquipoData equipoBd = equipoService.recuperarEquipo(equipo.getId());
         assertThat(equipoBd).isNotNull();
         assertThat(equipoBd.getNombre()).isEqualTo("Proyecto 1");
+    }
+
+    @Test
+    public void crearEquipoAsignaYPersisteElRolDePropietarioAlCreador() {
+        UsuarioData creadorData = new UsuarioData();
+        creadorData.setEmail("creador@ua");
+        creadorData.setPassword("123");
+        UsuarioData creador = usuarioService.registrar(creadorData);
+
+        EquipoData equipo = equipoService.crearEquipo("Proyecto 1", creador.getId());
+
+        assertThat(equipoService.obtenerRolUsuario(equipo.getId(), creador.getId()))
+                .isEqualTo(RolEquipo.PROPIETARIO);
     }
 
     @ParameterizedTest
