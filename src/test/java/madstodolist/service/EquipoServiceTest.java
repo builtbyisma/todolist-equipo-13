@@ -121,6 +121,30 @@ public class EquipoServiceTest {
     }
 
     @Test
+    public void noPropietarioNoPuedeTransferirLaPropiedad() {
+        UsuarioData propietarioData = new UsuarioData();
+        propietarioData.setEmail("propietario@ua");
+        propietarioData.setPassword("123");
+        UsuarioData propietario = usuarioService.registrar(propietarioData);
+        UsuarioData colaboradorData = new UsuarioData();
+        colaboradorData.setEmail("colaborador@ua");
+        colaboradorData.setPassword("456");
+        UsuarioData colaborador = usuarioService.registrar(colaboradorData);
+
+        EquipoData equipo = equipoService.crearEquipo("Proyecto 1", propietario.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), colaborador.getId());
+
+        assertThatThrownBy(() -> equipoService.transferirPropiedad(
+                equipo.getId(), colaborador.getId(), propietario.getId()))
+                .isInstanceOf(EquipoServiceException.class)
+                .hasMessage("Solo el propietario puede transferir la propiedad");
+        assertThat(equipoService.obtenerRolUsuario(equipo.getId(), propietario.getId()))
+                .isEqualTo(RolEquipo.PROPIETARIO);
+        assertThat(equipoService.obtenerRolUsuario(equipo.getId(), colaborador.getId()))
+                .isEqualTo(RolEquipo.COLABORADOR);
+    }
+
+    @Test
     public void propietarioNoPuedeTransferirLaPropiedadAUsuarioAjeno() {
         UsuarioData propietarioData = new UsuarioData();
         propietarioData.setEmail("propietario@ua");
