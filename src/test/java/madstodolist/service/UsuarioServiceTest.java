@@ -296,5 +296,44 @@ public class UsuarioServiceTest {
         assertThat(perfil.getEmail()).isEqualTo("user@ua");
         assertThat(perfil.getNombre()).isEqualTo("Usuario Ejemplo");
         assertThat(perfil.getPassword()).isNull();
+        assertThat(usuarioService.findById(usuarioId).getPassword())
+        .isEqualTo("123");
     }
+
+    @Test
+    //AM
+    public void consultarPerfilUsuarioInexistenteDevuelveNull() {
+        // WHEN
+        // Consultamos el perfil de un usuario con un ID inexistente
+        UsuarioData perfil = usuarioService.consultarPerfil(Long.MAX_VALUE);
+
+        // THEN
+        // El perfil obtenido es null
+        assertThat(perfil).isNull();
+    }
+
+    @Test
+    //AM 
+    public void consultarPerfilConCamposOpcionalesVacios() {
+        // GIVEN
+        // Un usuario en la BD con los campos opcionales vacios
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail("sin.datos@ua.es");
+        usuario.setPassword("123");
+
+        Long usuarioId = usuarioService.registrar(usuario).getId();
+
+        // WHEN
+        // Consultamos el perfil del usuario mediante su ID
+        UsuarioData perfil = usuarioService.consultarPerfil(usuarioId);
+
+        // THEN
+        // El perfil mantiene los campos opcionales vacios y no incluye la contraseña
+        assertThat(perfil.getId()).isEqualTo(usuarioId);
+        assertThat(perfil.getEmail()).isEqualTo("sin.datos@ua.es");
+        assertThat(perfil.getNombre()).isNull();
+        assertThat(perfil.getFechaNacimiento()).isNull();
+        assertThat(perfil.getPassword()).isNull();
+    }
+
 }
