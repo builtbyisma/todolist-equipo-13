@@ -484,4 +484,26 @@ public class UsuarioServiceTest {
         assertThat(segundo.getEmail()).isEqualTo("otro@ua.es");
         assertThat(usuarioService.findAll()).hasSize(2);
     }
+
+    @Test
+    public void modificarDatosUsuarioRechazaEmailNulo() {
+        // GIVEN
+        Long usuarioId = addUsuarioBD();
+
+        UsuarioData cambios = new UsuarioData();
+        cambios.setNombre("Nombre actualizado");
+        cambios.setEmail(null);
+
+        // WHEN, THEN
+        assertThatThrownBy(() ->
+                usuarioService.modificarDatosUsuario(usuarioId, cambios))
+                .isInstanceOf(UsuarioServiceException.class)
+                .hasMessage("El usuario no tiene email");
+
+        // Comprobar que los datos originales no cambian
+        UsuarioData usuarioBD = usuarioService.findById(usuarioId);
+
+        assertThat(usuarioBD.getEmail()).isEqualTo("user@ua");
+        assertThat(usuarioBD.getNombre()).isEqualTo("Usuario Ejemplo");
+    }
 }

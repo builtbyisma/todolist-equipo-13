@@ -127,6 +127,10 @@ public class UsuarioService {
         Usuario usuario = usuarioRepository.findById(usuarioId)
                 .orElseThrow(() ->
                         new UsuarioServiceException("El usuario no existe"));
+        
+        if (cambios == null || cambios.getEmail() == null) {
+            throw new UsuarioServiceException("El usuario no tiene email");
+        }
 
         Optional<Usuario> usuarioConEmail =
                 usuarioRepository.findByEmail(cambios.getEmail());
