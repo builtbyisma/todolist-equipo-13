@@ -158,7 +158,6 @@ public class Usuario implements Serializable {
 
     @Override
     public int hashCode() {
-        // Generamos un hash basado en los campos obligatorios
-        return Objects.hash(email);
+        return Usuario.class.hashCode();
     }
 }
