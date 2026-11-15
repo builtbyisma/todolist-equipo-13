@@ -3,6 +3,7 @@ package madstodolist.service;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.EquipoData;
 import madstodolist.dto.UsuarioData;
+import madstodolist.repository.TareaRepository;
 import madstodolist.service.EquipoService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,6 +34,9 @@ public class TareaServiceTest {
 
     @Autowired
     EquipoService equipoService;
+
+    @Autowired
+    TareaRepository tareaRepository;
 
     // Método para inicializar los datos de prueba en la BD
     // Devuelve un mapa con los identificadores del usuario y de la primera tarea añadida
@@ -200,6 +204,28 @@ public class TareaServiceTest {
         assertThat(recuperada.getUsuarioId()).isEqualTo(coordinador.getId());
         assertThat(recuperada.getEquipoId()).isEqualTo(equipo.getId());
         assertThat(recuperada.getTitulo()).isEqualTo("Revisar entrega");
+    }
+
+    @Test
+    public void colaboradorNoPuedeCrearTareaDeEquipo() {
+        UsuarioData propietario = new UsuarioData();
+        propietario.setEmail("propietario@ua");
+        propietario.setPassword("123");
+        propietario = usuarioService.registrar(propietario);
+        UsuarioData colaborador = new UsuarioData();
+        colaborador.setEmail("colaborador@ua");
+        colaborador.setPassword("456");
+        colaborador = usuarioService.registrar(colaborador);
+        EquipoData equipo = equipoService.crearEquipo("Proyecto", propietario.getId());
+        Long colaboradorId = colaborador.getId();
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), colaboradorId);
+
+        assertThatThrownBy(() -> tareaService.nuevaTareaEquipo(
+                equipo.getId(), colaboradorId, "Tarea no autorizada", "Pendiente"))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessage("Solo el propietario o el coordinador puede crear tareas de equipo");
+
+        assertThat(tareaRepository.count()).isZero();
     }
 
     @Test
