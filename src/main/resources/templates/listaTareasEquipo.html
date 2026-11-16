@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="fragments :: head (titulo='Tareas del equipo')"></head>
+
+<body>
+<nav th:replace="fragments :: menuUsuario(${usuario})"></nav>
+<div class="container-fluid">
+    <div class="row mt-3">
+        <div class="col">
+            <h2>Tareas del equipo <span th:text="${equipo.nombre}"></span></h2>
+            <div class="alert alert-success" th:if="${mensaje}" th:text="${mensaje}"></div>
+            <a class="btn btn-primary mb-3" th:if="${puedeGestionarTareas}"
+               th:href="@{/equipos/{id}/tareas/nueva(id=${equipo.id})}">Nueva tarea</a>
+            <table class="table table-striped">
+                <thead>
+                <tr>
+                    <th scope="col">Identificador</th>
+                    <th scope="col">Tarea</th>
+                    <th scope="col" th:if="${puedeGestionarTareas}">Acciones</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="tarea : ${tareas}">
+                    <td th:text="${tarea.id}"></td>
+                    <td th:text="${tarea.titulo}"></td>
+                    <td th:if="${puedeGestionarTareas}">
+                        <a class="btn btn-sm btn-outline-primary"
+                           th:href="@{/equipos/{id}/tareas/{idTarea}/editar(id=${equipo.id},idTarea=${tarea.id})}">
+                            Modificar
+                        </a>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+            <p th:if="${#lists.isEmpty(tareas)}">Este equipo no tiene tareas.</p>
+            <a class="btn btn-secondary" th:href="@{/equipos/{id}/miembros(id=${equipo.id})}">
+                Volver a los miembros del equipo
+            </a>
+        </div>
+    </div>
+</div>
+<div th:replace="fragments :: javascript"></div>
+</body>
+</html>

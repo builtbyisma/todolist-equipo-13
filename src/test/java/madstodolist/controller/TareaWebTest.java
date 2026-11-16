@@ -1,8 +1,10 @@
 package madstodolist.controller;
 
 import madstodolist.authentication.ManagerUserSession;
+import madstodolist.dto.EquipoData;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
+import madstodolist.service.EquipoService;
 import madstodolist.service.TareaService;
 import madstodolist.service.UsuarioService;
 import org.junit.jupiter.api.Test;
@@ -33,6 +35,9 @@ public class TareaWebTest {
     // Declaramos los servicios como Autowired
     @Autowired
     private TareaService tareaService;
+
+    @Autowired
+    private EquipoService equipoService;
 
     @Autowired
     private UsuarioService usuarioService;
@@ -112,6 +117,225 @@ public class TareaWebTest {
                         containsString("Lavar coche"),
                         containsString("Renovar DNI")
                 ))));
+    }
+
+    @Test
+    public void miembroPuedeConsultarTareasDeEquipo() throws Exception {
+        UsuarioData propietario = new UsuarioData();
+        propietario.setEmail("propietario@ua");
+        propietario.setNombre("Propietario");
+        propietario.setPassword("123");
+        propietario = usuarioService.registrar(propietario);
+        UsuarioData miembro = new UsuarioData();
+        miembro.setEmail("miembro@ua");
+        miembro.setNombre("Miembro");
+        miembro.setPassword("456");
+        miembro = usuarioService.registrar(miembro);
+        EquipoData equipo = equipoService.crearEquipo("Proyecto compartido", propietario.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro.getId());
+        TareaData tarea = tareaService.nuevaTareaEquipo(
+                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente");
+        when(managerUserSession.usuarioLogeado()).thenReturn(miembro.getId());
+
+        mockMvc.perform(get("/equipos/" + equipo.getId() + "/miembros"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(
+                        "href=\"/equipos/" + equipo.getId() + "/tareas\">")));
+
+        mockMvc.perform(get("/equipos/" + equipo.getId() + "/tareas"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("listaTareasEquipo"))
+                .andExpect(model().attribute("equipo", equipo))
+                .andExpect(model().attribute("tareas", contains(tarea)))
+                .andExpect(content().string(containsString("Proyecto compartido")))
+                .andExpect(content().string(containsString("Preparar entrega")));
+    }
+
+    @Test
+    public void usuarioAjenoNoPuedeConsultarTareasDeEquipo() throws Exception {
+        UsuarioData propietario = new UsuarioData();
+        propietario.setEmail("propietario@ua");
+        propietario.setPassword("123");
+        propietario = usuarioService.registrar(propietario);
+        UsuarioData ajeno = new UsuarioData();
+        ajeno.setEmail("ajeno@ua");
+        ajeno.setPassword("456");
+        ajeno = usuarioService.registrar(ajeno);
+        EquipoData equipo = equipoService.crearEquipo("Proyecto privado", propietario.getId());
+        tareaService.nuevaTareaEquipo(equipo.getId(), propietario.getId(), "Tarea privada", "Pendiente");
+        when(managerUserSession.usuarioLogeado()).thenReturn(ajeno.getId());
+
+        mockMvc.perform(get("/equipos/" + equipo.getId() + "/tareas"))
+                .andExpect(status().isForbidden())
+                .andExpect(status().reason("No tienes acceso a este equipo"));
+    }
+
+    @Test
+    public void coordinadorPuedeCrearTareaDesdeElEquipo() throws Exception {
+        UsuarioData propietario = new UsuarioData();
+        propietario.setEmail("propietario@ua");
+        propietario.setPassword("123");
+        propietario = usuarioService.registrar(propietario);
+        UsuarioData coordinador = new UsuarioData();
+        coordinador.setEmail("coordinador@ua");
+        coordinador.setPassword("456");
+        coordinador = usuarioService.registrar(coordinador);
+        EquipoData equipo = equipoService.crearEquipo("Proyecto", propietario.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), coordinador.getId());
+        equipoService.asignarRolCoordinador(equipo.getId(), propietario.getId(), coordinador.getId());
+        when(managerUserSession.usuarioLogeado()).thenReturn(coordinador.getId());
+
+        mockMvc.perform(get("/equipos/" + equipo.getId() + "/tareas"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(
+                        "href=\"/equipos/" + equipo.getId() + "/tareas/nueva\">")));
+        mockMvc.perform(get("/equipos/" + equipo.getId() + "/tareas/nueva"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("formNuevaTareaEquipo"))
+                .andExpect(content().string(containsString("name=\"titulo\"")));
+
+        mockMvc.perform(post("/equipos/" + equipo.getId() + "/tareas/nueva")
+                        .param("titulo", "Revisar entrega"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/equipos/" + equipo.getId() + "/tareas"))
+                .andExpect(flash().attribute("mensaje", "Tarea creada correctamente"));
+
+        mockMvc.perform(get("/equipos/" + equipo.getId() + "/tareas"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Revisar entrega")));
+    }
+
+    @Test
+    public void colaboradorNoPuedeCrearTareaDeEquipoDesdePeticionDirecta() throws Exception {
+        UsuarioData propietario = new UsuarioData();
+        propietario.setEmail("propietario@ua");
+        propietario.setPassword("123");
+        propietario = usuarioService.registrar(propietario);
+        UsuarioData colaborador = new UsuarioData();
+        colaborador.setEmail("colaborador@ua");
+        colaborador.setPassword("456");
+        colaborador = usuarioService.registrar(colaborador);
+        EquipoData equipo = equipoService.crearEquipo("Proyecto", propietario.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), colaborador.getId());
+        when(managerUserSession.usuarioLogeado()).thenReturn(colaborador.getId());
+
+        mockMvc.perform(post("/equipos/" + equipo.getId() + "/tareas/nueva")
+                        .param("titulo", "Tarea no autorizada"))
+                .andExpect(status().isForbidden())
+                .andExpect(status().reason("No tienes permiso para gestionar tareas de este equipo"));
+
+        assertThat(tareaService.tareasEquipo(equipo.getId(), propietario.getId())).isEmpty();
+    }
+
+    @Test
+    public void coordinadorPuedeEditarTareaDesdeElEquipo() throws Exception {
+        UsuarioData propietario = new UsuarioData();
+        propietario.setEmail("propietario@ua");
+        propietario.setPassword("123");
+        propietario = usuarioService.registrar(propietario);
+        UsuarioData coordinador = new UsuarioData();
+        coordinador.setEmail("coordinador@ua");
+        coordinador.setPassword("456");
+        coordinador = usuarioService.registrar(coordinador);
+        EquipoData equipo = equipoService.crearEquipo("Proyecto", propietario.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), coordinador.getId());
+        equipoService.asignarRolCoordinador(equipo.getId(), propietario.getId(), coordinador.getId());
+        TareaData tarea = tareaService.nuevaTareaEquipo(
+                equipo.getId(), propietario.getId(), "Título original", "Pendiente");
+        when(managerUserSession.usuarioLogeado()).thenReturn(coordinador.getId());
+
+        mockMvc.perform(get("/equipos/" + equipo.getId() + "/tareas"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(
+                        "href=\"/equipos/" + equipo.getId() + "/tareas/" + tarea.getId() + "/editar\"")));
+        mockMvc.perform(get("/equipos/" + equipo.getId() + "/tareas/" + tarea.getId() + "/editar"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("formEditarTareaEquipo"))
+                .andExpect(model().attribute("equipo", equipo))
+                .andExpect(model().attribute("tarea", tarea))
+                .andExpect(model().attribute("tareaData", hasProperty("titulo", equalTo("Título original"))))
+                .andExpect(content().string(containsString("name=\"titulo\"")));
+
+        mockMvc.perform(post("/equipos/" + equipo.getId() + "/tareas/" + tarea.getId() + "/editar")
+                        .param("titulo", "Título actualizado"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/equipos/" + equipo.getId() + "/tareas"))
+                .andExpect(flash().attribute("mensaje", "Tarea modificada correctamente"));
+
+        TareaData actualizada = tareaService.findById(tarea.getId());
+        assertThat(actualizada.getTitulo()).isEqualTo("Título actualizado");
+        assertThat(actualizada.getEquipoId()).isEqualTo(equipo.getId());
+        mockMvc.perform(get("/equipos/" + equipo.getId() + "/tareas"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Título actualizado")));
+    }
+
+    @Test
+    public void colaboradorNoPuedeEditarTareaDeEquipoDesdePeticionDirecta() throws Exception {
+        UsuarioData propietario = new UsuarioData();
+        propietario.setEmail("propietario@ua");
+        propietario.setPassword("123");
+        propietario = usuarioService.registrar(propietario);
+        UsuarioData colaborador = new UsuarioData();
+        colaborador.setEmail("colaborador@ua");
+        colaborador.setPassword("456");
+        colaborador = usuarioService.registrar(colaborador);
+        EquipoData equipo = equipoService.crearEquipo("Proyecto", propietario.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), colaborador.getId());
+        TareaData tarea = tareaService.nuevaTareaEquipo(
+                equipo.getId(), propietario.getId(), "Título original", "Pendiente");
+        when(managerUserSession.usuarioLogeado()).thenReturn(colaborador.getId());
+
+        mockMvc.perform(post("/equipos/" + equipo.getId() + "/tareas/" + tarea.getId() + "/editar")
+                        .param("titulo", "Cambio no autorizado"))
+                .andExpect(status().isForbidden())
+                .andExpect(status().reason("No tienes permiso para gestionar tareas de este equipo"));
+
+        assertThat(tareaService.findById(tarea.getId()).getTitulo()).isEqualTo("Título original");
+    }
+
+    @Test
+    public void usuarioAjenoNoPuedeAbrirFormularioEditarTareaDeEquipo() throws Exception {
+        UsuarioData propietario = new UsuarioData();
+        propietario.setEmail("propietario@ua");
+        propietario.setPassword("123");
+        propietario = usuarioService.registrar(propietario);
+        UsuarioData ajeno = new UsuarioData();
+        ajeno.setEmail("ajeno@ua");
+        ajeno.setPassword("456");
+        ajeno = usuarioService.registrar(ajeno);
+        EquipoData equipo = equipoService.crearEquipo("Proyecto", propietario.getId());
+        TareaData tarea = tareaService.nuevaTareaEquipo(
+                equipo.getId(), propietario.getId(), "Tarea privada", "Pendiente");
+        when(managerUserSession.usuarioLogeado()).thenReturn(ajeno.getId());
+
+        mockMvc.perform(get("/equipos/" + equipo.getId() + "/tareas/" + tarea.getId() + "/editar"))
+                .andExpect(status().isForbidden())
+                .andExpect(status().reason("No tienes acceso a este equipo"));
+    }
+
+    @Test
+    public void propietarioNoPuedeEditarTareaDeOtroEquipoDesdeLaVista() throws Exception {
+        UsuarioData propietarioUno = new UsuarioData();
+        propietarioUno.setEmail("propietario-uno@ua");
+        propietarioUno.setPassword("123");
+        propietarioUno = usuarioService.registrar(propietarioUno);
+        UsuarioData propietarioDos = new UsuarioData();
+        propietarioDos.setEmail("propietario-dos@ua");
+        propietarioDos.setPassword("456");
+        propietarioDos = usuarioService.registrar(propietarioDos);
+        EquipoData equipoUno = equipoService.crearEquipo("Proyecto uno", propietarioUno.getId());
+        EquipoData equipoDos = equipoService.crearEquipo("Proyecto dos", propietarioDos.getId());
+        TareaData tareaDos = tareaService.nuevaTareaEquipo(
+                equipoDos.getId(), propietarioDos.getId(), "Tarea de otro equipo", "Pendiente");
+        when(managerUserSession.usuarioLogeado()).thenReturn(propietarioUno.getId());
+
+        mockMvc.perform(post("/equipos/" + equipoUno.getId() + "/tareas/" + tareaDos.getId() + "/editar")
+                        .param("titulo", "Cambio no autorizado"))
+                .andExpect(status().isNotFound())
+                .andExpect(status().reason("Tarea no encontrada"));
+
+        assertThat(tareaService.findById(tareaDos.getId()).getTitulo()).isEqualTo("Tarea de otro equipo");
     }
 
     @Test

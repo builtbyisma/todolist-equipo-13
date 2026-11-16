@@ -50,6 +50,9 @@
                 </tbody>
             </table>
             <p th:if="${#lists.isEmpty(miembros)}">Este equipo no tiene miembros.</p>
+            <a class="btn btn-primary" th:if="${esMiembro}" th:href="@{/equipos/{id}/tareas(id=${equipo.id})}">
+                Tareas del equipo
+            </a>
             <a class="btn btn-secondary" th:href="@{/equipos}">Volver al listado de equipos</a>
         </div>
     </div>

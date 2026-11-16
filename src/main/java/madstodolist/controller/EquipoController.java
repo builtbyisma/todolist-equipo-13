@@ -196,6 +196,7 @@ public class EquipoController {
         model.addAttribute("equipo", equipo);
         model.addAttribute("miembros", miembros);
         model.addAttribute("rolesMiembros", rolesMiembros);
+        model.addAttribute("esMiembro", rolesMiembros.containsKey(usuario.getId()));
         model.addAttribute("puedeGestionarRoles",
                 rolesMiembros.get(usuario.getId()) == RolEquipo.PROPIETARIO);
         return "miembrosEquipo";

@@ -1,10 +1,17 @@
 package madstodolist.controller;
 
 import madstodolist.authentication.ManagerUserSession;
+import madstodolist.controller.exception.EquipoNotFoundException;
+import madstodolist.controller.exception.UsuarioNoMiembroEquipoException;
 import madstodolist.controller.exception.UsuarioNoLogeadoException;
+import madstodolist.controller.exception.UsuarioSinPermisoTareasEquipoException;
 import madstodolist.controller.exception.TareaNotFoundException;
 import madstodolist.dto.TareaData;
+import madstodolist.dto.EquipoData;
 import madstodolist.dto.UsuarioData;
+import madstodolist.model.RolEquipo;
+import madstodolist.service.EquipoService;
+import madstodolist.service.EquipoServiceException;
 import madstodolist.service.TareaService;
 import madstodolist.service.UsuarioService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,12 +33,61 @@ public class TareaController {
     TareaService tareaService;
 
     @Autowired
+    EquipoService equipoService;
+
+    @Autowired
     ManagerUserSession managerUserSession;
 
     private void comprobarUsuarioLogeado(Long idUsuario) {
         Long idUsuarioLogeado = managerUserSession.usuarioLogeado();
         if (!idUsuario.equals(idUsuarioLogeado))
             throw new UsuarioNoLogeadoException();
+    }
+
+    private UsuarioData usuarioActual() {
+        Long idUsuario = managerUserSession.usuarioLogeado();
+        UsuarioData usuario = idUsuario == null ? null : usuarioService.findById(idUsuario);
+        if (usuario == null) {
+            throw new UsuarioNoLogeadoException();
+        }
+        return usuario;
+    }
+
+    private EquipoData equipoExistente(Long idEquipo) {
+        try {
+            return equipoService.recuperarEquipo(idEquipo);
+        } catch (EquipoServiceException ex) {
+            throw new EquipoNotFoundException();
+        }
+    }
+
+    private RolEquipo rolDelUsuarioEnEquipo(Long idEquipo, Long idUsuario) {
+        try {
+            return equipoService.obtenerRolUsuario(idEquipo, idUsuario);
+        } catch (EquipoServiceException ex) {
+            if ("El usuario no pertenece al equipo".equals(ex.getMessage())) {
+                throw new UsuarioNoMiembroEquipoException();
+            }
+            throw ex;
+        }
+    }
+
+    private boolean puedeGestionarTareas(RolEquipo rol) {
+        return rol == RolEquipo.PROPIETARIO || rol == RolEquipo.COORDINADOR;
+    }
+
+    private TareaData tareaDeEquipo(Long idEquipo, Long idTarea) {
+        TareaData tarea = tareaService.findById(idTarea);
+        if (tarea == null || !idEquipo.equals(tarea.getEquipoId())) {
+            throw new TareaNotFoundException();
+        }
+        return tarea;
+    }
+
+    private void comprobarPermisoGestionarTareas(RolEquipo rol) {
+        if (!puedeGestionarTareas(rol)) {
+            throw new UsuarioSinPermisoTareasEquipoException();
+        }
     }
 
     @GetMapping("/usuarios/{id}/tareas/nueva")
@@ -94,6 +150,77 @@ public class TareaController {
             return "listaTareas :: contenedorTareas";
         }
         return "listaTareas";
+    }
+
+    @GetMapping("/equipos/{id}/tareas")
+    public String listadoTareasEquipo(@PathVariable("id") Long idEquipo, Model model) {
+        UsuarioData usuario = usuarioActual();
+        EquipoData equipo = equipoExistente(idEquipo);
+        RolEquipo rol = rolDelUsuarioEnEquipo(idEquipo, usuario.getId());
+        List<TareaData> tareas = tareaService.tareasEquipo(idEquipo, usuario.getId());
+        model.addAttribute("usuario", usuario);
+        model.addAttribute("equipo", equipo);
+        model.addAttribute("tareas", tareas);
+        model.addAttribute("puedeGestionarTareas", puedeGestionarTareas(rol));
+        return "listaTareasEquipo";
+    }
+
+    @GetMapping("/equipos/{id}/tareas/nueva")
+    public String formNuevaTareaEquipo(@PathVariable("id") Long idEquipo, Model model) {
+        UsuarioData usuario = usuarioActual();
+        EquipoData equipo = equipoExistente(idEquipo);
+        comprobarPermisoGestionarTareas(rolDelUsuarioEnEquipo(idEquipo, usuario.getId()));
+
+        model.addAttribute("usuario", usuario);
+        model.addAttribute("equipo", equipo);
+        model.addAttribute("tareaData", new TareaData());
+        return "formNuevaTareaEquipo";
+    }
+
+    @PostMapping("/equipos/{id}/tareas/nueva")
+    public String nuevaTareaEquipo(@PathVariable("id") Long idEquipo,
+                                   @ModelAttribute("tareaData") TareaData tareaData,
+                                   RedirectAttributes flash) {
+        UsuarioData usuario = usuarioActual();
+        equipoExistente(idEquipo);
+        comprobarPermisoGestionarTareas(rolDelUsuarioEnEquipo(idEquipo, usuario.getId()));
+
+        tareaService.nuevaTareaEquipo(idEquipo, usuario.getId(), tareaData.getTitulo(), tareaData.getEstado());
+        flash.addFlashAttribute("mensaje", "Tarea creada correctamente");
+        return "redirect:/equipos/" + idEquipo + "/tareas";
+    }
+
+    @GetMapping("/equipos/{id}/tareas/{idTarea}/editar")
+    public String formEditarTareaEquipo(@PathVariable("id") Long idEquipo,
+                                        @PathVariable("idTarea") Long idTarea,
+                                        Model model) {
+        UsuarioData usuario = usuarioActual();
+        EquipoData equipo = equipoExistente(idEquipo);
+        comprobarPermisoGestionarTareas(rolDelUsuarioEnEquipo(idEquipo, usuario.getId()));
+        TareaData tarea = tareaDeEquipo(idEquipo, idTarea);
+        TareaData tareaData = new TareaData();
+        tareaData.setTitulo(tarea.getTitulo());
+
+        model.addAttribute("usuario", usuario);
+        model.addAttribute("equipo", equipo);
+        model.addAttribute("tarea", tarea);
+        model.addAttribute("tareaData", tareaData);
+        return "formEditarTareaEquipo";
+    }
+
+    @PostMapping("/equipos/{id}/tareas/{idTarea}/editar")
+    public String editarTareaEquipo(@PathVariable("id") Long idEquipo,
+                                    @PathVariable("idTarea") Long idTarea,
+                                    @ModelAttribute("tareaData") TareaData tareaData,
+                                    RedirectAttributes flash) {
+        UsuarioData usuario = usuarioActual();
+        equipoExistente(idEquipo);
+        comprobarPermisoGestionarTareas(rolDelUsuarioEnEquipo(idEquipo, usuario.getId()));
+        tareaDeEquipo(idEquipo, idTarea);
+
+        tareaService.modificarTareaEquipo(idEquipo, usuario.getId(), idTarea, tareaData.getTitulo());
+        flash.addFlashAttribute("mensaje", "Tarea modificada correctamente");
+        return "redirect:/equipos/" + idEquipo + "/tareas";
     }
 
     @GetMapping("/tareas/{id}/editar")
