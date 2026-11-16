@@ -532,7 +532,7 @@ public class TareaServiceTest {
         // WHEN
         // modificamos la tarea correspondiente al identificador,
 
-        tareaService.modificaTarea(tareaId, "Limpiar los cristales del coche", "Completada");
+        tareaService.modificaTarea(tareaId, "Limpiar los cristales del coche", "Completada", "Alta");
 
         // THEN
         // al buscar por el identificador en la base de datos se devuelve la tarea modificada
@@ -540,6 +540,7 @@ public class TareaServiceTest {
         TareaData tareaBD = tareaService.findById(tareaId);
         assertThat(tareaBD.getTitulo()).isEqualTo("Limpiar los cristales del coche");
         assertThat(tareaBD.getEstado()).isEqualTo("Completada");
+        assertThat(tareaBD.getDificultad()).isEqualTo("Alta");
 
         // y el usuario tiene también esa tarea modificada.
         List<TareaData> tareas = tareaService.allTareasUsuario(usuarioId);
@@ -553,17 +554,18 @@ public class TareaServiceTest {
 
         Map<String, Long> ids = addUsuarioTareasBD();
         Long tareaId = ids.get("tareaId");
-        tareaService.modificaTarea(tareaId, "Lavar la vajilla", "Completada");
+        tareaService.modificaTarea(tareaId, "Lavar la vajilla", "Completada", "Alta");
 
         // WHEN
         // modificamos solo el título (estado null),
-        tareaService.modificaTarea(tareaId, "Lavar la vajilla", null);
+        tareaService.modificaTarea(tareaId, "Lavar la vajilla", null, "Alta");
 
         // THEN
         // el estado vuelve al valor por defecto "Pendiente"
         TareaData tareaBD = tareaService.findById(tareaId);
         assertThat(tareaBD.getTitulo()).isEqualTo("Lavar la vajilla");
         assertThat(tareaBD.getEstado()).isEqualTo("Pendiente");
+        assertThat(tareaBD.getDificultad()).isEqualTo("Alta");
     }
 
     @Test
