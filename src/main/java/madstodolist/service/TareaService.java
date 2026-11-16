@@ -93,8 +93,12 @@ public class TareaService {
                 && idUsuarioSolicitante.equals(idUsuarioAsignado)
                 && (tarea.getUsuario() == null
                 || idUsuarioSolicitante.equals(tarea.getUsuario().getId()));
-        if (!puedeGestionar && !puedeAsignarse) {
-            throw new TareaServiceException("Solo puedes asignarte tareas de equipo sin asignar");
+        boolean puedeDesasignarse = rolSolicitante == RolEquipo.COLABORADOR
+                && idUsuarioAsignado == null
+                && tarea.getUsuario() != null
+                && idUsuarioSolicitante.equals(tarea.getUsuario().getId());
+        if (!puedeGestionar && !puedeAsignarse && !puedeDesasignarse) {
+            throw new TareaServiceException("Solo puedes asignarte o desasignar tus propias tareas de equipo");
         }
 
         Usuario usuarioAsignado = null;
