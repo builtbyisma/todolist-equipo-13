@@ -2,6 +2,7 @@ package madstodolist.controller;
 
 import madstodolist.authentication.ManagerUserSession;
 import madstodolist.controller.exception.EquipoNotFoundException;
+import madstodolist.controller.exception.UsuarioAsignadoNoMiembroEquipoException;
 import madstodolist.controller.exception.UsuarioNoMiembroEquipoException;
 import madstodolist.controller.exception.UsuarioNoLogeadoException;
 import madstodolist.controller.exception.UsuarioSinPermisoTareasEquipoException;
@@ -21,7 +22,9 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import javax.servlet.http.HttpSession;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @Controller
 public class TareaController {
@@ -86,6 +89,22 @@ public class TareaController {
 
     private void comprobarPermisoGestionarTareas(RolEquipo rol) {
         if (!puedeGestionarTareas(rol)) {
+            throw new UsuarioSinPermisoTareasEquipoException();
+        }
+    }
+
+    private void comprobarPermisoAsignarTarea(RolEquipo rol, TareaData tarea,
+                                               Long idUsuarioSolicitante, Long idUsuarioAsignado) {
+        if (puedeGestionarTareas(rol)) {
+            return;
+        }
+        boolean puedeAsignarse = rol == RolEquipo.COLABORADOR
+                && idUsuarioSolicitante.equals(idUsuarioAsignado)
+                && (tarea.getUsuarioId() == null || idUsuarioSolicitante.equals(tarea.getUsuarioId()));
+        boolean puedeDesasignarse = rol == RolEquipo.COLABORADOR
+                && idUsuarioAsignado == null
+                && idUsuarioSolicitante.equals(tarea.getUsuarioId());
+        if (!puedeAsignarse && !puedeDesasignarse) {
             throw new UsuarioSinPermisoTareasEquipoException();
         }
     }
@@ -158,11 +177,41 @@ public class TareaController {
         EquipoData equipo = equipoExistente(idEquipo);
         RolEquipo rol = rolDelUsuarioEnEquipo(idEquipo, usuario.getId());
         List<TareaData> tareas = tareaService.tareasEquipo(idEquipo, usuario.getId());
+        Map<Long, String> nombresMiembros = new HashMap<>();
+        for (UsuarioData miembro : equipoService.usuariosEquipo(idEquipo)) {
+            String nombreVisible = miembro.getNombre() == null || miembro.getNombre().trim().isEmpty()
+                    ? miembro.getEmail() : miembro.getNombre();
+            nombresMiembros.put(miembro.getId(), nombreVisible);
+        }
         model.addAttribute("usuario", usuario);
         model.addAttribute("equipo", equipo);
         model.addAttribute("tareas", tareas);
         model.addAttribute("puedeGestionarTareas", puedeGestionarTareas(rol));
+        model.addAttribute("puedeAsignarsePropio", rol == RolEquipo.COLABORADOR);
+        model.addAttribute("nombresMiembros", nombresMiembros);
         return "listaTareasEquipo";
+    }
+
+    @PostMapping("/equipos/{id}/tareas/{idTarea}/asignar")
+    public String asignarTareaEquipo(@PathVariable("id") Long idEquipo,
+                                     @PathVariable("idTarea") Long idTarea,
+                                     @RequestParam(value = "idUsuarioAsignado", required = false)
+                                             Long idUsuarioAsignado,
+                                     RedirectAttributes flash) {
+        UsuarioData usuario = usuarioActual();
+        equipoExistente(idEquipo);
+        RolEquipo rol = rolDelUsuarioEnEquipo(idEquipo, usuario.getId());
+        TareaData tarea = tareaDeEquipo(idEquipo, idTarea);
+        comprobarPermisoAsignarTarea(rol, tarea, usuario.getId(), idUsuarioAsignado);
+        if (idUsuarioAsignado != null && equipoService.usuariosEquipo(idEquipo).stream()
+                .noneMatch(miembro -> idUsuarioAsignado.equals(miembro.getId()))) {
+            throw new UsuarioAsignadoNoMiembroEquipoException();
+        }
+
+        tareaService.asignarTareaEquipo(idEquipo, usuario.getId(), idTarea, idUsuarioAsignado);
+        flash.addFlashAttribute("mensaje", idUsuarioAsignado == null
+                ? "Tarea desasignada correctamente" : "Tarea asignada correctamente");
+        return "redirect:/equipos/" + idEquipo + "/tareas";
     }
 
     @GetMapping("/equipos/{id}/tareas/nueva")
