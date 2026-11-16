@@ -91,4 +91,27 @@ public class UsuarioController {
 
         return "perfilPropio";
     }
+
+    @GetMapping("/cuenta/editar")
+    public String mostrarFormularioEditarPerfil(Model model) {
+
+        // Obtener el usuario autenticado
+        Long usuarioId = managerUserSession.usuarioLogeado();
+
+        if (usuarioId == null) {
+            throw new UsuarioNoLogeadoException();
+        }
+
+        // Recuperar los datos actuales del perfil
+        UsuarioData perfil = usuarioService.consultarPerfil(usuarioId);
+
+        if (perfil == null) {
+            throw new UsuarioNoLogeadoException();
+        }
+
+        model.addAttribute("usuario", perfil);
+        model.addAttribute("perfil", perfil);
+
+        return "formEditarPerfil";
+    }
 }
