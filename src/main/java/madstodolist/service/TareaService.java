@@ -76,12 +76,25 @@ public class TareaService {
                 .orElseThrow(() -> new TareaServiceException("No existe equipo con id " + idEquipo));
         Usuario solicitante = usuarioRepository.findById(idUsuarioSolicitante)
                 .orElseThrow(() -> new TareaServiceException("No existe usuario con id " + idUsuarioSolicitante));
-        comprobarPermisoGestionarTareasEquipo(equipo, solicitante, "asignar");
+        RolEquipo rolSolicitante = equipo.getRolUsuario(solicitante);
+        if (rolSolicitante == null) {
+            throw new TareaServiceException("El usuario no pertenece al equipo");
+        }
 
         Tarea tarea = tareaRepository.findById(idTarea)
                 .orElseThrow(() -> new TareaServiceException("No existe tarea con id " + idTarea));
         if (tarea.getEquipo() == null || !idEquipo.equals(tarea.getEquipo().getId())) {
             throw new TareaServiceException("La tarea no pertenece al equipo");
+        }
+
+        boolean puedeGestionar = rolSolicitante == RolEquipo.PROPIETARIO
+                || rolSolicitante == RolEquipo.COORDINADOR;
+        boolean puedeAsignarse = rolSolicitante == RolEquipo.COLABORADOR
+                && idUsuarioSolicitante.equals(idUsuarioAsignado)
+                && (tarea.getUsuario() == null
+                || idUsuarioSolicitante.equals(tarea.getUsuario().getId()));
+        if (!puedeGestionar && !puedeAsignarse) {
+            throw new TareaServiceException("Solo puedes asignarte tareas de equipo sin asignar");
         }
 
         Usuario usuarioAsignado = null;

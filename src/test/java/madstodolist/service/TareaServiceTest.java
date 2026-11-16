@@ -251,6 +251,29 @@ public class TareaServiceTest {
     }
 
     @Test
+    public void colaboradorPuedeAsignarseUnaTareaSinAsignar() {
+        UsuarioData propietario = new UsuarioData();
+        propietario.setEmail("propietario@ua");
+        propietario.setPassword("123");
+        propietario = usuarioService.registrar(propietario);
+        UsuarioData colaborador = new UsuarioData();
+        colaborador.setEmail("colaborador@ua");
+        colaborador.setPassword("456");
+        colaborador = usuarioService.registrar(colaborador);
+        EquipoData equipo = equipoService.crearEquipo("Proyecto", propietario.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), colaborador.getId());
+        TareaData tarea = tareaService.nuevaTareaEquipo(
+                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente");
+        tareaService.asignarTareaEquipo(equipo.getId(), propietario.getId(), tarea.getId(), null);
+
+        tareaService.asignarTareaEquipo(
+                equipo.getId(), colaborador.getId(), tarea.getId(), colaborador.getId());
+
+        assertThat(tareaService.findById(tarea.getId()).getUsuarioId()).isEqualTo(colaborador.getId());
+        assertThat(tareaService.usuarioContieneTarea(colaborador.getId(), tarea.getId())).isTrue();
+    }
+
+    @Test
     public void colaboradorNoPuedeCrearTareaDeEquipo() {
         UsuarioData propietario = new UsuarioData();
         propietario.setEmail("propietario@ua");
