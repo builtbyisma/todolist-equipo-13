@@ -5,6 +5,9 @@ import madstodolist.controller.exception.UsuarioNoAdministradorException;
 import madstodolist.controller.exception.UsuarioNotFoundException;
 import madstodolist.dto.UsuarioData;
 import madstodolist.service.UsuarioService;
+
+import javax.servlet.http.HttpSession;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.http.HttpStatus;
@@ -188,5 +191,47 @@ public class UsuarioController {
         model.addAttribute("perfil", perfil);
 
         return "confirmarEliminarCuenta";
+    }
+
+
+    @PostMapping("/cuenta/eliminar")
+    public String eliminarCuenta(
+            @RequestParam(defaultValue = "false") boolean confirmar,
+            Model model,
+            HttpSession session) {
+
+        // Comprobar que el usuario ha iniciado sesión
+        Long usuarioId = managerUserSession.usuarioLogeado();
+
+        if (usuarioId == null) {
+            throw new UsuarioNoLogeadoException();
+        }
+
+        // Recuperar el perfil del usuario autenticado
+        UsuarioData perfil = usuarioService.consultarPerfil(usuarioId);
+
+        if (perfil == null) {
+            throw new UsuarioNoLogeadoException();
+        }
+
+        // No eliminar la cuenta sin confirmación explícita
+        if (!confirmar) {
+            return "redirect:/cuenta/eliminar";
+        }
+
+        // Eliminar la cuenta utilizando el servicio existente
+        try {
+            usuarioService.eliminarCuenta(usuarioId);
+        } catch (UsuarioServiceException ex) {
+            model.addAttribute("usuario", perfil);
+            model.addAttribute("perfil", perfil);
+            model.addAttribute("error", ex.getMessage());
+            return "confirmarEliminarCuenta";
+        }
+
+        // Invalidar la sesión después de eliminar la cuenta
+        session.invalidate();
+
+        return "redirect:/login";
     }
 }
