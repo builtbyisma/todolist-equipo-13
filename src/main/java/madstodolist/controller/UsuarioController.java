@@ -15,6 +15,10 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
 import madstodolist.controller.exception.UsuarioNoLogeadoException;
+import madstodolist.dto.EditarPerfilData;
+import madstodolist.service.UsuarioServiceException;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.validation.BindingResult;
 
 @Controller
 public class UsuarioController {
@@ -90,5 +94,76 @@ public class UsuarioController {
         model.addAttribute("perfil", perfil);
 
         return "perfilPropio";
+    }
+
+    @GetMapping("/cuenta/editar")
+    public String mostrarFormularioEditarPerfil(Model model) {
+
+        // Obtener el usuario autenticado
+        Long usuarioId = managerUserSession.usuarioLogeado();
+
+        if (usuarioId == null) {
+            throw new UsuarioNoLogeadoException();
+        }
+
+        // Recuperar los datos actuales del perfil
+        UsuarioData perfil = usuarioService.consultarPerfil(usuarioId);
+
+        if (perfil == null) {
+            throw new UsuarioNoLogeadoException();
+        }
+
+        model.addAttribute("usuario", perfil);
+        EditarPerfilData datos = new EditarPerfilData();
+        datos.setNombre(perfil.getNombre());
+        datos.setEmail(perfil.getEmail());
+        datos.setFechaNacimiento(perfil.getFechaNacimiento());
+
+        model.addAttribute("editarPerfilData", datos);
+
+        return "formEditarPerfil";
+    }
+
+    @PostMapping("/cuenta/editar")
+    public String guardarPerfil(
+            @ModelAttribute("editarPerfilData") EditarPerfilData datos,
+            BindingResult result,
+            Model model) {
+
+        // Comprobar que existe un usuario autenticado
+        Long usuarioId = managerUserSession.usuarioLogeado();
+
+        if (usuarioId == null) {
+            throw new UsuarioNoLogeadoException();
+        }
+
+        // Recuperar el usuario para mostrar el menú
+        UsuarioData usuario = usuarioService.consultarPerfil(usuarioId);
+
+        if (usuario == null) {
+            throw new UsuarioNoLogeadoException();
+        }
+
+        if (result.hasErrors()) {
+            model.addAttribute("usuario", usuario);
+            model.addAttribute("error", "Revisa los datos introducidos en el formulario");
+            return "formEditarPerfil";
+        }
+
+        // Preparar únicamente los campos modificables
+        UsuarioData cambios = new UsuarioData();
+        cambios.setNombre(datos.getNombre());
+        cambios.setEmail(datos.getEmail());
+        cambios.setFechaNacimiento(datos.getFechaNacimiento());
+
+        try {
+            usuarioService.modificarDatosUsuario(usuarioId, cambios);
+        } catch (UsuarioServiceException ex) {
+            model.addAttribute("usuario", usuario);
+            model.addAttribute("error", ex.getMessage());
+            return "formEditarPerfil";
+        }
+
+        return "redirect:/cuenta";
     }
 }
