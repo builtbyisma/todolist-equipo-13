@@ -646,4 +646,15 @@ public class TareaServiceTest {
         TareaData tareaBD = tareaService.findById(tarea.getId());
         assertThat(tareaBD.getDificultad()).isEqualTo("Trivial");
     }
+
+    @Test
+    public void tareaConDificultadVaciaQuedaTrivial(){
+
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Práctica 6 de MADS", "Pendiente", "   ");
+
+        TareaData tareaBD = tareaService.findById(tarea.getId());
+        assertThat(tareaBD.getDificultad()).isEqualTo("Trivial");
+    }
 }
