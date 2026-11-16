@@ -23,6 +23,16 @@
                 <option value="Completada">Completada</option>
             </select>
         </div>
+        <div class="form-group">
+            <label for="dificultad">Dificultad de la tarea:</label>
+            <select class="form-control" id="dificultad" name="dificultad" th:field="*{dificultad}">
+                <option value="Trivial">Trivial</option>
+                <option value="Baja">Baja</option>
+                <option value="Moderada">Moderada</option>
+                <option value="Alta">Alta</option>
+                <option value="Crítica">Crítica</option>
+            </select>
+        </div>
         <button class="btn btn-primary" type="submit">Modificar tarea</button>
         <a class="btn btn-link" th:href="@{/usuarios/{id}/tareas(id=${tarea.usuarioId})}">Cancelar</a>
         </div>

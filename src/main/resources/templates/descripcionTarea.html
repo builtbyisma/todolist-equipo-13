@@ -24,6 +24,10 @@
                         <dd class="col-sm-8">
                             <span th:replace="fragments :: badgeEstado(${tareaDescripcion.estado})"></span>
                         </dd>
+                        <dt class="col-sm-4">Dificultad</dt>
+                        <dd class="col-sm-8">
+                            <span th:replace="fragments :: badgeDificultad(${tareaDescripcion.dificultad})"></span>
+                        </dd>
                     </dl>
                 </div>
                 <div class="card-footer">

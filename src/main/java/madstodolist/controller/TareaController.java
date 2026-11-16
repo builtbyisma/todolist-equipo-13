@@ -239,6 +239,7 @@ public class TareaController {
         model.addAttribute("tarea", tarea);
         tareaData.setTitulo(tarea.getTitulo());
         tareaData.setEstado(tarea.getEstado());
+        tareaData.setDificultad(tarea.getDificultad());
         return "formEditarTarea";
     }
 

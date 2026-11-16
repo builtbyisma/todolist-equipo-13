@@ -54,4 +54,9 @@
       th:style="${estado == 'Completada' ? 'background-color:#39ff14;color:#111' : estado == 'En progreso' ? 'background-color:#ff00cc;color:#111' : 'background-color:#ccff00;color:#111'}"
       th:text="${estado}">Pendiente</span>
 
+<!-- Badge fosforescente con el color asociado a cada dificultad de la tarea -->
+<span th:fragment="badgeDificultad(dificultad)" class="badge badge-pill"
+      th:style="${dificultad == 'Crítica' ? 'background-color:#ff0033;color:#fff' : dificultad == 'Alta' ? 'background-color:#ff9900;color:#111' : dificultad == 'Moderada' ? 'background-color:#ffff33;color:#111' : dificultad == 'Baja' ? 'background-color:#7fff00;color:#111' : 'background-color:#00ffff;color:#111'}"
+      th:text="${dificultad}">Trivial</span>
+
 </html>
