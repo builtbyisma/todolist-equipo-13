@@ -19,7 +19,6 @@ public class Tarea implements Serializable {
     @NotNull
     private String estado; // Nuevo atributo para el estado de la tarea {Pendiente, En
 
-    @NotNull
     // Relación muchos-a-uno entre tareas y usuario
     @ManyToOne
     // Nombre de la columna en la BD que guarda físicamente
@@ -74,12 +73,11 @@ public class Tarea implements Serializable {
     // Método para establecer la relación con el usuario
 
     public void setUsuario(Usuario usuario) {
-        // Comprueba si el usuario ya está establecido
-        if(this.usuario != usuario) {
-            this.usuario = usuario;
-            // Añade la tarea a la lista de tareas del usuario
-            usuario.addTarea(this);
-        }
+        if (this.usuario == usuario) return;
+        Usuario usuarioAnterior = this.usuario;
+        this.usuario = usuario;
+        if (usuarioAnterior != null) usuarioAnterior.removeTarea(this);
+        if (usuario != null) usuario.addTarea(this);
     }
 
     public Equipo getEquipo() {
@@ -106,13 +104,13 @@ public class Tarea implements Serializable {
             // Si tenemos los ID, comparamos por ID
             return Objects.equals(id, tarea.id);
         // si no comparamos por campos obligatorios
-        return titulo.equals(tarea.titulo) &&
-                estado.equals(tarea.estado) &&
-                usuario.equals(tarea.usuario);
+        return Objects.equals(titulo, tarea.titulo) &&
+                Objects.equals(estado, tarea.estado) &&
+                Objects.equals(usuario, tarea.usuario);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(titulo, usuario);
+        return Tarea.class.hashCode();
     }
 }

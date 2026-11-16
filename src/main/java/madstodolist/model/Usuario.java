@@ -135,13 +135,15 @@ public class Usuario implements Serializable {
     // Método helper para añadir una tarea a la lista y establecer la relación inversa
     public void addTarea(Tarea tarea) {
         // Si la tarea ya está en la lista, no la añadimos
-        if (tareas.contains(tarea)) return;
-        // Añadimos la tarea a la lista
-        tareas.add(tarea);
+        if (!tareas.contains(tarea)) tareas.add(tarea);
         // Establecemos la relación inversa del usuario en la tarea
         if (tarea.getUsuario() != this) {
             tarea.setUsuario(this);
         }
+    }
+
+    void removeTarea(Tarea tarea) {
+        tareas.remove(tarea);
     }
 
     @Override
