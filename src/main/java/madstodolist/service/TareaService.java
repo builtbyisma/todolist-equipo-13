@@ -37,20 +37,21 @@ public class TareaService {
     private ModelMapper modelMapper;
 
     @Transactional
-    public TareaData nuevaTareaUsuario(Long idUsuario, String tituloTarea, String estado) {
+    public TareaData nuevaTareaUsuario(Long idUsuario, String tituloTarea, String estado, String dificultad) {
         logger.debug("Añadiendo tarea " + tituloTarea + " al usuario " + idUsuario);
         Usuario usuario = usuarioRepository.findById(idUsuario).orElse(null);
         if (usuario == null) {
             throw new TareaServiceException("Usuario " + idUsuario + " no existe al crear tarea " + tituloTarea);
         }
         String estadoTarea = (estado == null || estado.trim().isEmpty()) ? "Pendiente" : estado;
-        Tarea tarea = new Tarea(usuario, tituloTarea, estadoTarea);
+        String dificultadTarea = (dificultad == null || dificultad.trim().isEmpty()) ? "Trivial" : dificultad;
+        Tarea tarea = new Tarea(usuario, tituloTarea, estadoTarea, dificultadTarea);
         tareaRepository.save(tarea);
         return modelMapper.map(tarea, TareaData.class);
     }
 
     @Transactional
-    public TareaData nuevaTareaEquipo(Long idEquipo, Long idUsuarioCreador, String tituloTarea, String estado) {
+    public TareaData nuevaTareaEquipo(Long idEquipo, Long idUsuarioCreador, String tituloTarea, String estado, String dificultad) {
         if (idEquipo == null || idUsuarioCreador == null) {
             throw new TareaServiceException("Los identificadores del equipo y del creador son obligatorios");
         }
@@ -61,7 +62,8 @@ public class TareaService {
         comprobarPermisoGestionarTareasEquipo(equipo, creador, "crear");
 
         String estadoTarea = (estado == null || estado.trim().isEmpty()) ? "Pendiente" : estado;
-        Tarea tarea = new Tarea(creador, equipo, tituloTarea, estadoTarea);
+        String dificultadTarea = (dificultad == null || dificultad.trim().isEmpty()) ? "Trivial" : dificultad;
+        Tarea tarea = new Tarea(creador, equipo, tituloTarea, estadoTarea, dificultadTarea);
         tareaRepository.save(tarea);
         return tareaData(tarea);
     }
@@ -135,7 +137,7 @@ public class TareaService {
     }
 
     @Transactional
-    public TareaData modificaTarea(Long idTarea, String nuevoTitulo, String nuevoEstado) {
+    public TareaData modificaTarea(Long idTarea, String nuevoTitulo, String nuevoEstado, String nuevaDificultad) {
         logger.debug("Modificando tarea " + idTarea + " - " + nuevoTitulo);
         Tarea tarea = tareaRepository.findById(idTarea).orElse(null);
         if (tarea == null) {
@@ -143,6 +145,7 @@ public class TareaService {
         }
         tarea.setTitulo(nuevoTitulo);
         tarea.setEstado((nuevoEstado == null || nuevoEstado.trim().isEmpty()) ? "Pendiente" : nuevoEstado);
+        tarea.setDificultad((nuevaDificultad == null || nuevaDificultad.trim().isEmpty()) ? "Trivial" : nuevaDificultad);
         tarea = tareaRepository.save(tarea);
         return modelMapper.map(tarea, TareaData.class);
     }

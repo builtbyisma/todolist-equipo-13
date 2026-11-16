@@ -634,14 +634,14 @@ public class UsuarioServiceTest {
 
         // Dos tareas del usuario que eliminaremos
         TareaData tarea1 = tareaService.nuevaTareaUsuario(
-                usuarioId, "Lavar coche", "Pendiente");
+                usuarioId, "Lavar coche", "Pendiente", "Trivial");
 
         TareaData tarea2 = tareaService.nuevaTareaUsuario(
-                usuarioId, "Comprar comida", "Completada");
+                usuarioId, "Comprar comida", "Completada", "Trivial");
 
         // Una tarea de otro usuario
         TareaData tareaOtro = tareaService.nuevaTareaUsuario(
-                otroId, "Estudiar MADS", "Pendiente");
+                otroId, "Estudiar MADS", "Pendiente", "Trivial");
 
         // WHEN
         usuarioService.eliminarCuenta(usuarioId);
@@ -823,11 +823,11 @@ public class UsuarioServiceTest {
         // Crear una tarea de equipo
         TareaData tareaEquipo = tareaService.nuevaTareaEquipo(
                 equipo.getId(), coordinadorId,
-                "Preparar entrega", "Pendiente");
+                "Preparar entrega", "Pendiente", "Trivial");
 
         // Crear también una tarea personal
         TareaData tareaPersonal = tareaService.nuevaTareaUsuario(
-                coordinadorId, "Estudiar MADS", "Pendiente");
+                coordinadorId, "Estudiar MADS", "Pendiente", "Trivial");
 
         // WHEN, THEN
         assertThatThrownBy(() ->
@@ -879,12 +879,12 @@ public class UsuarioServiceTest {
         // Tarea creada por el coordinador
         TareaData tareaCoordinador = tareaService.nuevaTareaEquipo(
                 equipo.getId(), coordinadorId,
-                "Preparar entrega", "Pendiente");
+                "Preparar entrega", "Pendiente", "Trivial");
 
         // Tarea del propietario que debe conservarse
         TareaData tareaPropietario = tareaService.nuevaTareaEquipo(
                 equipo.getId(), propietarioId,
-                "Revisar entrega", "Pendiente");
+                "Revisar entrega", "Pendiente", "Trivial");
 
         // Eliminamos la tarea que impedía borrar la cuenta
         tareaService.eliminarTareaEquipo(
