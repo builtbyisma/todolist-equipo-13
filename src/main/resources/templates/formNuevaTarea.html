@@ -1,42 +1,49 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 
-<head th:replace="fragments :: head (titulo='Login')"></head>
+<head th:replace="fragments :: head (titulo='Nueva tarea')"></head>
 
 <body>
 <nav th:replace="fragments :: menuUsuario(${usuario})"></nav>
 <div class="container-fluid">
 
-    <h2 th:text="'Nueva tarea para el usuario ' + ${usuario.getNombre()}"></h2>
-
-    <form method="post" th:action="@{/usuarios/{id}/tareas/nueva(id=${usuario.id})}" th:object="${tareaData}">
-        <div class="col-6">
-        <div class="form-group">
-            <label for="titulo">Título de la tarea:</label>
-            <input class="form-control" id="titulo" name="titulo" required th:field="*{titulo}" type="text"/>
+    <div class="row mt-4 justify-content-center">
+        <div class="col-lg-6 col-md-8">
+            <div class="card shadow-sm">
+                <div class="card-header">
+                    <span th:text="'Nueva tarea para ' + ${usuario.getNombre()}"></span>
+                </div>
+                <div class="card-body">
+                    <form method="post" th:action="@{/usuarios/{id}/tareas/nueva(id=${usuario.id})}" th:object="${tareaData}">
+                        <div class="form-group">
+                            <label class="font-weight-bold" for="titulo">Título de la tarea</label>
+                            <input class="form-control" id="titulo" name="titulo" required th:field="*{titulo}" type="text"/>
+                        </div>
+                        <div class="form-group">
+                            <label class="font-weight-bold" for="estado">Estado</label>
+                            <select class="form-control" id="estado" name="estado" th:field="*{estado}">
+                                <option value="Pendiente" th:selected="${#strings.isEmpty(tareaData.estado)}">Pendiente</option>
+                                <option value="En progreso">En progreso</option>
+                                <option value="Completada">Completada</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="font-weight-bold" for="dificultad">Dificultad</label>
+                            <select class="form-control" id="dificultad" name="dificultad" th:field="*{dificultad}">
+                                <option value="Trivial" th:selected="${#strings.isEmpty(tareaData.dificultad)}">Trivial</option>
+                                <option value="Baja">Baja</option>
+                                <option value="Moderada">Moderada</option>
+                                <option value="Alta">Alta</option>
+                                <option value="Crítica">Crítica</option>
+                            </select>
+                        </div>
+                        <button class="btn btn-primary" type="submit">Crear tarea</button>
+                        <a class="btn btn-link" th:href="@{/usuarios/{id}/tareas(id=${usuario.id})}">Cancelar</a>
+                    </form>
+                </div>
+            </div>
         </div>
-        <div class="form-group">
-            <label for="estado">Estado de la tarea:</label>
-            <select class="form-control" id="estado" name="estado" th:field="*{estado}">
-                <option value="Pendiente" th:selected="${#strings.isEmpty(tareaData.estado)}">Pendiente</option>
-                <option value="En progreso">En progreso</option>
-                <option value="Completada">Completada</option>
-            </select>
-        </div>
-        <div class="form-group">
-            <label for="dificultad">Dificultad de la tarea:</label>
-            <select class="form-control" id="dificultad" name="dificultad" th:field="*{dificultad}">
-                <option value="Trivial" th:selected="${#strings.isEmpty(tareaData.dificultad)}">Trivial</option>
-                <option value="Baja">Baja</option>
-                <option value="Moderada">Moderada</option>
-                <option value="Alta">Alta</option>
-                <option value="Crítica">Crítica</option>
-            </select>
-        </div>
-        <button class="btn btn-primary" type="submit">Crear tarea</button>
-        <a class="btn btn-link" th:href="@{/usuarios/{id}/tareas(id=${usuario.id})}">Cancelar</a>
-        </div>
-    </form>
+    </div>
 </div>
 
 <div th:replace="fragments::javascript"/>

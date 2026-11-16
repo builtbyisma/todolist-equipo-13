@@ -6,19 +6,27 @@
 <body>
 <nav th:replace="fragments :: menuUsuario(${usuario})"></nav>
 <div class="container-fluid">
-    <h2>Modificar tarea del equipo <span th:text="${equipo.nombre}"></span></h2>
-    <form method="post"
-          th:action="@{/equipos/{id}/tareas/{idTarea}/editar(id=${equipo.id},idTarea=${tarea.id})}"
-          th:object="${tareaData}">
-        <div class="col-6">
-            <div class="form-group">
-                <label for="titulo">Título de la tarea:</label>
-                <input class="form-control" id="titulo" name="titulo" required th:field="*{titulo}" type="text"/>
+    <div class="row mt-4 justify-content-center">
+        <div class="col-lg-6 col-md-8">
+            <div class="card shadow-sm">
+                <div class="card-header">
+                    <span>Modificar tarea del equipo <span th:text="${equipo.nombre}"></span></span>
+                </div>
+                <div class="card-body">
+                    <form method="post"
+                          th:action="@{/equipos/{id}/tareas/{idTarea}/editar(id=${equipo.id},idTarea=${tarea.id})}"
+                          th:object="${tareaData}">
+                        <div class="form-group">
+                            <label class="font-weight-bold" for="titulo">Título de la tarea</label>
+                            <input class="form-control" id="titulo" name="titulo" required th:field="*{titulo}" type="text"/>
+                        </div>
+                        <button class="btn btn-primary" type="submit">Modificar tarea</button>
+                        <a class="btn btn-link" th:href="@{/equipos/{id}/tareas(id=${equipo.id})}">Cancelar</a>
+                    </form>
+                </div>
             </div>
-            <button class="btn btn-primary" type="submit">Modificar tarea</button>
-            <a class="btn btn-link" th:href="@{/equipos/{id}/tareas(id=${equipo.id})}">Cancelar</a>
         </div>
-    </form>
+    </div>
 </div>
 <div th:replace="fragments::javascript"></div>
 </body>
