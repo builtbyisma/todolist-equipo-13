@@ -821,6 +821,26 @@ public class TareaServiceTest {
     }
 
     @Test
+    public void testModificarTareaConDificultadVaciaQuedaTrivial() {
+        // GIVEN
+        // Un usuario y una tarea en la BD con dificultad "Alta"
+
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long tareaId = ids.get("tareaId");
+        tareaService.modificaTarea(tareaId, "Comprar pan", "Pendiente", "Alta");
+
+        // WHEN
+        // modificamos la tarea con la dificultad en blanco,
+        tareaService.modificaTarea(tareaId, "Comprar pan", "Pendiente", "   ");
+
+        // THEN
+        // la dificultad vuelve al valor por defecto "Trivial"
+        TareaData tareaBD = tareaService.findById(tareaId);
+        assertThat(tareaBD.getTitulo()).isEqualTo("Comprar pan");
+        assertThat(tareaBD.getDificultad()).isEqualTo("Trivial");
+    }
+
+    @Test
     public void testBorrarTarea() {
         // GIVEN
         // Un usuario y una tarea en la BD

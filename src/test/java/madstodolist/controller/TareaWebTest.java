@@ -453,21 +453,27 @@ public class TareaWebTest {
     }
 
     @Test
-    public void getFormNuevaTareaIncluyeCampoEstado() throws Exception {
+    public void getFormNuevaTareaIncluyeCamposEstadoYDificultad() throws Exception {
         // GIVEN
         Long usuarioId = addUsuarioTareasBD().get("usuarioId");
         when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
 
         // WHEN, THEN
         // el formulario de nueva tarea contiene el select de estado
-        // con los tres valores posibles
+        // con los tres valores posibles, y el de dificultad con los cinco
 
         this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas/nueva"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("name=\"estado\"")))
                 .andExpect(content().string(containsString("value=\"Pendiente\"")))
                 .andExpect(content().string(containsString("value=\"En progreso\"")))
-                .andExpect(content().string(containsString("value=\"Completada\"")));
+                .andExpect(content().string(containsString("value=\"Completada\"")))
+                .andExpect(content().string(containsString("name=\"dificultad\"")))
+                .andExpect(content().string(containsString("value=\"Trivial\"")))
+                .andExpect(content().string(containsString("value=\"Baja\"")))
+                .andExpect(content().string(containsString("value=\"Moderada\"")))
+                .andExpect(content().string(containsString("value=\"Alta\"")))
+                .andExpect(content().string(containsString("value=\"Crítica\"")));
     }
 
     @Test
@@ -515,11 +521,35 @@ public class TareaWebTest {
     }
 
     @Test
+    public void postNuevaTareaConDificultadLoGuarda() throws Exception {
+        // GIVEN
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN
+        // creamos una tarea indicando la dificultad "Alta",
+
+        this.mockMvc.perform(post("/usuarios/" + usuarioId + "/tareas/nueva")
+                        .param("titulo", "Práctica 5 de MADS")
+                        .param("estado", "Pendiente")
+                        .param("dificultad", "Alta"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/tareas"));
+
+        // THEN
+        // la tarea se ha guardado en la BD con esa dificultad
+
+        TareaData tareaBD = tareaService.buscarTareaPorTitulo(usuarioId, "Práctica 5 de MADS");
+        assertThat(tareaBD).isNotNull();
+        assertThat(tareaBD.getDificultad()).isEqualTo("Alta");
+    }
+
+    @Test
     public void getFormEditarTareaMuestraEstadoActual() throws Exception {
         // GIVEN
-        // una tarea con estado "Completada"
+        // una tarea con estado "Completada" y dificultad "Alta"
         Long usuarioId = addUsuarioTareasBD().get("usuarioId");
-        TareaData completada = tareaService.nuevaTareaUsuario(usuarioId, "Entregar informe", "Completada", "Trivial");
+        TareaData completada = tareaService.nuevaTareaUsuario(usuarioId, "Entregar informe", "Completada", "Alta");
         when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
 
         // WHEN
@@ -529,8 +559,10 @@ public class TareaWebTest {
 
         // THEN
         // el select de estado aparece con la opción "Completada" preseleccionada
+        // y el de dificultad con la opción "Alta"
         // (el lookahead permite que value y selected salgan en cualquier orden)
         assertThat(html).containsPattern("<option(?=[^>]*value=\"Completada\")[^>]*selected");
+        assertThat(html).containsPattern("<option(?=[^>]*value=\"Alta\")[^>]*selected");
     }
 
     @Test
@@ -542,54 +574,87 @@ public class TareaWebTest {
         when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
 
         // WHEN
-        // modificamos la tarea cambiando su estado a "Completada",
+        // modificamos la tarea cambiando su estado a "Completada"
+        // y su dificultad a "Alta",
 
         this.mockMvc.perform(post("/tareas/" + tareaId + "/editar")
                         .param("titulo", "Lavar coche")
-                        .param("estado", "Completada"))
+                        .param("estado", "Completada")
+                        .param("dificultad", "Alta"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/tareas"));
 
         // THEN
-        // la tarea en la BD tiene el nuevo estado
-        assertThat(tareaService.findById(tareaId).getEstado()).isEqualTo("Completada");
+        // la tarea en la BD tiene el nuevo estado y la nueva dificultad
+        TareaData modificada = tareaService.findById(tareaId);
+        assertThat(modificada.getEstado()).isEqualTo("Completada");
+        assertThat(modificada.getDificultad()).isEqualTo("Alta");
+    }
+
+    @Test
+    public void postEditarTareaSinDificultadQuedaTrivial() throws Exception {
+        // GIVEN
+        // una tarea con dificultad "Alta"
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Tarea difícil", "Pendiente", "Alta");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN
+        // modificamos la tarea sin enviar la dificultad,
+
+        this.mockMvc.perform(post("/tareas/" + tarea.getId() + "/editar")
+                        .param("titulo", "Tarea difícil")
+                        .param("estado", "Pendiente"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/tareas"));
+
+        // THEN
+        // la tarea se guarda con la dificultad por defecto "Trivial"
+        assertThat(tareaService.findById(tarea.getId()).getDificultad()).isEqualTo("Trivial");
     }
 
     @Test
     public void getDescripcionTareaMuestraEstado() throws Exception {
         // GIVEN
-        // una tarea con estado "En progreso"
+        // una tarea con estado "En progreso" y dificultad "Moderada"
         Long usuarioId = addUsuarioTareasBD().get("usuarioId");
-        TareaData enProgreso = tareaService.nuevaTareaUsuario(usuarioId, "Preparar examen", "En progreso", "Trivial");
+        TareaData enProgreso = tareaService.nuevaTareaUsuario(usuarioId, "Preparar examen", "En progreso", "Moderada");
         when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
 
         // WHEN, THEN
-        // la página de descripción muestra el título, el estado
-        // y el badge con el color fosforescente asociado
+        // la página de descripción muestra el título, el estado y la dificultad
+        // con los badges y colores fosforescentes asociados
 
         this.mockMvc.perform(get("/tareas/" + enProgreso.getId()))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Preparar examen")))
                 .andExpect(content().string(containsString("En progreso")))
-                .andExpect(content().string(containsString("background-color:#ff00cc")));
+                .andExpect(content().string(containsString("background-color:#ff00cc")))
+                .andExpect(content().string(containsString("Moderada")))
+                .andExpect(content().string(containsString("background-color:#ffff33")));
     }
 
     @Test
     public void listaTareasMuestraColoresPorEstado() throws Exception {
         // GIVEN
-        // dos tareas "Pendiente" (addUsuarioTareasBD) y una "Completada"
+        // dos tareas "Pendiente" (addUsuarioTareasBD), una "Completada"
+        // y una de dificultad "Baja"
         Long usuarioId = addUsuarioTareasBD().get("usuarioId");
         tareaService.nuevaTareaUsuario(usuarioId, "Tarea terminada", "Completada", "Trivial");
+        tareaService.nuevaTareaUsuario(usuarioId, "Tarea difícil", "Pendiente", "Baja");
         when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
 
         // WHEN, THEN
         // el listado muestra el badge de color de cada estado:
-        // amarillo para Pendiente y verde para Completada
+        // amarillo para Pendiente y verde para Completada,
+        // y el de la dificultad: cian para Trivial y lima para Baja
 
         this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("background-color:#ccff00")))
-                .andExpect(content().string(containsString("background-color:#39ff14")));
+                .andExpect(content().string(containsString("background-color:#39ff14")))
+                .andExpect(content().string(containsString("background-color:#00ffff")))
+                .andExpect(content().string(containsString("background-color:#7fff00")));
     }
     
     @Test
