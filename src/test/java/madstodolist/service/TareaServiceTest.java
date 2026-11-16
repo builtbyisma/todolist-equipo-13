@@ -229,6 +229,30 @@ public class TareaServiceTest {
     }
 
     @Test
+    public void propietarioNoPuedeAsignarTareaAUsuarioAjeno() {
+        UsuarioData propietario = new UsuarioData();
+        propietario.setEmail("propietario@ua");
+        propietario.setPassword("123");
+        propietario = usuarioService.registrar(propietario);
+        Long propietarioId = propietario.getId();
+        UsuarioData ajeno = new UsuarioData();
+        ajeno.setEmail("ajeno@ua");
+        ajeno.setPassword("456");
+        ajeno = usuarioService.registrar(ajeno);
+        Long ajenoId = ajeno.getId();
+        EquipoData equipo = equipoService.crearEquipo("Proyecto", propietarioId);
+        TareaData tarea = tareaService.nuevaTareaEquipo(
+                equipo.getId(), propietarioId, "Preparar entrega", "Pendiente");
+
+        assertThatThrownBy(() -> tareaService.asignarTareaEquipo(
+                equipo.getId(), propietarioId, tarea.getId(), ajenoId))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessage("El usuario asignado no pertenece al equipo");
+
+        assertThat(tareaService.findById(tarea.getId()).getUsuarioId()).isEqualTo(propietarioId);
+    }
+
+    @Test
     public void coordinadorPuedeAsignarTareaACualquierMiembro() {
         UsuarioData propietario = new UsuarioData();
         propietario.setEmail("propietario@ua");
