@@ -17,15 +17,45 @@
                 <tr>
                     <th scope="col">Identificador</th>
                     <th scope="col">Tarea</th>
-                    <th scope="col" th:if="${puedeGestionarTareas}">Acciones</th>
+                    <th scope="col">Responsable</th>
+                    <th scope="col" th:if="${puedeGestionarTareas or puedeAsignarsePropio}">Acciones</th>
                 </tr>
                 </thead>
                 <tbody>
                 <tr th:each="tarea : ${tareas}">
                     <td th:text="${tarea.id}"></td>
                     <td th:text="${tarea.titulo}"></td>
-                    <td th:if="${puedeGestionarTareas}">
-                        <a class="btn btn-sm btn-outline-primary"
+                    <td>
+                        <span th:if="${tarea.usuarioId == null}">Sin asignar</span>
+                        <span th:if="${tarea.usuarioId != null and nombresMiembros.containsKey(tarea.usuarioId)}"
+                              th:text="${nombresMiembros[tarea.usuarioId]}"></span>
+                        <span th:if="${tarea.usuarioId != null and !nombresMiembros.containsKey(tarea.usuarioId)}"
+                              th:text="'Usuario #' + ${tarea.usuarioId}"></span>
+                    </td>
+                    <td th:if="${puedeGestionarTareas or puedeAsignarsePropio}">
+                        <form th:if="${puedeGestionarTareas}" method="post" class="mb-2"
+                              th:action="@{/equipos/{id}/tareas/{idTarea}/asignar(id=${equipo.id},idTarea=${tarea.id})}">
+                            <select class="form-control form-control-sm mb-1" name="idUsuarioAsignado">
+                                <option value="" th:selected="${tarea.usuarioId == null}">Sin asignar</option>
+                                <option th:each="miembro : ${nombresMiembros}"
+                                        th:value="${miembro.key}"
+                                        th:text="${miembro.value}"
+                                        th:selected="${miembro.key == tarea.usuarioId}"></option>
+                            </select>
+                            <button class="btn btn-sm btn-outline-primary" type="submit">Guardar asignación</button>
+                        </form>
+                        <form th:if="${!puedeGestionarTareas and puedeAsignarsePropio and tarea.usuarioId == null}"
+                              method="post"
+                              th:action="@{/equipos/{id}/tareas/{idTarea}/asignar(id=${equipo.id},idTarea=${tarea.id})}">
+                            <input type="hidden" name="idUsuarioAsignado" th:value="${usuario.id}">
+                            <button class="btn btn-sm btn-outline-primary" type="submit">Asignarme</button>
+                        </form>
+                        <form th:if="${!puedeGestionarTareas and puedeAsignarsePropio and tarea.usuarioId == usuario.id}"
+                              method="post"
+                              th:action="@{/equipos/{id}/tareas/{idTarea}/asignar(id=${equipo.id},idTarea=${tarea.id})}">
+                            <button class="btn btn-sm btn-outline-secondary" type="submit">Desasignarme</button>
+                        </form>
+                        <a th:if="${puedeGestionarTareas}" class="btn btn-sm btn-outline-primary"
                            th:href="@{/equipos/{id}/tareas/{idTarea}/editar(id=${equipo.id},idTarea=${tarea.id})}">
                             Modificar
                         </a>
