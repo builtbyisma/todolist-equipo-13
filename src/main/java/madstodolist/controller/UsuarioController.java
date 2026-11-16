@@ -146,7 +146,7 @@ public class UsuarioController {
 
         if (result.hasErrors()) {
             model.addAttribute("usuario", usuario);
-            model.addAttribute("error", "La fecha introducida no es válida");
+            model.addAttribute("error", "Revisa los datos introducidos en el formulario");
             return "formEditarPerfil";
         }
 
