@@ -189,6 +189,47 @@ public class TareaWebTest {
     }
 
     @Test
+    public void propietarioPuedeCambiarYQuitarResponsableDesdeElListado() throws Exception {
+        UsuarioData propietario = new UsuarioData();
+        propietario.setEmail("propietario@ua");
+        propietario.setPassword("123");
+        propietario = usuarioService.registrar(propietario);
+        UsuarioData primerMiembro = new UsuarioData();
+        primerMiembro.setEmail("primero@ua");
+        primerMiembro.setPassword("456");
+        primerMiembro = usuarioService.registrar(primerMiembro);
+        UsuarioData segundoMiembro = new UsuarioData();
+        segundoMiembro.setEmail("segundo@ua");
+        segundoMiembro.setPassword("789");
+        segundoMiembro = usuarioService.registrar(segundoMiembro);
+        EquipoData equipo = equipoService.crearEquipo("Proyecto", propietario.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), primerMiembro.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), segundoMiembro.getId());
+        TareaData tarea = tareaService.nuevaTareaEquipo(
+                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente", "Baja");
+        tareaService.asignarTareaEquipo(
+                equipo.getId(), propietario.getId(), tarea.getId(), primerMiembro.getId());
+        when(managerUserSession.usuarioLogeado()).thenReturn(propietario.getId());
+
+        mockMvc.perform(get("/equipos/" + equipo.getId() + "/tareas"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("primero@ua")))
+                .andExpect(content().string(containsString("segundo@ua")));
+        mockMvc.perform(post("/equipos/" + equipo.getId() + "/tareas/" + tarea.getId() + "/asignar")
+                        .param("idUsuarioAsignado", segundoMiembro.getId().toString()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(flash().attribute("mensaje", "Tarea asignada correctamente"));
+
+        assertThat(tareaService.findById(tarea.getId()).getUsuarioId()).isEqualTo(segundoMiembro.getId());
+        mockMvc.perform(post("/equipos/" + equipo.getId() + "/tareas/" + tarea.getId() + "/asignar")
+                        .param("idUsuarioAsignado", ""))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(flash().attribute("mensaje", "Tarea desasignada correctamente"));
+
+        assertThat(tareaService.findById(tarea.getId()).getUsuarioId()).isNull();
+    }
+
+    @Test
     public void colaboradorPuedeAsignarseYDesasignarseDesdeElListado() throws Exception {
         UsuarioData propietario = new UsuarioData();
         propietario.setEmail("propietario@ua");
@@ -258,6 +299,72 @@ public class TareaWebTest {
                 .andExpect(redirectedUrl("/equipos/" + equipo.getId() + "/tareas"));
 
         assertThat(tareaService.findById(tarea.getId()).getUsuarioId()).isEqualTo(miembro.getId());
+    }
+
+    @Test
+    public void coordinadorPuedeDesasignarTareaDesdeElListadoDelEquipo() throws Exception {
+        UsuarioData propietario = new UsuarioData();
+        propietario.setEmail("propietario@ua");
+        propietario.setPassword("123");
+        propietario = usuarioService.registrar(propietario);
+        UsuarioData coordinador = new UsuarioData();
+        coordinador.setEmail("coordinador@ua");
+        coordinador.setPassword("456");
+        coordinador = usuarioService.registrar(coordinador);
+        UsuarioData miembro = new UsuarioData();
+        miembro.setEmail("miembro@ua");
+        miembro.setPassword("789");
+        miembro = usuarioService.registrar(miembro);
+        EquipoData equipo = equipoService.crearEquipo("Proyecto", propietario.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), coordinador.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro.getId());
+        equipoService.asignarRolCoordinador(equipo.getId(), propietario.getId(), coordinador.getId());
+        TareaData tarea = tareaService.nuevaTareaEquipo(
+                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente", "Baja");
+        tareaService.asignarTareaEquipo(equipo.getId(), propietario.getId(), tarea.getId(), miembro.getId());
+        when(managerUserSession.usuarioLogeado()).thenReturn(coordinador.getId());
+
+        mockMvc.perform(post("/equipos/" + equipo.getId() + "/tareas/" + tarea.getId() + "/asignar")
+                        .param("idUsuarioAsignado", ""))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/equipos/" + equipo.getId() + "/tareas"))
+                .andExpect(flash().attribute("mensaje", "Tarea desasignada correctamente"));
+
+        assertThat(tareaService.findById(tarea.getId()).getUsuarioId()).isNull();
+        assertThat(tareaService.tareasEquipo(equipo.getId(), coordinador.getId()))
+                .extracting(TareaData::getId).containsExactly(tarea.getId());
+    }
+
+    @Test
+    public void colaboradorSoloVeAccionesDeAsignacionParaTareasDisponiblesOPropias() throws Exception {
+        UsuarioData propietario = new UsuarioData();
+        propietario.setEmail("propietario@ua");
+        propietario.setPassword("123");
+        propietario = usuarioService.registrar(propietario);
+        UsuarioData colaborador = new UsuarioData();
+        colaborador.setEmail("colaborador@ua");
+        colaborador.setPassword("456");
+        colaborador = usuarioService.registrar(colaborador);
+        UsuarioData responsable = new UsuarioData();
+        responsable.setEmail("responsable@ua");
+        responsable.setNombre("Otro responsable");
+        responsable.setPassword("789");
+        responsable = usuarioService.registrar(responsable);
+        EquipoData equipo = equipoService.crearEquipo("Proyecto", propietario.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), colaborador.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), responsable.getId());
+        TareaData tarea = tareaService.nuevaTareaEquipo(
+                equipo.getId(), propietario.getId(), "Tarea de otro miembro", "Pendiente", "Baja");
+        tareaService.asignarTareaEquipo(
+                equipo.getId(), propietario.getId(), tarea.getId(), responsable.getId());
+        when(managerUserSession.usuarioLogeado()).thenReturn(colaborador.getId());
+
+        mockMvc.perform(get("/equipos/" + equipo.getId() + "/tareas"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Otro responsable")))
+                .andExpect(content().string(not(containsString("Asignarme"))))
+                .andExpect(content().string(not(containsString("Desasignarme"))))
+                .andExpect(content().string(not(containsString("/editar"))));
     }
 
     @Test
