@@ -229,6 +229,34 @@ public class TareaServiceTest {
     }
 
     @Test
+    public void coordinadorPuedeAsignarTareaACualquierMiembro() {
+        UsuarioData propietario = new UsuarioData();
+        propietario.setEmail("propietario@ua");
+        propietario.setPassword("123");
+        propietario = usuarioService.registrar(propietario);
+        UsuarioData coordinador = new UsuarioData();
+        coordinador.setEmail("coordinador@ua");
+        coordinador.setPassword("456");
+        coordinador = usuarioService.registrar(coordinador);
+        Long coordinadorId = coordinador.getId();
+        UsuarioData miembro = new UsuarioData();
+        miembro.setEmail("miembro@ua");
+        miembro.setPassword("789");
+        miembro = usuarioService.registrar(miembro);
+        EquipoData equipo = equipoService.crearEquipo("Proyecto", propietario.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), coordinadorId);
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro.getId());
+        equipoService.asignarRolCoordinador(equipo.getId(), propietario.getId(), coordinadorId);
+        TareaData tarea = tareaService.nuevaTareaEquipo(
+                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente");
+
+        tareaService.asignarTareaEquipo(equipo.getId(), coordinadorId, tarea.getId(), miembro.getId());
+
+        assertThat(tareaService.findById(tarea.getId()).getUsuarioId()).isEqualTo(miembro.getId());
+        assertThat(tareaService.usuarioContieneTarea(miembro.getId(), tarea.getId())).isTrue();
+    }
+
+    @Test
     public void propietarioPuedeDesasignarTareaDeOtroMiembro() {
         UsuarioData propietario = new UsuarioData();
         propietario.setEmail("propietario@ua");
