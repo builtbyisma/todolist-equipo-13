@@ -219,7 +219,7 @@ public class TareaServiceTest {
         EquipoData equipo = equipoService.crearEquipo("Proyecto", propietario.getId());
         equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro.getId());
         TareaData tarea = tareaService.nuevaTareaEquipo(
-                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente");
+                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente", "Trivial");
 
         tareaService.asignarTareaEquipo(equipo.getId(), propietario.getId(), tarea.getId(), miembro.getId());
 
@@ -242,7 +242,7 @@ public class TareaServiceTest {
         Long ajenoId = ajeno.getId();
         EquipoData equipo = equipoService.crearEquipo("Proyecto", propietarioId);
         TareaData tarea = tareaService.nuevaTareaEquipo(
-                equipo.getId(), propietarioId, "Preparar entrega", "Pendiente");
+                equipo.getId(), propietarioId, "Preparar entrega", "Pendiente", "Trivial");
 
         assertThatThrownBy(() -> tareaService.asignarTareaEquipo(
                 equipo.getId(), propietarioId, tarea.getId(), ajenoId))
@@ -272,7 +272,7 @@ public class TareaServiceTest {
         equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro.getId());
         equipoService.asignarRolCoordinador(equipo.getId(), propietario.getId(), coordinadorId);
         TareaData tarea = tareaService.nuevaTareaEquipo(
-                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente");
+                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente", "Trivial");
 
         tareaService.asignarTareaEquipo(equipo.getId(), coordinadorId, tarea.getId(), miembro.getId());
 
@@ -301,7 +301,7 @@ public class TareaServiceTest {
         equipoService.añadirUsuarioAEquipo(equipo.getId(), coordinadorId);
         equipoService.asignarRolCoordinador(equipo.getId(), propietarioId, coordinadorId);
         TareaData tarea = tareaService.nuevaTareaEquipo(
-                equipo.getId(), propietarioId, "Preparar entrega", "Pendiente");
+                equipo.getId(), propietarioId, "Preparar entrega", "Pendiente", "Trivial");
 
         assertThatThrownBy(() -> tareaService.asignarTareaEquipo(
                 equipo.getId(), coordinadorId, tarea.getId(), ajenoId))
@@ -331,7 +331,7 @@ public class TareaServiceTest {
         equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro.getId());
         equipoService.asignarRolCoordinador(equipo.getId(), propietario.getId(), coordinadorId);
         TareaData tarea = tareaService.nuevaTareaEquipo(
-                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente");
+                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente", "Trivial");
         tareaService.asignarTareaEquipo(equipo.getId(), propietario.getId(), tarea.getId(), miembro.getId());
 
         tareaService.asignarTareaEquipo(equipo.getId(), coordinadorId, tarea.getId(), null);
@@ -353,7 +353,7 @@ public class TareaServiceTest {
         EquipoData equipo = equipoService.crearEquipo("Proyecto", propietario.getId());
         equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro.getId());
         TareaData tarea = tareaService.nuevaTareaEquipo(
-                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente");
+                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente", "Trivial");
         tareaService.asignarTareaEquipo(equipo.getId(), propietario.getId(), tarea.getId(), miembro.getId());
 
         tareaService.asignarTareaEquipo(equipo.getId(), propietario.getId(), tarea.getId(), null);
@@ -375,7 +375,7 @@ public class TareaServiceTest {
         EquipoData equipo = equipoService.crearEquipo("Proyecto", propietario.getId());
         equipoService.añadirUsuarioAEquipo(equipo.getId(), colaborador.getId());
         TareaData tarea = tareaService.nuevaTareaEquipo(
-                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente");
+                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente", "Trivial");
         tareaService.asignarTareaEquipo(equipo.getId(), propietario.getId(), tarea.getId(), null);
 
         tareaService.asignarTareaEquipo(
@@ -398,7 +398,7 @@ public class TareaServiceTest {
         EquipoData equipo = equipoService.crearEquipo("Proyecto", propietario.getId());
         equipoService.añadirUsuarioAEquipo(equipo.getId(), colaborador.getId());
         TareaData tarea = tareaService.nuevaTareaEquipo(
-                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente");
+                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente", "Trivial");
         tareaService.asignarTareaEquipo(
                 equipo.getId(), propietario.getId(), tarea.getId(), colaborador.getId());
 
@@ -422,7 +422,7 @@ public class TareaServiceTest {
         EquipoData equipo = equipoService.crearEquipo("Proyecto", propietario.getId());
         equipoService.añadirUsuarioAEquipo(equipo.getId(), colaboradorId);
         TareaData tarea = tareaService.nuevaTareaEquipo(
-                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente");
+                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente", "Trivial");
 
         assertThatThrownBy(() -> tareaService.asignarTareaEquipo(
                 equipo.getId(), colaboradorId, tarea.getId(), colaboradorId))
@@ -447,7 +447,7 @@ public class TareaServiceTest {
         EquipoData equipo = equipoService.crearEquipo("Proyecto", propietario.getId());
         equipoService.añadirUsuarioAEquipo(equipo.getId(), colaboradorId);
         TareaData tarea = tareaService.nuevaTareaEquipo(
-                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente");
+                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente", "Trivial");
 
         assertThatThrownBy(() -> tareaService.asignarTareaEquipo(
                 equipo.getId(), colaboradorId, tarea.getId(), null))
