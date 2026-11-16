@@ -166,4 +166,27 @@ public class UsuarioController {
 
         return "redirect:/cuenta";
     }
+
+    @GetMapping("/cuenta/eliminar")
+    public String confirmarEliminarCuenta(Model model) {
+
+        // Comprobar que el usuario ha iniciado sesión
+        Long usuarioId = managerUserSession.usuarioLogeado();
+
+        if (usuarioId == null) {
+            throw new UsuarioNoLogeadoException();
+        }
+
+        // Recuperar únicamente el perfil propio
+        UsuarioData perfil = usuarioService.consultarPerfil(usuarioId);
+
+        if (perfil == null) {
+            throw new UsuarioNoLogeadoException();
+        }
+
+        model.addAttribute("usuario", perfil);
+        model.addAttribute("perfil", perfil);
+
+        return "confirmarEliminarCuenta";
+    }
 }

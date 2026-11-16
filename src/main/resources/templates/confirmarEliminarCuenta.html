@@ -1,0 +1,57 @@
+
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="fragments :: head (titulo='Eliminar cuenta')"></head>
+
+<body>
+
+<nav th:replace="fragments :: menuUsuario(${usuario})"></nav>
+
+<div class="container-fluid mt-3">
+
+    <h2>Eliminar cuenta</h2>
+
+    <div class="alert alert-danger" role="alert">
+        <strong>Atención:</strong>
+        Esta acción eliminará permanentemente tu cuenta.
+    </div>
+
+    <p>
+        ¿Seguro que quieres eliminar la cuenta
+        <strong th:text="${perfil.email}"></strong>?
+    </p>
+
+    <p>
+        Se eliminarán tus tareas personales y tu pertenencia
+        a los equipos. No podrás eliminar tu cuenta mientras
+        seas propietario de un equipo o tengas tareas de equipo.
+    </p>
+
+    <div class="alert alert-danger"
+         role="alert"
+         th:if="${error}"
+         th:text="${error}">
+    </div>
+
+    <form method="post" th:action="@{/cuenta/eliminar}">
+
+        <button class="btn btn-danger"
+                type="submit"
+                name="confirmar"
+                value="true">
+            Confirmar eliminación
+        </button>
+
+        <a class="btn btn-secondary" th:href="@{/cuenta}">
+            Cancelar
+        </a>
+
+    </form>
+
+</div>
+
+<div th:replace="fragments :: javascript"></div>
+
+</body>
+</html>
