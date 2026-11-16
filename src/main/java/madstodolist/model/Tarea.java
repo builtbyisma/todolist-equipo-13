@@ -46,6 +46,14 @@ public class Tarea implements Serializable {
         setUsuario(usuario); // Esto añadirá la tarea a la lista de tareas del usuario
     }
 
+    @PrePersist
+    @PreUpdate
+    private void validarUsuarioPersistido() {
+        if (usuario != null && usuario.getId() == null) {
+            throw new IllegalStateException("La tarea no puede asociarse a un usuario no persistido");
+        }
+    }
+
     // Getters y setters básicos
 
     public Long getId() {
