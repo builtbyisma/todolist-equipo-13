@@ -17,7 +17,9 @@ public class Tarea implements Serializable {
     @NotNull
     private String titulo;
     @NotNull
-    private String estado; // Nuevo atributo para el estado de la tarea {Pendiente, En
+    private String estado; // Nuevo atributo para el estado de la tarea {Pendiente, En progreso, Completada, Cancelada}
+    @NotNull
+    private String dificultad; // Nuevo atributo para la dificultad de la tarea {Trivial, Baja, Moderada, Alta, Crítica}
 
     @NotNull
     // Relación muchos-a-uno entre tareas y usuario
@@ -36,13 +38,14 @@ public class Tarea implements Serializable {
     public Tarea() {}
 
     // Al crear una tarea la asociamos automáticamente a un usuario
-    public Tarea(Usuario usuario, String titulo, String estado) {
-        this(usuario, null, titulo, estado);
+    public Tarea(Usuario usuario, String titulo, String estado, String dificultad) {
+        this(usuario, null, titulo, estado, dificultad);
     }
 
-    public Tarea(Usuario usuario, Equipo equipo, String titulo, String estado) {
+    public Tarea(Usuario usuario, Equipo equipo, String titulo, String estado, String dificultad) {
         this.titulo = titulo;
         this.estado = estado;
+        this.dificultad = dificultad;
         this.equipo = equipo;
         setUsuario(usuario); // Esto añadirá la tarea a la lista de tareas del usuario
     }
@@ -95,6 +98,13 @@ public class Tarea implements Serializable {
     }
     public void setEstado(String estado) {
         this.estado = estado;
+    }
+
+    public String getDificultad() {
+        return dificultad;
+    }
+    public void setDificultad(String dificultad) {
+        this.dificultad = dificultad;
     }
 
     @Override
