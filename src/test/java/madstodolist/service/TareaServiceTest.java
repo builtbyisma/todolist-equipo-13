@@ -379,6 +379,31 @@ public class TareaServiceTest {
     }
 
     @Test
+    public void colaboradorNoPuedeDesasignarTareaDeOtroMiembro() {
+        UsuarioData propietario = new UsuarioData();
+        propietario.setEmail("propietario@ua");
+        propietario.setPassword("123");
+        propietario = usuarioService.registrar(propietario);
+        UsuarioData colaborador = new UsuarioData();
+        colaborador.setEmail("colaborador@ua");
+        colaborador.setPassword("456");
+        colaborador = usuarioService.registrar(colaborador);
+        Long colaboradorId = colaborador.getId();
+        EquipoData equipo = equipoService.crearEquipo("Proyecto", propietario.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), colaboradorId);
+        TareaData tarea = tareaService.nuevaTareaEquipo(
+                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente");
+
+        assertThatThrownBy(() -> tareaService.asignarTareaEquipo(
+                equipo.getId(), colaboradorId, tarea.getId(), null))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessage("Solo puedes asignarte o desasignar tus propias tareas de equipo");
+
+        assertThat(tareaService.findById(tarea.getId()).getUsuarioId()).isEqualTo(propietario.getId());
+        assertThat(tareaService.usuarioContieneTarea(propietario.getId(), tarea.getId())).isTrue();
+    }
+
+    @Test
     public void colaboradorNoPuedeCrearTareaDeEquipo() {
         UsuarioData propietario = new UsuarioData();
         propietario.setEmail("propietario@ua");
