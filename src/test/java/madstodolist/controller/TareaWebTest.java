@@ -453,21 +453,27 @@ public class TareaWebTest {
     }
 
     @Test
-    public void getFormNuevaTareaIncluyeCampoEstado() throws Exception {
+    public void getFormNuevaTareaIncluyeCamposEstadoYDificultad() throws Exception {
         // GIVEN
         Long usuarioId = addUsuarioTareasBD().get("usuarioId");
         when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
 
         // WHEN, THEN
         // el formulario de nueva tarea contiene el select de estado
-        // con los tres valores posibles
+        // con los tres valores posibles, y el de dificultad con los cinco
 
         this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas/nueva"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("name=\"estado\"")))
                 .andExpect(content().string(containsString("value=\"Pendiente\"")))
                 .andExpect(content().string(containsString("value=\"En progreso\"")))
-                .andExpect(content().string(containsString("value=\"Completada\"")));
+                .andExpect(content().string(containsString("value=\"Completada\"")))
+                .andExpect(content().string(containsString("name=\"dificultad\"")))
+                .andExpect(content().string(containsString("value=\"Trivial\"")))
+                .andExpect(content().string(containsString("value=\"Baja\"")))
+                .andExpect(content().string(containsString("value=\"Moderada\"")))
+                .andExpect(content().string(containsString("value=\"Alta\"")))
+                .andExpect(content().string(containsString("value=\"Crítica\"")));
     }
 
     @Test
@@ -515,6 +521,30 @@ public class TareaWebTest {
     }
 
     @Test
+    public void postNuevaTareaConDificultadLoGuarda() throws Exception {
+        // GIVEN
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN
+        // creamos una tarea indicando la dificultad "Alta",
+
+        this.mockMvc.perform(post("/usuarios/" + usuarioId + "/tareas/nueva")
+                        .param("titulo", "Práctica 5 de MADS")
+                        .param("estado", "Pendiente")
+                        .param("dificultad", "Alta"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/tareas"));
+
+        // THEN
+        // la tarea se ha guardado en la BD con esa dificultad
+
+        TareaData tareaBD = tareaService.buscarTareaPorTitulo(usuarioId, "Práctica 5 de MADS");
+        assertThat(tareaBD).isNotNull();
+        assertThat(tareaBD.getDificultad()).isEqualTo("Alta");
+    }
+
+    @Test
     public void getFormEditarTareaMuestraEstadoActual() throws Exception {
         // GIVEN
         // una tarea con estado "Completada" y dificultad "Alta"
@@ -559,6 +589,28 @@ public class TareaWebTest {
         TareaData modificada = tareaService.findById(tareaId);
         assertThat(modificada.getEstado()).isEqualTo("Completada");
         assertThat(modificada.getDificultad()).isEqualTo("Alta");
+    }
+
+    @Test
+    public void postEditarTareaSinDificultadQuedaTrivial() throws Exception {
+        // GIVEN
+        // una tarea con dificultad "Alta"
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Tarea difícil", "Pendiente", "Alta");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN
+        // modificamos la tarea sin enviar la dificultad,
+
+        this.mockMvc.perform(post("/tareas/" + tarea.getId() + "/editar")
+                        .param("titulo", "Tarea difícil")
+                        .param("estado", "Pendiente"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/tareas"));
+
+        // THEN
+        // la tarea se guarda con la dificultad por defecto "Trivial"
+        assertThat(tareaService.findById(tarea.getId()).getDificultad()).isEqualTo("Trivial");
     }
 
     @Test
