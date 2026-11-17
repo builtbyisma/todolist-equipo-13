@@ -70,3 +70,29 @@ $ java -Dspring.profiles.active=postgres -jar target/*.jar
 Una vez lanzada la aplicación puedes abrir un navegador y probar la página de inicio:
 
 - [http://localhost:8080/login](http://localhost:8080/login)
+
+## Despliegue con Docker Compose
+
+El archivo `compose.production.yml` ejecuta PostgreSQL 13 y la aplicación con el perfil `postgres-prod`, que valida el esquema sin modificarlo. Requiere Docker Compose, Java y Maven para generar el JAR antes de construir la imagen:
+
+```bash
+./mvnw clean package
+```
+
+Crea un archivo `.env` en la raíz del proyecto con credenciales propias (no lo compartas ni lo subas al repositorio):
+
+```dotenv
+DB_USER=usuario_postgres
+DB_PASSWD=elige_una_contrasena_segura
+APP_PORT=8080
+```
+
+```bash
+docker compose -f compose.production.yml up -d --build
+docker compose -f compose.production.yml ps
+docker compose -f compose.production.yml logs -f app
+```
+
+La aplicación escucha en `127.0.0.1:8080` por defecto; `APP_PORT` cambia el puerto del anfitrión. PostgreSQL no publica ningún puerto. El volumen `postgres_data` conserva los datos al detener o recrear los contenedores. En una base nueva se carga `sql/schema-1.3.0.sql` una sola vez; en una base existente se deben aplicar las migraciones correspondientes antes de iniciar la nueva versión. Cambiar las credenciales en `.env` no modifica las de una base ya inicializada. Haz copias de seguridad y verifica su restauración antes de cualquier migración; `docker compose down -v` elimina el volumen y sus datos.
+
+La aplicación almacena contraseñas de usuarios sin hash. Este despliegue sirve para la demostración local de la práctica; antes de utilizar datos reales o exponerlo a Internet es necesario corregir ese problema y configurar HTTPS y un proxy apropiado.
