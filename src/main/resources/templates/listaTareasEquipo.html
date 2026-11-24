@@ -37,7 +37,7 @@
 
     <div class="td-card overflow-hidden">
         <div class="table-responsive" th:if="${!#lists.isEmpty(tareas)}">
-            <table class="table table-hover align-middle">
+            <table class="table table-hover align-middle td-team-tasks-table">
                 <thead>
                 <tr>
                     <th scope="col" style="width: 90px;">Identificador</th>
@@ -62,7 +62,7 @@
                     <td class="text-end" th:if="${puedeGestionarTareas or puedeAsignarsePropio}">
                         <div class="d-inline-flex flex-wrap align-items-center justify-content-end gap-2">
                             <form th:if="${puedeGestionarTareas}" method="post"
-                                  class="d-inline-flex align-items-center gap-1"
+                                  class="d-inline-flex align-items-center gap-1 td-assign-form"
                                   th:action="@{/equipos/{id}/tareas/{idTarea}/asignar(id=${equipo.id},idTarea=${tarea.id})}">
                                 <select class="form-select form-select-sm" style="min-width: 150px;" name="idUsuarioAsignado">
                                     <option value="" th:selected="${tarea.usuarioId == null}">Sin asignar</option>

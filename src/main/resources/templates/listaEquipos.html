@@ -33,7 +33,8 @@
 
     <div class="td-card overflow-hidden">
         <div class="table-responsive" th:if="${!#lists.isEmpty(equipos)}">
-            <table class="table table-hover align-middle td-equipos-table">
+            <table class="table table-hover align-middle td-equipos-table"
+                   th:classappend="${usuario.administrador ? 'td-has-id' : ''}">
                 <thead>
                 <tr>
                     <th scope="col" style="width: 90px;" th:if="${usuario.administrador}">Identificador</th>

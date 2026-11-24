@@ -314,6 +314,26 @@ h1, h2, h3, h4, h5 {
     color: var(--td-primary);
 }
 
+.td-usuarios-table thead th:first-child {
+    width: 110px;
+}
+
+.td-usuarios-table thead th:last-child,
+.td-usuarios-table tbody td:last-child {
+    text-align: right;
+    white-space: nowrap;
+}
+
+.td-usuarios-table tbody td:first-child {
+    color: var(--td-text-muted);
+    font-size: 0.85rem;
+}
+
+.td-usuarios-table tbody td:nth-child(2) {
+    font-weight: 500;
+    color: #111827;
+}
+
 .td-dl {
     display: grid;
     grid-template-columns: minmax(140px, 34%) 1fr;
@@ -490,4 +510,484 @@ h1, h2, h3, h4, h5 {
 .alert {
     border-radius: var(--td-radius);
     font-size: 0.92rem;
+}
+
+/* ==========================================================================
+   Diseño responsive (móvil y tablet)
+   ========================================================================== */
+
+@media (min-width: 576px) {
+    .td-nav-user-section {
+        border-top: none !important;
+    }
+}
+
+@media (max-width: 767.98px) {
+    /* Tabla de tareas personales como tarjetas limpias en móvil */
+    .td-tasks-table thead {
+        display: none;
+    }
+
+    .td-tasks-table tbody tr {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.45rem 0.5rem;
+        padding: 0.9rem 1rem;
+        border-bottom: 1px solid var(--td-border);
+    }
+
+    .td-tasks-table tbody tr:last-child {
+        border-bottom: none;
+    }
+
+    .td-tasks-table tbody td {
+        padding: 0;
+        border: none;
+        width: auto;
+    }
+
+    .td-tasks-table tbody td:nth-child(1) {
+        font-size: 0.78rem;
+        color: var(--td-text-muted);
+    }
+
+    .td-tasks-table tbody td:nth-child(1)::before {
+        content: "#";
+    }
+
+    .td-tasks-table tbody td:nth-child(2) {
+        flex: 1 1 calc(100% - 3rem);
+        font-size: 0.98rem;
+        word-break: break-word;
+    }
+
+    .td-tasks-table tbody td:nth-child(6) {
+        flex: 1 0 100%;
+        display: flex;
+        justify-content: flex-end;
+        margin-top: 0.25rem;
+        padding-top: 0.55rem;
+        border-top: 1px solid #f3f4f6;
+    }
+
+    .td-icon-btn {
+        width: 36px;
+        height: 36px;
+        font-size: 0.95rem;
+    }
+
+    /* Listado de equipos en móvil: tarjeta con nombre + botón a la derecha */
+    .td-equipos-table thead {
+        display: none;
+    }
+
+    .td-equipos-table tbody tr {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.45rem 0.65rem;
+        padding: 0.95rem 1rem;
+        border-bottom: 1px solid var(--td-border);
+    }
+
+    .td-equipos-table tbody tr:last-child {
+        border-bottom: none;
+    }
+
+    .td-equipos-table tbody td {
+        padding: 0;
+        border: none;
+        width: auto;
+    }
+
+    /* Sin columna ID (usuario normal): col 1 = Nombre, col 2 = Participación */
+    .td-equipos-table:not(.td-has-id) tbody td:nth-child(1) {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    .td-equipos-table:not(.td-has-id) tbody td:nth-child(2) {
+        margin-left: auto;
+    }
+
+    /* Con columna ID (admin): col 1 = ID, col 2 = Nombre, col 3 = Participación, col 4 = Gestión */
+    .td-equipos-table.td-has-id tbody td:nth-child(1) {
+        font-size: 0.78rem;
+        color: var(--td-text-muted);
+    }
+
+    .td-equipos-table.td-has-id tbody td:nth-child(1)::before {
+        content: "#";
+    }
+
+    .td-equipos-table.td-has-id tbody td:nth-child(2) {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    .td-equipos-table.td-has-id tbody td:nth-child(3) {
+        margin-left: auto;
+    }
+
+    .td-equipos-table.td-has-id tbody td:nth-child(4) {
+        flex: 1 0 100%;
+        display: flex;
+        justify-content: flex-end;
+        margin-top: 0.25rem;
+        padding-top: 0.6rem;
+        border-top: 1px solid #f3f4f6;
+    }
+
+    .td-equipos-table tbody td a[href*="/miembros"] {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        font-size: 1rem;
+        font-weight: 600;
+        word-break: break-word;
+    }
+
+    .td-equipos-table tbody td a[href*="/miembros"]::after {
+        content: "›";
+        color: var(--td-text-muted);
+        font-size: 1.15rem;
+        line-height: 1;
+    }
+
+    /* Miembros de equipo en móvil: tarjeta de contacto con rol en pill */
+    .td-miembros-table thead {
+        display: none;
+    }
+
+    .td-miembros-table tbody tr {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.3rem 0.5rem;
+        padding: 0.95rem 1rem;
+        border-bottom: 1px solid var(--td-border);
+    }
+
+    .td-miembros-table tbody tr:last-child {
+        border-bottom: none;
+    }
+
+    .td-miembros-table tbody td {
+        padding: 0;
+        border: none;
+        text-align: left !important;
+        white-space: normal !important;
+        word-break: break-word;
+    }
+
+    /* Sin ID: col 1 = Nombre, col 2 = Email, col 3 = Rol, col 4 = Acciones */
+    .td-miembros-table:not(.td-has-id) tbody td:nth-child(1) {
+        flex: 1 1 auto;
+        font-weight: 600;
+        font-size: 0.98rem;
+        color: #111827;
+        order: 1;
+    }
+
+    .td-miembros-table:not(.td-has-id) tbody td:nth-child(2) {
+        flex: 1 0 100%;
+        font-size: 0.84rem;
+        color: var(--td-text-muted);
+        order: 3;
+    }
+
+    .td-miembros-table:not(.td-has-id) tbody td:nth-child(3) {
+        order: 2;
+        margin-left: auto;
+        font-size: 0.72rem;
+        font-weight: 600;
+        padding: 0.2rem 0.65rem;
+        border-radius: 9999px;
+        background-color: var(--td-primary-soft);
+        color: var(--td-primary);
+        border: 1px solid var(--td-primary-border);
+    }
+
+    .td-miembros-table:not(.td-has-id) tbody td:nth-child(4) {
+        flex: 1 0 100%;
+        order: 4;
+        margin-top: 0.45rem;
+        padding-top: 0.6rem;
+        border-top: 1px solid #f3f4f6;
+    }
+
+    /* Con ID (admin): col 1 = ID, col 2 = Nombre, col 3 = Email, col 4 = Rol, col 5 = Acciones */
+    .td-miembros-table.td-has-id tbody td:nth-child(1) {
+        font-size: 0.78rem;
+        color: var(--td-text-muted);
+        order: 1;
+    }
+
+    .td-miembros-table.td-has-id tbody td:nth-child(1)::before {
+        content: "#";
+    }
+
+    .td-miembros-table.td-has-id tbody td:nth-child(2) {
+        flex: 1 1 auto;
+        font-weight: 600;
+        font-size: 0.98rem;
+        color: #111827;
+        order: 2;
+    }
+
+    .td-miembros-table.td-has-id tbody td:nth-child(3) {
+        flex: 1 0 100%;
+        font-size: 0.84rem;
+        color: var(--td-text-muted);
+        order: 4;
+    }
+
+    .td-miembros-table.td-has-id tbody td:nth-child(4) {
+        order: 3;
+        margin-left: auto;
+        font-size: 0.72rem;
+        font-weight: 600;
+        padding: 0.2rem 0.65rem;
+        border-radius: 9999px;
+        background-color: var(--td-primary-soft);
+        color: var(--td-primary);
+        border: 1px solid var(--td-primary-border);
+    }
+
+    .td-miembros-table.td-has-id tbody td:nth-child(5) {
+        flex: 1 0 100%;
+        order: 5;
+        margin-top: 0.45rem;
+        padding-top: 0.6rem;
+        border-top: 1px solid #f3f4f6;
+    }
+
+    .td-miembros-table tbody td .d-inline-flex {
+        justify-content: flex-start !important;
+        gap: 0.4rem !important;
+    }
+
+    .td-miembros-table.td-has-actions tbody td:last-child:not(:has(form, button)) {
+        display: none;
+    }
+
+    /* Tareas de equipo en móvil: igual de pulido que tareas personales */
+    .td-team-tasks-table thead {
+        display: none;
+    }
+
+    .td-team-tasks-table tbody tr {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.45rem 0.5rem;
+        padding: 0.95rem 1rem;
+        border-bottom: 1px solid var(--td-border);
+    }
+
+    .td-team-tasks-table tbody tr:last-child {
+        border-bottom: none;
+    }
+
+    .td-team-tasks-table tbody td {
+        padding: 0;
+        border: none;
+        text-align: left !important;
+    }
+
+    .td-team-tasks-table tbody td:nth-child(1) {
+        font-size: 0.78rem;
+        color: var(--td-text-muted);
+    }
+
+    .td-team-tasks-table tbody td:nth-child(1)::before {
+        content: "#";
+    }
+
+    .td-team-tasks-table tbody td:nth-child(2) {
+        flex: 1 1 calc(100% - 3rem);
+        font-size: 0.98rem;
+        word-break: break-word;
+    }
+
+    .td-team-tasks-table tbody td:nth-child(3) {
+        flex: 1 0 100%;
+    }
+
+    .td-team-tasks-table tbody td:nth-child(4) {
+        flex: 1 0 100%;
+        margin-top: 0.35rem;
+        padding-top: 0.6rem;
+        border-top: 1px solid #f3f4f6;
+    }
+
+    .td-team-tasks-table tbody td:nth-child(4) > .d-inline-flex {
+        width: 100%;
+        justify-content: space-between !important;
+        gap: 0.5rem !important;
+    }
+
+    .td-team-tasks-table .td-assign-form {
+        flex: 1 1 auto;
+        display: flex !important;
+        gap: 0.4rem !important;
+    }
+
+    .td-team-tasks-table .td-assign-form .form-select {
+        flex: 1 1 120px;
+        min-width: 0 !important;
+    }
+
+    /* Listado de usuarios (admin) en móvil: tarjeta con #id + email + barra de acciones */
+    .td-usuarios-table thead {
+        display: none;
+    }
+
+    .td-usuarios-table tbody tr {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.4rem 0.5rem;
+        padding: 0.95rem 1rem;
+        border-bottom: 1px solid var(--td-border);
+    }
+
+    .td-usuarios-table tbody tr:last-child {
+        border-bottom: none;
+    }
+
+    .td-usuarios-table tbody td {
+        padding: 0;
+        border: none;
+    }
+
+    .td-usuarios-table tbody td:nth-child(1) {
+        font-size: 0.78rem;
+        color: var(--td-text-muted);
+    }
+
+    .td-usuarios-table tbody td:nth-child(1)::before {
+        content: "#";
+    }
+
+    .td-usuarios-table tbody td:nth-child(2) {
+        flex: 1 1 calc(100% - 3rem);
+        font-size: 0.96rem;
+        word-break: break-word;
+    }
+
+    .td-usuarios-table tbody td:nth-child(3) {
+        flex: 1 0 100%;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 0.45rem;
+        margin-top: 0.3rem;
+        padding-top: 0.6rem;
+        border-top: 1px solid #f3f4f6;
+        white-space: normal;
+    }
+
+    .td-usuarios-table tbody td:nth-child(3) .me-1 {
+        margin-right: 0 !important;
+    }
+
+    /* Tablas generales en móvil */
+    .td-responsive-table thead {
+        display: none;
+    }
+
+    .td-responsive-table tbody tr {
+        display: flex;
+        flex-direction: column;
+        gap: 0.4rem;
+        padding: 0.95rem 1rem;
+        border-bottom: 1px solid var(--td-border);
+    }
+
+    .td-responsive-table tbody tr:last-child {
+        border-bottom: none;
+    }
+
+    .td-responsive-table tbody td {
+        display: block;
+        padding: 0;
+        border: none;
+        text-align: left !important;
+        white-space: normal !important;
+        word-break: break-word;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .td-page,
+    .td-page-narrow {
+        padding: 1.15rem 0.85rem 2.25rem;
+    }
+
+    .td-page-header {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.75rem;
+    }
+
+    .td-page-header > .btn {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .td-page-title {
+        font-size: 1.25rem;
+    }
+
+    .td-card-body {
+        padding: 1.15rem;
+    }
+
+    .td-toolbar {
+        flex-direction: column;
+        align-items: stretch !important;
+    }
+
+    .td-toolbar form {
+        max-width: 100% !important;
+    }
+
+    .td-toolbar > .btn {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .td-dl {
+        grid-template-columns: 1fr;
+        gap: 0.15rem;
+    }
+
+    .td-dl dd {
+        margin-bottom: 0.65rem;
+    }
+
+    .td-dl dd:last-child {
+        margin-bottom: 0;
+    }
+
+    .td-navbar .navbar-collapse .dropdown-menu {
+        position: static;
+        box-shadow: none;
+        border: none;
+        padding: 0.25rem 0 0.25rem 0.75rem;
+        background-color: transparent;
+    }
+
+    .td-navbar .td-nav-cta .nav-link {
+        padding: 0.35rem 0.75rem;
+    }
+
+    .modal-header,
+    .modal-body,
+    .modal-footer {
+        padding-left: 1rem !important;
+        padding-right: 1rem !important;
+    }
 }

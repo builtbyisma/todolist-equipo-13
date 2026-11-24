@@ -19,7 +19,7 @@
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
     </div>
 
-    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 td-toolbar">
         <form class="flex-grow-1" style="max-width: 380px;" id="formBusquedaTareas" method="get"
               th:action="@{/usuarios/{id}/tareas(id=${usuario.id})}">
             <div class="input-group">
@@ -41,7 +41,7 @@
     <div id="contenedorTareas" th:fragment="contenedorTareas">
         <div class="td-card overflow-hidden">
             <div class="table-responsive" th:if="${!#lists.isEmpty(tareas)}">
-                <table class="table table-hover align-middle">
+                <table class="table table-hover align-middle td-tasks-table">
                     <thead>
                     <tr>
                         <th style="width: 72px;">Id</th>
