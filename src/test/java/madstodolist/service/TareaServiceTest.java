@@ -1015,4 +1015,13 @@ public class TareaServiceTest {
         TareaData tareaBD = tareaService.findById(tarea.getId());
         assertThat(tareaBD.getDuracion()).isEqualTo(0);
     }
+    @Test
+    public void tareaConDuracionNulaQuedaGuardadaComoCero(){
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Práctica 13 de MADS", "Pendiente", "Alta", "High", null);
+
+        TareaData tareaBD = tareaService.findById(tarea.getId());
+        assertThat(tareaBD.getDuracion()).isEqualTo(0);
+    }
 }
