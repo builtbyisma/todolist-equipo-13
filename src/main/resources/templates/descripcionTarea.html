@@ -5,43 +5,62 @@
 
 <body>
 <nav th:replace="fragments :: menuUsuario(${usuario})"></nav>
-<div class="container-fluid">
-    <div class="row mt-4 justify-content-center">
-        <div class="col-md-8 col-lg-6">
-            <div class="card shadow-sm">
-                <div class="card-header d-flex justify-content-between align-items-center">
-                    <span>Descripción de tarea</span>
+
+<main class="td-page-narrow" style="max-width: 640px;">
+    <div class="mb-3">
+        <a class="text-muted text-decoration-none small d-inline-flex align-items-center gap-1"
+           th:href="@{/usuarios/{id}/tareas(id=${tareaDescripcion.usuarioId})}">
+            <i class="bi bi-arrow-left"></i>
+            <span>Volver al listado</span>
+        </a>
+    </div>
+
+    <div class="td-card">
+        <div class="td-card-body p-4">
+            <div class="d-flex justify-content-between align-items-start gap-3 mb-4 pb-3 border-bottom">
+                <div>
+                    <div class="small text-muted mb-1">Descripción de tarea</div>
+                    <h1 class="h4 mb-0" th:text="${tareaDescripcion.titulo}"></h1>
+                </div>
+                <span th:replace="fragments :: badgeEstado(${tareaDescripcion.estado})"></span>
+            </div>
+
+            <dl class="row mb-4 gy-2">
+                <dt class="col-sm-4 text-muted fw-medium small">Identificador</dt>
+                <dd class="col-sm-8 mb-2" th:text="${tareaDescripcion.id}"></dd>
+
+                <dt class="col-sm-4 text-muted fw-medium small">Título</dt>
+                <dd class="col-sm-8 mb-2 fw-medium" th:text="${tareaDescripcion.titulo}"></dd>
+
+                <dt class="col-sm-4 text-muted fw-medium small">Estado</dt>
+                <dd class="col-sm-8 mb-2">
                     <span th:replace="fragments :: badgeEstado(${tareaDescripcion.estado})"></span>
-                </div>
-                <div class="card-body">
-                    <h5 class="card-title" th:text="${tareaDescripcion.titulo}"></h5>
-                    <dl class="row mb-0">
-                        <dt class="col-sm-4">Identificador</dt>
-                        <dd class="col-sm-8" th:text="${tareaDescripcion.id}"></dd>
-                        <dt class="col-sm-4">Título</dt>
-                        <dd class="col-sm-8" th:text="${tareaDescripcion.titulo}"></dd>
-                        <dt class="col-sm-4">Estado</dt>
-                        <dd class="col-sm-8">
-                            <span th:replace="fragments :: badgeEstado(${tareaDescripcion.estado})"></span>
-                        </dd>
-                        <dt class="col-sm-4">Dificultad</dt>
-                        <dd class="col-sm-8">
-                            <span th:replace="fragments :: badgeDificultad(${tareaDescripcion.dificultad})"></span>
-                        </dd>
-                        <dt class="col-sm-4">Prioridad</dt>
-                        <dd class="col-sm-8">
-                            <span th:replace="fragments :: badgePrioridad(${tareaDescripcion.prioridad})"></span>
-                        </dd>
-                    </dl>
-                </div>
-                <div class="card-footer">
-                    <a class="btn btn-primary" th:href="@{/tareas/{id}/editar(id=${tareaDescripcion.id})}">Editar tarea</a>
-                    <a class="btn btn-link" th:href="@{/usuarios/{id}/tareas(id=${tareaDescripcion.usuarioId})}">Volver al listado</a>
-                </div>
+                </dd>
+
+                <dt class="col-sm-4 text-muted fw-medium small">Dificultad</dt>
+                <dd class="col-sm-8 mb-2">
+                    <span th:replace="fragments :: badgeDificultad(${tareaDescripcion.dificultad})"></span>
+                </dd>
+
+                <dt class="col-sm-4 text-muted fw-medium small">Prioridad</dt>
+                <dd class="col-sm-8 mb-0">
+                    <span th:replace="fragments :: badgePrioridad(${tareaDescripcion.prioridad})"></span>
+                </dd>
+            </dl>
+
+            <div class="d-flex align-items-center gap-2 pt-3 border-top">
+                <a class="btn btn-primary d-inline-flex align-items-center gap-2"
+                   th:href="@{/tareas/{id}/editar(id=${tareaDescripcion.id})}">
+                    <i class="bi bi-pencil"></i>
+                    <span>Editar tarea</span>
+                </a>
+                <a class="btn btn-ghost"
+                   th:href="@{/usuarios/{id}/tareas(id=${tareaDescripcion.usuarioId})}">Volver al listado</a>
             </div>
         </div>
     </div>
-</div>
+</main>
+
 <div th:replace="fragments :: javascript"></div>
 </body>
 </html>

@@ -56,16 +56,19 @@
 </div>
 
 <!-- Badge con el color asociado a cada estado de la tarea -->
-<span th:fragment="badgeEstado(estado)" class="badge rounded-pill"
+<span th:fragment="badgeEstado(estado)" class="badge rounded-pill td-badge-estado"
+      th:classappend="${estado == 'Completada' ? 'td-estado-completada' : estado == 'En progreso' ? 'td-estado-progreso' : 'td-estado-pendiente'}"
       th:style="${estado == 'Completada' ? 'background-color:#39ff14;color:#111' : estado == 'En progreso' ? 'background-color:#ff00cc;color:#111' : 'background-color:#ccff00;color:#111'}"
       th:text="${estado}">Pendiente</span>
 
 <!-- Badge con el color asociado a cada dificultad de la tarea -->
-<span th:fragment="badgeDificultad(dificultad)" class="badge rounded-pill"
+<span th:fragment="badgeDificultad(dificultad)" class="badge td-badge-dificultad"
+      th:classappend="${dificultad == 'Crítica' ? 'td-dif-critica' : dificultad == 'Alta' ? 'td-dif-alta' : dificultad == 'Moderada' ? 'td-dif-moderada' : dificultad == 'Baja' ? 'td-dif-baja' : 'td-dif-trivial'}"
       th:style="${dificultad == 'Crítica' ? 'background-color:#ff0033;color:#fff' : dificultad == 'Alta' ? 'background-color:#ff9900;color:#111' : dificultad == 'Moderada' ? 'background-color:#ffff33;color:#111' : dificultad == 'Baja' ? 'background-color:#7fff00;color:#111' : 'background-color:#00ffff;color:#111'}"
       th:text="${dificultad}">Trivial</span>
 
 <span th:fragment="badgePrioridad(prioridad)" class="badge rounded-pill"
+      th:classappend="${prioridad == 'Critical' ? 'td-prio-critical' : prioridad == 'High' ? 'td-prio-high' : prioridad == 'Medium' ? 'td-prio-medium' : 'td-prio-low'}"
       th:style="${prioridad == 'Critical' ? 'background-color:#ff0033;color:#fff' : prioridad == 'High' ? 'background-color:#ff9900;color:#111' : prioridad == 'Medium' ? 'background-color:#ffff33;color:#111' : 'background-color:#00ffff;color:#111'}"
       th:text="${prioridad}">Low</span>
 
