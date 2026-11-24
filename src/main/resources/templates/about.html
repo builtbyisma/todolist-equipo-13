@@ -1,21 +1,56 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
 
 <head th:replace="fragments :: head (titulo='Acerca de')"></head>
 
 <body>
 <nav th:replace="${usuario != null} ? ~{fragments :: menuUsuario(${usuario})} : ~{fragments :: menuVisitante}"></nav>
-<div class="container-fluid">
-    <div class="container-fluid">
-        <h1>ToDoList</h1>
-        <ul>
-            <li>Desarrollada por Ismael Sánchez Faz - Jonathan Villacís Angamarca - Alejandro Martin Millan - Alejandro Montoya Aracil</li>
-            <li>Versión 1.3.0-SNAPSHOT</li>
-            <li>Fecha de release: 27/10/2026</li>
-        </ul>
-    </div>
 
-</div>
+<main class="td-page-narrow" style="max-width: 680px;">
+    <div class="td-card">
+        <div class="td-card-body p-4 p-sm-5">
+            <div class="d-flex align-items-center gap-3 mb-4">
+                <div class="d-inline-flex align-items-center justify-content-center rounded-3 flex-shrink-0"
+                     style="width: 48px; height: 48px; background-color: var(--td-primary-soft); color: var(--td-primary);">
+                    <i class="bi bi-check2-square fs-4"></i>
+                </div>
+                <div>
+                    <h1 class="h3 mb-0">ToDoList</h1>
+                    <p class="text-muted small mb-0">Gestión personal y colaborativa de tareas y equipos</p>
+                </div>
+            </div>
+
+            <ul class="list-group list-group-flush border-top border-bottom">
+                <li class="list-group-item px-0 py-3 d-flex align-items-start gap-3 bg-transparent">
+                    <i class="bi bi-people text-primary mt-1"></i>
+                    <div>
+                        <div class="small text-muted">Equipo de desarrollo</div>
+                        <ul class="mb-0 mt-1 ps-3 fw-medium">
+                            <li>Ismael Sánchez Faz</li>
+                            <li>Jonathan Villacís Angamarca</li>
+                            <li>Alejandro Martin Millan</li>
+                            <li>Alejandro Montoya Aracil</li>
+                        </ul>
+                    </div>
+                </li>
+                <li class="list-group-item px-0 py-3 d-flex align-items-start gap-3 bg-transparent">
+                    <i class="bi bi-tag text-primary mt-1"></i>
+                    <div>
+                        <div class="small text-muted">Versión</div>
+                        <div class="fw-medium">Versión 1.4.0-SNAPSHOT</div>
+                    </div>
+                </li>
+                <li class="list-group-item px-0 py-3 d-flex align-items-start gap-3 bg-transparent">
+                    <i class="bi bi-calendar3 text-primary mt-1"></i>
+                    <div>
+                        <div class="small text-muted">Fecha de lanzamiento</div>
+                        <div class="fw-medium">Fecha de release: 27/10/2026</div>
+                    </div>
+                </li>
+            </ul>
+        </div>
+    </div>
+</main>
 
 <div th:replace="fragments::javascript"/>
 
