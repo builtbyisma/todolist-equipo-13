@@ -14,6 +14,7 @@ public class TareaData implements Serializable {
     private Long equipoId;
     private String estado; // Nuevo atributo para el estado de la tarea {Pendiente, En progreso, Completada}
     private String dificultad; // Nuevo atributo para la dificultad de la tarea {Trivial, Baja, Moderada, Alta, Crítica}
+    private String prioridad; // Nuevo atributo para la prioridad de la tarea {Low, Medium, High, Critical}
     // Getters y setters
 
     public Long getId() {
@@ -62,6 +63,10 @@ public class TareaData implements Serializable {
     public void setDificultad(String dificultad) {
         this.dificultad = dificultad;
     }
+
+    public String getPrioridad() { return prioridad;}
+
+    public void setPrioridad(String prioridad) { this.prioridad = prioridad;}
 
     // Sobreescribimos equals y hashCode para que dos tareas sean iguales
     // si tienen el mismo ID (ignoramos el resto de atributos)
