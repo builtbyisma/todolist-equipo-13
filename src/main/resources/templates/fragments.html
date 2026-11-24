@@ -6,6 +6,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1"/>
     <title th:text="${titulo}"></title>
     <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}"/>
+    <script type="text/javascript">
+        (function () {
+            var saved = localStorage.getItem('td-theme');
+            var theme = saved || (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+            document.documentElement.setAttribute('data-bs-theme', theme);
+        })();
+    </script>
     <link rel="stylesheet" th:href="@{/css/bootstrap.min.css}"/>
     <link rel="stylesheet" th:href="@{/css/bootstrap-icons.min.css}"/>
     <link rel="stylesheet" th:href="@{/css/custom.css}"/>
@@ -15,6 +22,11 @@
     <div class="container-fluid" style="max-width: 1040px;">
         <a class="navbar-brand" th:href="@{/about}">ToDoList</a>
         <ul class="navbar-nav ms-auto align-items-center gap-1">
+            <li class="nav-item">
+                <button class="btn td-theme-toggle" type="button" title="Cambiar tema" aria-label="Cambiar tema">
+                    <i class="bi bi-moon-stars td-theme-icon"></i>
+                </button>
+            </li>
             <li class="nav-item">
                 <a class="nav-link" th:href="@{/login}">Login</a>
             </li>
@@ -28,11 +40,16 @@
 <nav th:fragment="menuUsuario(usuario)" class="navbar navbar-expand-sm td-navbar" aria-label="Navegación principal">
     <div class="container-fluid" style="max-width: 1040px;">
         <a class="navbar-brand" th:href="@{/about}">ToDoList</a>
-        <button class="navbar-toggler border-0 shadow-none" type="button"
-                data-bs-toggle="collapse" data-bs-target="#navbarContenidoUsuario"
-                aria-controls="navbarContenidoUsuario" aria-expanded="false" aria-label="Abrir navegación">
-            <i class="bi bi-list fs-4"></i>
-        </button>
+        <div class="d-flex align-items-center gap-1 d-sm-none">
+            <button class="btn td-theme-toggle" type="button" title="Cambiar tema" aria-label="Cambiar tema">
+                <i class="bi bi-moon-stars td-theme-icon"></i>
+            </button>
+            <button class="navbar-toggler border-0 shadow-none" type="button"
+                    data-bs-toggle="collapse" data-bs-target="#navbarContenidoUsuario"
+                    aria-controls="navbarContenidoUsuario" aria-expanded="false" aria-label="Abrir navegación">
+                <i class="bi bi-list fs-4"></i>
+            </button>
+        </div>
         <div class="collapse navbar-collapse" id="navbarContenidoUsuario">
             <ul class="navbar-nav align-items-sm-center gap-1 ms-sm-2 mt-2 mt-sm-0">
                 <li class="nav-item">
@@ -42,7 +59,12 @@
                     <a class="nav-link" th:href="@{/equipos}">Equipos</a>
                 </li>
             </ul>
-            <ul class="navbar-nav ms-sm-auto align-items-sm-center mt-2 mt-sm-0 pt-2 pt-sm-0 border-top border-sm-0 td-nav-user-section">
+            <ul class="navbar-nav ms-sm-auto align-items-sm-center gap-1 mt-2 mt-sm-0 pt-2 pt-sm-0 border-top border-sm-0 td-nav-user-section">
+                <li class="nav-item d-none d-sm-block">
+                    <button class="btn td-theme-toggle" type="button" title="Cambiar tema" aria-label="Cambiar tema">
+                        <i class="bi bi-moon-stars td-theme-icon"></i>
+                    </button>
+                </li>
                 <li class="nav-item dropdown">
                     <button class="nav-link dropdown-toggle btn btn-link td-user-btn w-100 text-start text-sm-end" type="button" id="menuUsuario"
                             data-bs-toggle="dropdown" aria-expanded="false"
@@ -63,6 +85,35 @@
     <script th:src="@{/js/bootstrap.min.js}"></script>
     <script type="text/javascript">
         document.addEventListener('DOMContentLoaded', function () {
+            // Sincronizar iconos y eventos del selector de tema (claro / oscuro)
+            function actualizarIconosTema(tema) {
+                document.querySelectorAll('.td-theme-icon').forEach(function (icon) {
+                    icon.className = tema === 'dark' ? 'bi bi-sun td-theme-icon' : 'bi bi-moon-stars td-theme-icon';
+                });
+            }
+
+            var temaActual = document.documentElement.getAttribute('data-bs-theme') || 'light';
+            actualizarIconosTema(temaActual);
+
+            document.querySelectorAll('.td-theme-toggle').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    var actual = document.documentElement.getAttribute('data-bs-theme') || 'light';
+                    var siguiente = actual === 'dark' ? 'light' : 'dark';
+
+                    btn.classList.remove('td-theme-spin');
+                    void btn.offsetWidth;
+                    btn.classList.add('td-theme-spin');
+
+                    document.documentElement.classList.add('td-theme-transitioning');
+                    document.documentElement.setAttribute('data-bs-theme', siguiente);
+                    localStorage.setItem('td-theme', siguiente);
+                    actualizarIconosTema(siguiente);
+                    setTimeout(function () {
+                        document.documentElement.classList.remove('td-theme-transitioning');
+                    }, 300);
+                });
+            });
+
             // Marcar pestaña activa en la barra de navegación
             var path = window.location.pathname || '';
             document.querySelectorAll('.td-navbar .nav-link').forEach(function (link) {
