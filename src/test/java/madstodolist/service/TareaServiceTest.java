@@ -977,4 +977,22 @@ public class TareaServiceTest {
         assertThat(tareaBD.getPrioridad()).isEqualTo("Low");
     }
 
+
+    @Test
+    public void tareaDeEquipoSinPrioridadQuedaLow(){
+        UsuarioData propietario = new UsuarioData();
+        propietario.setEmail("propietario@ua");
+        propietario.setPassword("123");
+        propietario = usuarioService.registrar(propietario);
+        EquipoData equipo = equipoService.crearEquipo("Proyecto", propietario.getId());
+
+        // WHEN creamos una tarea de equipo sin prioridad (null),
+        TareaData creada = tareaService.nuevaTareaEquipo(
+                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente", "Trivial", null);
+
+        // THEN la tarea se guarda con prioridad "Low"
+        TareaData recuperada = tareaService.findById(creada.getId());
+        assertThat(recuperada.getPrioridad()).isEqualTo("Low");
+    }
+
 }
