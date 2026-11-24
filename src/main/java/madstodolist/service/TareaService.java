@@ -46,7 +46,7 @@ public class TareaService {
         String estadoTarea = (estado == null || estado.trim().isEmpty()) ? "Pendiente" : estado;
         String dificultadTarea = (dificultad == null || dificultad.trim().isEmpty()) ? "Trivial" : dificultad;
         String prioridadTarea = (prioridad == null || prioridad.trim().isEmpty()) ? "Low" : prioridad;
-        Integer duracionTarea = (duracion == null) ? 0 : duracion;
+        Integer duracionTarea = (duracion == null || duracion < 0) ? 0 : duracion;
         Tarea tarea = new Tarea(usuario, tituloTarea, estadoTarea, dificultadTarea, prioridadTarea, duracionTarea);
         tareaRepository.save(tarea);
         return modelMapper.map(tarea, TareaData.class);
@@ -66,7 +66,7 @@ public class TareaService {
         String estadoTarea = (estado == null || estado.trim().isEmpty()) ? "Pendiente" : estado;
         String dificultadTarea = (dificultad == null || dificultad.trim().isEmpty()) ? "Trivial" : dificultad;
         String prioridadTarea = (prioridad == null || prioridad.trim().isEmpty()) ? "Low" : prioridad;
-        Integer duracionTarea = (duracion == null) ? 0 : duracion;
+        Integer duracionTarea = (duracion == null || duracion < 0) ? 0 : duracion;
         Tarea tarea = new Tarea(creador, equipo, tituloTarea, estadoTarea, dificultadTarea, prioridadTarea, duracionTarea);
         tareaRepository.save(tarea);
         return tareaData(tarea);
