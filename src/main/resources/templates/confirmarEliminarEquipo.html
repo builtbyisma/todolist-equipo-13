@@ -1,17 +1,31 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
+
 <head th:replace="fragments :: head (titulo='Eliminar equipo')"></head>
+
 <body>
 <nav th:replace="fragments :: menuUsuario(${usuario})"></nav>
-<div class="container-fluid mt-3">
-    <h2>Eliminar equipo</h2>
-    <p>¿Seguro que quieres eliminar el equipo <strong th:text="${equipo.nombre}"></strong>?</p>
-    <p>Se eliminarán sus pertenencias. Las cuentas de sus participantes se conservarán.</p>
-    <form method="post" th:action="@{/equipos/{id}/eliminar(id=${equipo.id})}">
-        <button class="btn btn-danger" type="submit" name="confirmar" value="true">Confirmar eliminación</button>
-        <a class="btn btn-secondary" th:href="@{/equipos}">Cancelar</a>
-    </form>
-</div>
+
+<main class="td-page-narrow" style="max-width: 520px;">
+    <div class="td-card text-center">
+        <div class="td-card-body p-4 p-sm-5">
+            <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-3"
+                 style="width: 52px; height: 52px; background-color: var(--td-danger-soft); color: var(--td-danger);">
+                <i class="bi bi-exclamation-triangle fs-4"></i>
+            </div>
+            <h1 class="h4 mb-2">Eliminar equipo</h1>
+            <p class="mb-2">¿Seguro que quieres eliminar el equipo <strong th:text="${equipo.nombre}"></strong>?</p>
+            <p class="text-muted small mb-4">Se eliminarán sus pertenencias. Las cuentas de sus participantes se conservarán.</p>
+            <form method="post" th:action="@{/equipos/{id}/eliminar(id=${equipo.id})}">
+                <div class="d-flex justify-content-center gap-2">
+                    <a class="btn btn-ghost" th:href="@{/equipos}">Cancelar</a>
+                    <button class="btn btn-danger" type="submit" name="confirmar" value="true">Confirmar eliminación</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</main>
+
 <div th:replace="fragments :: javascript"></div>
 </body>
 </html>

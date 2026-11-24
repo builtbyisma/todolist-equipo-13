@@ -5,58 +5,129 @@
 
 <body>
 <nav th:replace="fragments :: menuUsuario(${usuario})"></nav>
-<div class="container-fluid">
-    <div class="row mt-3">
-        <div class="col">
-            <h2>Miembros del equipo <span th:text="${equipo.nombre}"></span></h2>
-            <div class="alert alert-success" th:if="${mensaje}" th:text="${mensaje}"></div>
-            <div class="alert alert-danger" th:if="${error}" th:text="${error}"></div>
-            <table class="table table-striped">
+
+<main class="td-page">
+    <div class="mb-3">
+        <a class="text-muted text-decoration-none small" th:href="@{/equipos}">Volver al listado de equipos</a>
+    </div>
+
+    <div class="td-page-header">
+        <div>
+            <h1 class="td-page-title">Miembros del equipo <span th:text="${equipo.nombre}"></span></h1>
+            <p class="td-page-subtitle">Participantes y roles asignados en este equipo</p>
+        </div>
+        <a class="btn btn-primary d-inline-flex align-items-center gap-2" th:if="${esMiembro}"
+           th:href="@{/equipos/{id}/tareas(id=${equipo.id})}">
+            <i class="bi bi-check2-square"></i>
+            <span>Tareas del equipo</span>
+        </a>
+    </div>
+
+    <div class="alert alert-success alert-dismissible fade show d-flex align-items-center gap-2 mb-3"
+         role="status" th:if="${mensaje}">
+        <i class="bi bi-check-circle-fill"></i>
+        <span th:text="${mensaje}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+    </div>
+
+    <div class="alert alert-danger alert-dismissible fade show d-flex align-items-center gap-2 mb-3"
+         role="alert" th:if="${error}">
+        <i class="bi bi-exclamation-circle-fill"></i>
+        <span th:text="${error}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+    </div>
+
+    <div class="td-card overflow-hidden">
+        <div class="table-responsive" th:if="${!#lists.isEmpty(miembros)}">
+            <table class="table table-hover align-middle">
                 <thead>
                 <tr>
-                    <th scope="col">Identificador</th>
+                    <th scope="col" style="width: 90px;" th:if="${usuario.administrador}">Identificador</th>
                     <th scope="col">Nombre</th>
                     <th scope="col">Correo electrónico</th>
                     <th scope="col">Rol</th>
-                    <th scope="col" th:if="${puedeGestionarRoles}">Acciones del equipo</th>
+                    <th scope="col" class="text-end" th:if="${puedeGestionarRoles}">Acciones del equipo</th>
                 </tr>
                 </thead>
                 <tbody>
                 <tr th:each="miembro : ${miembros}">
-                    <td th:text="${miembro.id}"></td>
+                    <td th:if="${usuario.administrador}" th:text="${miembro.id}"></td>
                     <td th:text="${miembro.nombre}"></td>
                     <td th:text="${miembro.email}"></td>
                     <td th:text="${rolesMiembros[miembro.id]}"></td>
-                    <td th:if="${puedeGestionarRoles}">
-                        <form th:if="${rolesMiembros[miembro.id] != T(madstodolist.model.RolEquipo).PROPIETARIO}"
-                              th:action="@{/equipos/{id}/miembros/{idMiembro}/coordinador(id=${equipo.id},idMiembro=${miembro.id})}"
-                              method="post" class="d-inline">
-                            <button type="submit" class="btn btn-sm btn-outline-primary">Hacer coordinador</button>
-                        </form>
-                        <form th:if="${rolesMiembros[miembro.id] != T(madstodolist.model.RolEquipo).PROPIETARIO}"
-                              th:action="@{/equipos/{id}/transferir-propiedad(id=${equipo.id})}"
-                              method="post" class="d-inline">
-                            <input type="hidden" name="idNuevoPropietario" th:value="${miembro.id}">
-                            <button type="submit" class="btn btn-sm btn-outline-warning">Transferir propiedad</button>
-                        </form>
-                        <form th:if="${rolesMiembros[miembro.id] != T(madstodolist.model.RolEquipo).PROPIETARIO}"
-                              th:action="@{/equipos/{id}/miembros/{idMiembro}/eliminar(id=${equipo.id},idMiembro=${miembro.id})}"
-                              method="post" class="d-inline"
-                              onsubmit="return confirm('¿Seguro que quieres eliminar a este miembro del equipo?');">
-                            <button type="submit" class="btn btn-sm btn-outline-danger">Eliminar miembro</button>
-                        </form>
+                    <td class="text-end text-nowrap" th:if="${puedeGestionarRoles}">
+                        <div class="d-inline-flex flex-wrap justify-content-end gap-1"
+                             th:if="${rolesMiembros[miembro.id] != T(madstodolist.model.RolEquipo).PROPIETARIO}">
+                            <form th:action="@{/equipos/{id}/miembros/{idMiembro}/coordinador(id=${equipo.id},idMiembro=${miembro.id})}"
+                                  method="post" class="d-inline">
+                                <button type="submit" class="btn btn-sm btn-outline-primary">Hacer coordinador</button>
+                            </form>
+                            <form th:action="@{/equipos/{id}/transferir-propiedad(id=${equipo.id})}"
+                                  method="post" class="d-inline">
+                                <input type="hidden" name="idNuevoPropietario" th:value="${miembro.id}">
+                                <button type="submit" class="btn btn-sm btn-outline-secondary">Transferir propiedad</button>
+                            </form>
+                            <button type="button" class="btn btn-sm btn-outline-danger"
+                                    data-bs-toggle="modal" data-bs-target="#modalEliminarMiembro"
+                                    th:attr="data-nombre=${miembro.nombre},data-delete-action=@{/equipos/{id}/miembros/{idMiembro}/eliminar(id=${equipo.id},idMiembro=${miembro.id})}">
+                                Eliminar miembro
+                            </button>
+                        </div>
                     </td>
                 </tr>
                 </tbody>
             </table>
-            <p th:if="${#lists.isEmpty(miembros)}">Este equipo no tiene miembros.</p>
-            <a class="btn btn-primary" th:if="${esMiembro}" th:href="@{/equipos/{id}/tareas(id=${equipo.id})}">
-                Tareas del equipo
-            </a>
-            <a class="btn btn-secondary" th:href="@{/equipos}">Volver al listado de equipos</a>
+        </div>
+
+        <div class="text-center py-5 px-3" th:if="${#lists.isEmpty(miembros)}">
+            <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-3"
+                 style="width: 48px; height: 48px; background-color: var(--td-primary-soft); color: var(--td-primary);">
+                <i class="bi bi-people fs-4"></i>
+            </div>
+            <p class="text-muted mb-0">Este equipo no tiene miembros.</p>
+        </div>
+    </div>
+</main>
+
+<!-- Modal: Confirmar eliminación de miembro -->
+<div class="modal fade" id="modalEliminarMiembro" tabindex="-1" aria-labelledby="modalEliminarMiembroLabel"
+     aria-hidden="true" th:if="${puedeGestionarRoles}">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content border-0 shadow" style="border-radius: var(--td-radius-lg);">
+            <div class="modal-body text-center px-4 pt-4 pb-3">
+                <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-3"
+                     style="width: 48px; height: 48px; background-color: var(--td-danger-soft); color: var(--td-danger);">
+                    <i class="bi bi-person-x fs-5"></i>
+                </div>
+                <h2 class="h5 mb-2" id="modalEliminarMiembroLabel">Eliminar miembro</h2>
+                <p class="text-muted small mb-0">
+                    ¿Seguro que quieres eliminar a <strong class="text-dark" id="eliminarMiembroNombre"></strong> del equipo?
+                </p>
+            </div>
+            <form id="formModalEliminarMiembro" method="post" action="">
+                <div class="modal-footer border-0 justify-content-center gap-2 px-4 pb-4 pt-1">
+                    <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-danger">Eliminar</button>
+                </div>
+            </form>
         </div>
     </div>
 </div>
+
 <div th:replace="fragments :: javascript"></div>
+
+<script type="text/javascript" th:if="${puedeGestionarRoles}">
+    document.addEventListener('DOMContentLoaded', function () {
+        var modalEliminar = document.getElementById('modalEliminarMiembro');
+        if (modalEliminar) {
+            modalEliminar.addEventListener('show.bs.modal', function (event) {
+                var trigger = event.relatedTarget;
+                if (!trigger) return;
+                document.getElementById('formModalEliminarMiembro').setAttribute('action', trigger.getAttribute('data-delete-action'));
+                document.getElementById('eliminarMiembroNombre').textContent = trigger.getAttribute('data-nombre') || 'este miembro';
+            });
+        }
+    });
+</script>
 </body>
 </html>

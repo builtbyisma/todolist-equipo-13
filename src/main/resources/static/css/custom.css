@@ -304,6 +304,16 @@ h1, h2, h3, h4, h5 {
     border-bottom: none;
 }
 
+.td-equipos-table tbody td a[href*="/miembros"] {
+    color: var(--td-text);
+    font-weight: 500;
+    text-decoration: none;
+}
+
+.td-equipos-table tbody td a[href*="/miembros"]:hover {
+    color: var(--td-primary);
+}
+
 /* ---------- Badges y alertas ---------- */
 
 .badge {
