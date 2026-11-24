@@ -76,7 +76,7 @@ public class EliminarCuentaWebTest {
         UsuarioData usuario = registrar("propio@ua.es");
         UsuarioData otro = registrar("otro@ua.es");
         TareaData tarea = tareaService.nuevaTareaUsuario(
-                usuario.getId(), "Tarea personal", "Pendiente", "Trivial");
+                usuario.getId(), "Tarea personal", "Pendiente", "Trivial", "Low");
         MockHttpSession sesion = sesion(usuario.getId());
 
         mockMvc.perform(post("/cuenta/eliminar")
@@ -191,7 +191,7 @@ public class EliminarCuentaWebTest {
         equipoService.asignarRolCoordinador(
                 equipo.getId(), propietario.getId(), miembro.getId());
         TareaData tarea = tareaService.nuevaTareaEquipo(
-                equipo.getId(), miembro.getId(), "Tarea de equipo", "Pendiente", "Trivial");
+                equipo.getId(), miembro.getId(), "Tarea de equipo", "Pendiente", "Trivial", "Low");
         MockHttpSession sesion = sesion(miembro.getId());
 
         mockMvc.perform(post("/cuenta/eliminar")
