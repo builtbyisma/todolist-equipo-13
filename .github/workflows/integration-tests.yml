@@ -26,11 +26,26 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up Java 8
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '8'
           cache: maven
+
+      - name: Cache Maven Wrapper
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/wrapper
+          key: ${{ runner.os }}-mvnw-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}
+
+      - name: Prepare Maven Wrapper
+        run: |
+          for attempt in 1 2 3; do
+            ./mvnw -B --version && exit 0
+            echo "Maven Wrapper download failed (attempt $attempt/3), retrying in 5s..."
+            sleep 5
+          done
+          exit 1
 
       - name: Launch integration tests with Maven
         run: ./mvnw -B test -Dspring.profiles.active=postgres
