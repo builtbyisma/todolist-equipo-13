@@ -37,48 +37,67 @@
     </div>
 </nav>
 
-<nav th:fragment="menuUsuario(usuario)" class="navbar navbar-expand-sm td-navbar" aria-label="Navegación principal">
-    <div class="container-fluid" style="max-width: 1040px;">
-        <a class="navbar-brand" th:href="@{/about}">ToDoList</a>
-        <div class="d-flex align-items-center gap-1 d-sm-none">
-            <button class="btn td-theme-toggle" type="button" title="Cambiar tema" aria-label="Cambiar tema">
-                <i class="bi bi-moon-stars td-theme-icon"></i>
-            </button>
-            <button class="navbar-toggler border-0 shadow-none" type="button"
-                    data-bs-toggle="collapse" data-bs-target="#navbarContenidoUsuario"
-                    aria-controls="navbarContenidoUsuario" aria-expanded="false" aria-label="Abrir navegación">
-                <i class="bi bi-list fs-4"></i>
-            </button>
-        </div>
-        <div class="collapse navbar-collapse" id="navbarContenidoUsuario">
-            <ul class="navbar-nav align-items-sm-center gap-1 ms-sm-2 mt-2 mt-sm-0">
-                <li class="nav-item">
-                    <a class="nav-link" th:href="@{/usuarios/{id}/tareas(id=${usuario.id})}">Tareas</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" th:href="@{/equipos}">Equipos</a>
-                </li>
-            </ul>
-            <ul class="navbar-nav ms-sm-auto align-items-sm-center gap-1 mt-2 mt-sm-0 pt-2 pt-sm-0 border-top border-sm-0 td-nav-user-section">
-                <li class="nav-item d-none d-sm-block">
-                    <button class="btn td-theme-toggle" type="button" title="Cambiar tema" aria-label="Cambiar tema">
-                        <i class="bi bi-moon-stars td-theme-icon"></i>
-                    </button>
-                </li>
-                <li class="nav-item dropdown">
-                    <button class="nav-link dropdown-toggle btn btn-link td-user-btn w-100 text-start text-sm-end" type="button" id="menuUsuario"
-                            data-bs-toggle="dropdown" aria-expanded="false"
-                            th:text="${usuario.nombre}">Nombre del usuario</button>
-                    <div class="dropdown-menu dropdown-menu-end" aria-labelledby="menuUsuario">
-                        <a class="dropdown-item" th:href="@{/cuenta}">Cuenta</a>
-                        <hr class="dropdown-divider my-1"/>
-                        <a class="dropdown-item text-danger" th:href="@{/logout}"
-                           th:text="${'Cerrar sesión ' + usuario.nombre}">Cerrar sesión</a>
-                    </div>
-                </li>
-            </ul>
-        </div>
+<nav th:fragment="menuUsuario(usuario)" class="td-nav-shell" aria-label="Navegación principal">
+    <!-- Barra superior compacta solo en móvil -->
+    <div class="td-mobile-topbar d-md-none">
+        <button class="btn td-mobile-menu-btn" type="button" id="tdSidebarOpen" aria-label="Abrir menú">
+            <i class="bi bi-list fs-4"></i>
+        </button>
+        <span class="td-mobile-brand">ToDoList</span>
+        <button class="btn td-theme-toggle" type="button" title="Cambiar tema" aria-label="Cambiar tema">
+            <i class="bi bi-moon-stars td-theme-icon"></i>
+        </button>
     </div>
+
+    <div class="td-sidebar-backdrop" id="tdSidebarBackdrop"></div>
+
+    <!-- Sidebar vertical izquierda -->
+    <aside class="td-sidebar" id="tdSidebar">
+        <div class="td-sidebar-header">
+            <a class="navbar-brand" th:href="@{/about}">ToDoList</a>
+            <div class="d-flex align-items-center gap-1">
+                <button class="btn td-theme-toggle d-none d-md-inline-flex" type="button" title="Cambiar tema" aria-label="Cambiar tema">
+                    <i class="bi bi-moon-stars td-theme-icon"></i>
+                </button>
+                <button class="btn td-mobile-menu-btn d-md-none" type="button" id="tdSidebarClose" aria-label="Cerrar menú">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+        </div>
+
+        <div class="td-sidebar-section-label">Navegación</div>
+        <ul class="td-sidebar-nav">
+            <li>
+                <a class="nav-link td-sidebar-link td-nav-ico-tareas" th:href="@{/usuarios/{id}/tareas(id=${usuario.id})}">Tareas</a>
+            </li>
+            <li>
+                <a class="nav-link td-sidebar-link td-nav-ico-equipos" th:href="@{/equipos}">Equipos</a>
+            </li>
+            <li th:if="${usuario.administrador}">
+                <a class="nav-link td-sidebar-link td-nav-ico-usuarios" th:href="@{/registrados}">Usuarios</a>
+            </li>
+        </ul>
+
+        <div class="td-sidebar-footer">
+            <div class="dropup w-100">
+                <button class="btn td-sidebar-user dropdown-toggle" type="button" id="menuUsuario"
+                        data-bs-toggle="dropdown" aria-expanded="false"
+                        th:data-initial="${#strings.isEmpty(usuario.nombre) ? 'U' : #strings.toUpperCase(#strings.substring(usuario.nombre, 0, 1))}"
+                        th:text="${usuario.nombre}">Nombre del usuario</button>
+                <div class="dropdown-menu td-sidebar-dropdown w-100" aria-labelledby="menuUsuario">
+                    <div class="px-3 py-2 border-bottom mb-1">
+                        <div class="fw-semibold small text-truncate" th:text="${usuario.nombre}">Usuario</div>
+                        <div class="text-muted text-truncate" style="font-size: 0.78rem;" th:text="${usuario.email}">email@ejemplo.com</div>
+                        <span class="badge rounded-pill td-estado-progreso mt-1" th:if="${usuario.administrador}">Admin</span>
+                    </div>
+                    <a class="dropdown-item" th:href="@{/cuenta}">Cuenta</a>
+                    <hr class="dropdown-divider my-1"/>
+                    <a class="dropdown-item text-danger" th:href="@{/logout}"
+                       th:text="${'Cerrar sesión ' + usuario.nombre}">Cerrar sesión</a>
+                </div>
+            </div>
+        </div>
+    </aside>
 </nav>
 
 <div th:fragment="javascript">
@@ -114,16 +133,42 @@
                 });
             });
 
-            // Marcar pestaña activa en la barra de navegación
+            // Marcar pestaña activa en la barra de navegación o sidebar
             var path = window.location.pathname || '';
-            document.querySelectorAll('.td-navbar .nav-link').forEach(function (link) {
+            document.querySelectorAll('.td-navbar .nav-link, .td-sidebar .nav-link').forEach(function (link) {
                 var href = link.getAttribute('href') || '';
                 if (!href) return;
                 if ((href.indexOf('/tareas') !== -1 && path.indexOf('/tareas') !== -1 && path.indexOf('/equipos') === -1) ||
                     (href === '/equipos' && path.indexOf('/equipos') === 0) ||
+                    (href === '/registrados' && path.indexOf('/registrados') === 0) ||
                     (href === path)) {
                     link.classList.add('active');
                 }
+            });
+
+            // Drawer móvil de la sidebar
+            var sidebar = document.getElementById('tdSidebar');
+            var backdrop = document.getElementById('tdSidebarBackdrop');
+            var btnOpen = document.getElementById('tdSidebarOpen');
+            var btnClose = document.getElementById('tdSidebarClose');
+
+            function abrirSidebar() {
+                if (sidebar) sidebar.classList.add('td-sidebar-open');
+                if (backdrop) backdrop.classList.add('td-sidebar-backdrop-open');
+                document.body.style.overflow = 'hidden';
+            }
+
+            function cerrarSidebar() {
+                if (sidebar) sidebar.classList.remove('td-sidebar-open');
+                if (backdrop) backdrop.classList.remove('td-sidebar-backdrop-open');
+                document.body.style.overflow = '';
+            }
+
+            if (btnOpen) btnOpen.addEventListener('click', abrirSidebar);
+            if (btnClose) btnClose.addEventListener('click', cerrarSidebar);
+            if (backdrop) backdrop.addEventListener('click', cerrarSidebar);
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape') cerrarSidebar();
             });
 
             // Auto-cerrar toasts flotantes tras 4 segundos
