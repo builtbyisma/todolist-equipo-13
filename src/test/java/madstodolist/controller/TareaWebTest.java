@@ -58,8 +58,8 @@ public class TareaWebTest {
         usuario = usuarioService.registrar(usuario);
 
         // Y añadimos dos tareas asociadas a ese usuario
-        TareaData tarea1 = tareaService.nuevaTareaUsuario(usuario.getId(), "Lavar coche", "Pendiente", "Trivial", "Low");
-        tareaService.nuevaTareaUsuario(usuario.getId(), "Renovar DNI", tarea1.getEstado(), "Trivial", "Low");
+        TareaData tarea1 = tareaService.nuevaTareaUsuario(usuario.getId(), "Lavar coche", "Pendiente", "Trivial", "Low", 0);
+        tareaService.nuevaTareaUsuario(usuario.getId(), "Renovar DNI", tarea1.getEstado(), "Trivial", "Low", 0);
 
         // Devolvemos los ids del usuario y de la primera tarea añadida
         Map<String, Long> ids = new HashMap<>();
@@ -134,7 +134,7 @@ public class TareaWebTest {
         EquipoData equipo = equipoService.crearEquipo("Proyecto compartido", propietario.getId());
         equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro.getId());
         TareaData tarea = tareaService.nuevaTareaEquipo(
-                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente", "Baja", "Low");
+                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente", "Baja", "Low", 0);
         when(managerUserSession.usuarioLogeado()).thenReturn(miembro.getId());
 
         mockMvc.perform(get("/equipos/" + equipo.getId() + "/miembros"))
@@ -165,7 +165,7 @@ public class TareaWebTest {
         EquipoData equipo = equipoService.crearEquipo("Proyecto", propietario.getId());
         equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro.getId());
         TareaData tarea = tareaService.nuevaTareaEquipo(
-                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente", "Baja", "Low");
+                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente", "Baja", "Low", 0);
         when(managerUserSession.usuarioLogeado()).thenReturn(propietario.getId());
 
         mockMvc.perform(get("/equipos/" + equipo.getId() + "/tareas"))
@@ -206,7 +206,7 @@ public class TareaWebTest {
         equipoService.añadirUsuarioAEquipo(equipo.getId(), primerMiembro.getId());
         equipoService.añadirUsuarioAEquipo(equipo.getId(), segundoMiembro.getId());
         TareaData tarea = tareaService.nuevaTareaEquipo(
-                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente", "Baja", "Low");
+                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente", "Baja", "Low", 0);
         tareaService.asignarTareaEquipo(
                 equipo.getId(), propietario.getId(), tarea.getId(), primerMiembro.getId());
         when(managerUserSession.usuarioLogeado()).thenReturn(propietario.getId());
@@ -243,7 +243,7 @@ public class TareaWebTest {
         EquipoData equipo = equipoService.crearEquipo("Proyecto", propietario.getId());
         equipoService.añadirUsuarioAEquipo(equipo.getId(), colaborador.getId());
         TareaData tarea = tareaService.nuevaTareaEquipo(
-                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente", "Baja", "Low");
+                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente", "Baja", "Low", 0);
         tareaService.asignarTareaEquipo(equipo.getId(), propietario.getId(), tarea.getId(), null);
         when(managerUserSession.usuarioLogeado()).thenReturn(colaborador.getId());
 
@@ -286,7 +286,7 @@ public class TareaWebTest {
         equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro.getId());
         equipoService.asignarRolCoordinador(equipo.getId(), propietario.getId(), coordinador.getId());
         TareaData tarea = tareaService.nuevaTareaEquipo(
-                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente", "Baja", "Low");
+                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente", "Baja", "Low", 0);
         when(managerUserSession.usuarioLogeado()).thenReturn(coordinador.getId());
 
         mockMvc.perform(get("/equipos/" + equipo.getId() + "/tareas"))
@@ -320,7 +320,7 @@ public class TareaWebTest {
         equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro.getId());
         equipoService.asignarRolCoordinador(equipo.getId(), propietario.getId(), coordinador.getId());
         TareaData tarea = tareaService.nuevaTareaEquipo(
-                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente", "Baja", "Low");
+                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente", "Baja", "Low", 0);
         tareaService.asignarTareaEquipo(equipo.getId(), propietario.getId(), tarea.getId(), miembro.getId());
         when(managerUserSession.usuarioLogeado()).thenReturn(coordinador.getId());
 
@@ -354,7 +354,7 @@ public class TareaWebTest {
         equipoService.añadirUsuarioAEquipo(equipo.getId(), colaborador.getId());
         equipoService.añadirUsuarioAEquipo(equipo.getId(), responsable.getId());
         TareaData tarea = tareaService.nuevaTareaEquipo(
-                equipo.getId(), propietario.getId(), "Tarea de otro miembro", "Pendiente", "Baja", "Low");
+                equipo.getId(), propietario.getId(), "Tarea de otro miembro", "Pendiente", "Baja", "Low", 0);
         tareaService.asignarTareaEquipo(
                 equipo.getId(), propietario.getId(), tarea.getId(), responsable.getId());
         when(managerUserSession.usuarioLogeado()).thenReturn(colaborador.getId());
@@ -379,7 +379,7 @@ public class TareaWebTest {
         ajeno = usuarioService.registrar(ajeno);
         EquipoData equipo = equipoService.crearEquipo("Proyecto", propietario.getId());
         TareaData tarea = tareaService.nuevaTareaEquipo(
-                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente", "Baja", "Low");
+                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente", "Baja", "Low", 0);
         when(managerUserSession.usuarioLogeado()).thenReturn(propietario.getId());
 
         mockMvc.perform(post("/equipos/" + equipo.getId() + "/tareas/" + tarea.getId() + "/asignar")
@@ -403,7 +403,7 @@ public class TareaWebTest {
         EquipoData equipo = equipoService.crearEquipo("Proyecto", propietario.getId());
         equipoService.añadirUsuarioAEquipo(equipo.getId(), colaborador.getId());
         TareaData tarea = tareaService.nuevaTareaEquipo(
-                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente", "Baja", "Low");
+                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente", "Baja", "Low", 0);
         when(managerUserSession.usuarioLogeado()).thenReturn(colaborador.getId());
 
         mockMvc.perform(post("/equipos/" + equipo.getId() + "/tareas/" + tarea.getId() + "/asignar")
@@ -425,7 +425,7 @@ public class TareaWebTest {
         ajeno.setPassword("456");
         ajeno = usuarioService.registrar(ajeno);
         EquipoData equipo = equipoService.crearEquipo("Proyecto privado", propietario.getId());
-        tareaService.nuevaTareaEquipo(equipo.getId(), propietario.getId(), "Tarea privada", "Pendiente", "Trivial", "Low");
+        tareaService.nuevaTareaEquipo(equipo.getId(), propietario.getId(), "Tarea privada", "Pendiente", "Trivial", "Low", 0);
         when(managerUserSession.usuarioLogeado()).thenReturn(ajeno.getId());
 
         mockMvc.perform(get("/equipos/" + equipo.getId() + "/tareas"))
@@ -504,7 +504,7 @@ public class TareaWebTest {
         equipoService.añadirUsuarioAEquipo(equipo.getId(), coordinador.getId());
         equipoService.asignarRolCoordinador(equipo.getId(), propietario.getId(), coordinador.getId());
         TareaData tarea = tareaService.nuevaTareaEquipo(
-                equipo.getId(), propietario.getId(), "Título original", "Pendiente", "Trivial", "Low");
+                equipo.getId(), propietario.getId(), "Título original", "Pendiente", "Trivial", "Low", 0);
         when(managerUserSession.usuarioLogeado()).thenReturn(coordinador.getId());
 
         mockMvc.perform(get("/equipos/" + equipo.getId() + "/tareas"))
@@ -546,7 +546,7 @@ public class TareaWebTest {
         EquipoData equipo = equipoService.crearEquipo("Proyecto", propietario.getId());
         equipoService.añadirUsuarioAEquipo(equipo.getId(), colaborador.getId());
         TareaData tarea = tareaService.nuevaTareaEquipo(
-                equipo.getId(), propietario.getId(), "Título original", "Pendiente", "Trivial", "Low");
+                equipo.getId(), propietario.getId(), "Título original", "Pendiente", "Trivial", "Low", 0);
         when(managerUserSession.usuarioLogeado()).thenReturn(colaborador.getId());
 
         mockMvc.perform(post("/equipos/" + equipo.getId() + "/tareas/" + tarea.getId() + "/editar")
@@ -569,7 +569,7 @@ public class TareaWebTest {
         ajeno = usuarioService.registrar(ajeno);
         EquipoData equipo = equipoService.crearEquipo("Proyecto", propietario.getId());
         TareaData tarea = tareaService.nuevaTareaEquipo(
-                equipo.getId(), propietario.getId(), "Tarea privada", "Pendiente", "Trivial", "Low");
+                equipo.getId(), propietario.getId(), "Tarea privada", "Pendiente", "Trivial", "Low", 0);
         when(managerUserSession.usuarioLogeado()).thenReturn(ajeno.getId());
 
         mockMvc.perform(get("/equipos/" + equipo.getId() + "/tareas/" + tarea.getId() + "/editar"))
@@ -590,7 +590,7 @@ public class TareaWebTest {
         EquipoData equipoUno = equipoService.crearEquipo("Proyecto uno", propietarioUno.getId());
         EquipoData equipoDos = equipoService.crearEquipo("Proyecto dos", propietarioDos.getId());
         TareaData tareaDos = tareaService.nuevaTareaEquipo(
-                equipoDos.getId(), propietarioDos.getId(), "Tarea de otro equipo", "Pendiente", "Trivial", "Low");
+                equipoDos.getId(), propietarioDos.getId(), "Tarea de otro equipo", "Pendiente", "Trivial", "Low", 0);
         when(managerUserSession.usuarioLogeado()).thenReturn(propietarioUno.getId());
 
         mockMvc.perform(post("/equipos/" + equipoUno.getId() + "/tareas/" + tareaDos.getId() + "/editar")
@@ -838,7 +838,7 @@ public class TareaWebTest {
         // GIVEN
         // una tarea con estado "Completada", dificultad "Alta" y prioridad "Medium"
         Long usuarioId = addUsuarioTareasBD().get("usuarioId");
-        TareaData completada = tareaService.nuevaTareaUsuario(usuarioId, "Entregar informe", "Completada", "Alta", "Medium");
+        TareaData completada = tareaService.nuevaTareaUsuario(usuarioId, "Entregar informe", "Completada", "Alta", "Medium", 0);
         when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
 
         // WHEN
@@ -887,7 +887,7 @@ public class TareaWebTest {
         // GIVEN
         // una tarea con dificultad "Alta"
         Long usuarioId = addUsuarioTareasBD().get("usuarioId");
-        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Tarea difícil", "Pendiente", "Alta", "Low");
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Tarea difícil", "Pendiente", "Alta", "Low", 0);
         when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
 
         // WHEN
@@ -908,7 +908,7 @@ public class TareaWebTest {
     public void postEditarTareaSinPrioridadQuedaLow() throws Exception {
         // GIVEN
         Long usuarioId = addUsuarioTareasBD().get("usuarioId");
-        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Tarea urgente", "Pendiente", "Alta", "Critical");
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Tarea urgente", "Pendiente", "Alta", "Critical", 0);
         when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
 
         // WHEN
@@ -928,7 +928,7 @@ public class TareaWebTest {
         // GIVEN
         // una tarea con estado "En progreso", dificultad "Moderada" y prioridad "High"
         Long usuarioId = addUsuarioTareasBD().get("usuarioId");
-        TareaData enProgreso = tareaService.nuevaTareaUsuario(usuarioId, "Preparar examen", "En progreso", "Moderada", "High");
+        TareaData enProgreso = tareaService.nuevaTareaUsuario(usuarioId, "Preparar examen", "En progreso", "Moderada", "High", 0);
         when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
 
         // WHEN, THEN
@@ -952,8 +952,8 @@ public class TareaWebTest {
         // dos tareas "Pendiente" (addUsuarioTareasBD), una "Completada"
         // y una de dificultad "Baja" con prioridad "Critical"
         Long usuarioId = addUsuarioTareasBD().get("usuarioId");
-        tareaService.nuevaTareaUsuario(usuarioId, "Tarea terminada", "Completada", "Trivial", "Low");
-        tareaService.nuevaTareaUsuario(usuarioId, "Tarea difícil", "Pendiente", "Baja", "Critical");
+        tareaService.nuevaTareaUsuario(usuarioId, "Tarea terminada", "Completada", "Trivial", "Low", 0);
+        tareaService.nuevaTareaUsuario(usuarioId, "Tarea difícil", "Pendiente", "Baja", "Critical", 0);
         when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
 
         // WHEN, THEN

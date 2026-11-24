@@ -22,6 +22,8 @@ public class Tarea implements Serializable {
     private String dificultad; // Nuevo atributo para la dificultad de la tarea {Trivial, Baja, Moderada, Alta, Crítica}
     @NotNull
     private String prioridad; // Nuevo atributo para la prioridad de la tarea {Low, Medium, High, Critical}
+    @NotNull
+    private Integer duracion; // Nuevo atributo para la duración de la tarea en minutos
 
     // Relación muchos-a-uno entre tareas y usuario
     @ManyToOne
@@ -39,15 +41,16 @@ public class Tarea implements Serializable {
     public Tarea() {}
 
     // Al crear una tarea la asociamos automáticamente a un usuario
-    public Tarea(Usuario usuario, String titulo, String estado, String dificultad, String prioridad) {
-        this(usuario, null, titulo, estado, dificultad, prioridad);
+    public Tarea(Usuario usuario, String titulo, String estado, String dificultad, String prioridad, Integer duracion) {
+        this(usuario, null, titulo, estado, dificultad, prioridad, duracion);
     }
 
-    public Tarea(Usuario usuario, Equipo equipo, String titulo, String estado, String dificultad, String prioridad) {
+    public Tarea(Usuario usuario, Equipo equipo, String titulo, String estado, String dificultad, String prioridad, Integer duracion) {
         this.titulo = titulo;
         this.estado = estado;
         this.dificultad = dificultad;
         this.prioridad = prioridad;
+        this.duracion = duracion;
         this.equipo = equipo;
         setUsuario(usuario); // Esto añadirá la tarea a la lista de tareas del usuario
     }
@@ -122,6 +125,9 @@ public class Tarea implements Serializable {
     public void setPrioridad(String prioridad) {
         this.prioridad = prioridad;
     }
+
+    public Integer getDuracion() { return duracion; }
+    public void setDuracion(Integer duracion) { this.duracion = duracion;}
 
     @Override
     public boolean equals(Object o) {

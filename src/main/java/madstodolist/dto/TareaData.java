@@ -15,6 +15,7 @@ public class TareaData implements Serializable {
     private String estado; // Nuevo atributo para el estado de la tarea {Pendiente, En progreso, Completada}
     private String dificultad; // Nuevo atributo para la dificultad de la tarea {Trivial, Baja, Moderada, Alta, Crítica}
     private String prioridad; // Nuevo atributo para la prioridad de la tarea {Low, Medium, High, Critical}
+    private Integer duracion; // Nuevo atributo para la duración de la tarea en minutos
     // Getters y setters
 
     public Long getId() {
@@ -63,6 +64,10 @@ public class TareaData implements Serializable {
     public void setDificultad(String dificultad) {
         this.dificultad = dificultad;
     }
+
+    public Integer getDuracion() { return duracion;}
+
+    public void setDuracion(Integer duracion) { this.duracion = duracion; }
 
     public String getPrioridad() { return prioridad;}
 

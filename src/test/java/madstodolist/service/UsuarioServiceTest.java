@@ -634,14 +634,14 @@ public class UsuarioServiceTest {
 
         // Dos tareas del usuario que eliminaremos
         TareaData tarea1 = tareaService.nuevaTareaUsuario(
-                usuarioId, "Lavar coche", "Pendiente", "Trivial", "Low");
+                usuarioId, "Lavar coche", "Pendiente", "Trivial", "Low", 0);
 
         TareaData tarea2 = tareaService.nuevaTareaUsuario(
-                usuarioId, "Comprar comida", "Completada", "Trivial", "Low");
+                usuarioId, "Comprar comida", "Completada", "Trivial", "Low", 0);
 
         // Una tarea de otro usuario
         TareaData tareaOtro = tareaService.nuevaTareaUsuario(
-                otroId, "Estudiar MADS", "Pendiente", "Trivial", "Low");
+                otroId, "Estudiar MADS", "Pendiente", "Trivial", "Low", 0);
 
         // WHEN
         usuarioService.eliminarCuenta(usuarioId);
@@ -823,11 +823,11 @@ public class UsuarioServiceTest {
         // Crear una tarea de equipo
         TareaData tareaEquipo = tareaService.nuevaTareaEquipo(
                 equipo.getId(), coordinadorId,
-                "Preparar entrega", "Pendiente", "Trivial", "Low");
+                "Preparar entrega", "Pendiente", "Trivial", "Low", 0);
 
         // Crear también una tarea personal
         TareaData tareaPersonal = tareaService.nuevaTareaUsuario(
-                coordinadorId, "Estudiar MADS", "Pendiente", "Trivial", "Low");
+                coordinadorId, "Estudiar MADS", "Pendiente", "Trivial", "Low", 0);
 
         // WHEN, THEN
         assertThatThrownBy(() ->
@@ -879,12 +879,12 @@ public class UsuarioServiceTest {
         // Tarea creada por el coordinador
         TareaData tareaCoordinador = tareaService.nuevaTareaEquipo(
                 equipo.getId(), coordinadorId,
-                "Preparar entrega", "Pendiente", "Trivial", "Low");
+                "Preparar entrega", "Pendiente", "Trivial", "Low", 0);
 
         // Tarea del propietario que debe conservarse
         TareaData tareaPropietario = tareaService.nuevaTareaEquipo(
                 equipo.getId(), propietarioId,
-                "Revisar entrega", "Pendiente", "Trivial", "Low");
+                "Revisar entrega", "Pendiente", "Trivial", "Low", 0);
 
         // Eliminamos la tarea que impedía borrar la cuenta
         tareaService.eliminarTareaEquipo(
