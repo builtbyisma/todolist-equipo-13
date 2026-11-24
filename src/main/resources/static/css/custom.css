@@ -2,6 +2,14 @@
    ToDoList — Sistema de diseño (Bootstrap 5 + estética Todoist azul)
    ========================================================================== */
 
+@font-face {
+    font-family: "Inter";
+    font-style: normal;
+    font-weight: 100 900;
+    font-display: swap;
+    src: url("./fonts/inter-latin-wght-normal.woff2") format("woff2");
+}
+
 :root {
     --td-primary: #2563eb;
     --td-primary-hover: #1d4ed8;
@@ -36,7 +44,7 @@
     --bs-body-color: #1f2937;
     --bs-border-color: #e5e7eb;
     --bs-border-radius: 8px;
-    --bs-body-font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    --bs-body-font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
         "Helvetica Neue", Arial, sans-serif;
 }
 
