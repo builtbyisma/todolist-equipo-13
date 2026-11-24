@@ -32,6 +32,10 @@
                         <dd class="col-sm-8">
                             <span th:replace="fragments :: badgePrioridad(${tareaDescripcion.prioridad})"></span>
                         </dd>
+                        <dt class="col-sm-4">Duración</dt>
+                        <dd class="col-sm-8">
+                            <div th:replace="fragments :: duracionTareaAmplia(${tareaDescripcion.duracion})"></div>
+                        </dd>
                     </dl>
                 </div>
                 <div class="card-footer">
