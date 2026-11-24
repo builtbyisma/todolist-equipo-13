@@ -29,10 +29,10 @@ public class InitDbService {
         usuario.setPassword("123");
         usuarioRepository.save(usuario);
 
-        Tarea tarea1 = new Tarea(usuario, "Lavar coche", "Pendiente", "Trivial");
+        Tarea tarea1 = new Tarea(usuario, "Lavar coche", "Pendiente", "Trivial", "Low");
         tareaRepository.save(tarea1);
 
-        Tarea tarea2 = new Tarea(usuario, "Renovar DNI", "Pendiente", "Trivial");
+        Tarea tarea2 = new Tarea(usuario, "Renovar DNI", "Pendiente", "Trivial", "Low");
         tareaRepository.save(tarea2);
     }
 

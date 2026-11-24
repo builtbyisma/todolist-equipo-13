@@ -49,8 +49,8 @@ public class TareaServiceTest {
         UsuarioData usuarioNuevo = usuarioService.registrar(usuario);
 
         // Y añadimos dos tareas asociadas a ese usuario
-        TareaData tarea1 = tareaService.nuevaTareaUsuario(usuarioNuevo.getId(), "Lavar coche", "Pendiente", "Trivial");
-        tareaService.nuevaTareaUsuario(usuarioNuevo.getId(), "Renovar DNI", "Completada", "Baja");
+        TareaData tarea1 = tareaService.nuevaTareaUsuario(usuarioNuevo.getId(), "Lavar coche", "Pendiente", "Trivial", "Low");
+        tareaService.nuevaTareaUsuario(usuarioNuevo.getId(), "Renovar DNI", "Completada", "Baja", "Low");
 
         // Devolvemos los ids del usuario y de la primera tarea añadida
         Map<String, Long> ids = new HashMap<>();
@@ -103,7 +103,7 @@ public class TareaServiceTest {
         otroUsuario.setEmail("otro@ua");
         otroUsuario.setPassword("123");
         Long otroUsuarioId = usuarioService.registrar(otroUsuario).getId();
-        tareaService.nuevaTareaUsuario(otroUsuarioId, "Reparar coche", "Pendiente", "Moderada");
+        tareaService.nuevaTareaUsuario(otroUsuarioId, "Reparar coche", "Pendiente", "Moderada", "Low");
 
         // WHEN: buscamos las tareas del primer usuario
         List<TareaData> tareas = tareaService.buscarTareasUsuario(usuarioId, "coche");
@@ -141,7 +141,7 @@ public class TareaServiceTest {
     public void buscarVariasTareasCoincidentesEnOrden() {
         // GIVEN: varias tareas, dos de ellas con el término buscado
         Long usuarioId = addUsuarioTareasBD().get("usuarioId");
-        tareaService.nuevaTareaUsuario(usuarioId, "Reparar coche", "Pendiente", "Moderada");
+        tareaService.nuevaTareaUsuario(usuarioId, "Reparar coche", "Pendiente", "Moderada", "Low");
 
         // WHEN: buscamos las tareas que contienen el término
         List<TareaData> tareas = tareaService.buscarTareasUsuario(usuarioId, "coche");
@@ -175,7 +175,7 @@ public class TareaServiceTest {
         EquipoData equipo = equipoService.crearEquipo("Proyecto", propietario.getId());
 
         TareaData creada = tareaService.nuevaTareaEquipo(
-                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente", "Trivial");
+                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente", "Trivial", "Low");
         TareaData recuperada = tareaService.findById(creada.getId());
 
         assertThat(recuperada.getTitulo()).isEqualTo("Preparar entrega");
@@ -198,7 +198,7 @@ public class TareaServiceTest {
         equipoService.asignarRolCoordinador(equipo.getId(), propietario.getId(), coordinador.getId());
 
         TareaData creada = tareaService.nuevaTareaEquipo(
-                equipo.getId(), coordinador.getId(), "Revisar entrega", "Pendiente", "Trivial");
+                equipo.getId(), coordinador.getId(), "Revisar entrega", "Pendiente", "Trivial", "Low");
         TareaData recuperada = tareaService.findById(creada.getId());
 
         assertThat(recuperada.getUsuarioId()).isEqualTo(coordinador.getId());
@@ -219,7 +219,7 @@ public class TareaServiceTest {
         EquipoData equipo = equipoService.crearEquipo("Proyecto", propietario.getId());
         equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro.getId());
         TareaData tarea = tareaService.nuevaTareaEquipo(
-                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente", "Trivial");
+                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente", "Trivial", "Low");
 
         tareaService.asignarTareaEquipo(equipo.getId(), propietario.getId(), tarea.getId(), miembro.getId());
 
@@ -242,7 +242,7 @@ public class TareaServiceTest {
         Long ajenoId = ajeno.getId();
         EquipoData equipo = equipoService.crearEquipo("Proyecto", propietarioId);
         TareaData tarea = tareaService.nuevaTareaEquipo(
-                equipo.getId(), propietarioId, "Preparar entrega", "Pendiente", "Trivial");
+                equipo.getId(), propietarioId, "Preparar entrega", "Pendiente", "Trivial", "Low");
 
         assertThatThrownBy(() -> tareaService.asignarTareaEquipo(
                 equipo.getId(), propietarioId, tarea.getId(), ajenoId))
@@ -272,7 +272,7 @@ public class TareaServiceTest {
         equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro.getId());
         equipoService.asignarRolCoordinador(equipo.getId(), propietario.getId(), coordinadorId);
         TareaData tarea = tareaService.nuevaTareaEquipo(
-                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente", "Trivial");
+                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente", "Trivial", "Low");
 
         tareaService.asignarTareaEquipo(equipo.getId(), coordinadorId, tarea.getId(), miembro.getId());
 
@@ -301,7 +301,7 @@ public class TareaServiceTest {
         equipoService.añadirUsuarioAEquipo(equipo.getId(), coordinadorId);
         equipoService.asignarRolCoordinador(equipo.getId(), propietarioId, coordinadorId);
         TareaData tarea = tareaService.nuevaTareaEquipo(
-                equipo.getId(), propietarioId, "Preparar entrega", "Pendiente", "Trivial");
+                equipo.getId(), propietarioId, "Preparar entrega", "Pendiente", "Trivial", "Low");
 
         assertThatThrownBy(() -> tareaService.asignarTareaEquipo(
                 equipo.getId(), coordinadorId, tarea.getId(), ajenoId))
@@ -331,7 +331,7 @@ public class TareaServiceTest {
         equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro.getId());
         equipoService.asignarRolCoordinador(equipo.getId(), propietario.getId(), coordinadorId);
         TareaData tarea = tareaService.nuevaTareaEquipo(
-                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente", "Trivial");
+                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente", "Trivial", "Low");
         tareaService.asignarTareaEquipo(equipo.getId(), propietario.getId(), tarea.getId(), miembro.getId());
 
         tareaService.asignarTareaEquipo(equipo.getId(), coordinadorId, tarea.getId(), null);
@@ -353,7 +353,7 @@ public class TareaServiceTest {
         EquipoData equipo = equipoService.crearEquipo("Proyecto", propietario.getId());
         equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro.getId());
         TareaData tarea = tareaService.nuevaTareaEquipo(
-                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente", "Trivial");
+                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente", "Trivial", "Low");
         tareaService.asignarTareaEquipo(equipo.getId(), propietario.getId(), tarea.getId(), miembro.getId());
 
         tareaService.asignarTareaEquipo(equipo.getId(), propietario.getId(), tarea.getId(), null);
@@ -375,7 +375,7 @@ public class TareaServiceTest {
         EquipoData equipo = equipoService.crearEquipo("Proyecto", propietario.getId());
         equipoService.añadirUsuarioAEquipo(equipo.getId(), colaborador.getId());
         TareaData tarea = tareaService.nuevaTareaEquipo(
-                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente", "Trivial");
+                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente", "Trivial", "Low");
         tareaService.asignarTareaEquipo(equipo.getId(), propietario.getId(), tarea.getId(), null);
 
         tareaService.asignarTareaEquipo(
@@ -398,7 +398,7 @@ public class TareaServiceTest {
         EquipoData equipo = equipoService.crearEquipo("Proyecto", propietario.getId());
         equipoService.añadirUsuarioAEquipo(equipo.getId(), colaborador.getId());
         TareaData tarea = tareaService.nuevaTareaEquipo(
-                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente", "Trivial");
+                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente", "Trivial", "Low");
         tareaService.asignarTareaEquipo(
                 equipo.getId(), propietario.getId(), tarea.getId(), colaborador.getId());
 
@@ -422,7 +422,7 @@ public class TareaServiceTest {
         EquipoData equipo = equipoService.crearEquipo("Proyecto", propietario.getId());
         equipoService.añadirUsuarioAEquipo(equipo.getId(), colaboradorId);
         TareaData tarea = tareaService.nuevaTareaEquipo(
-                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente", "Trivial");
+                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente", "Trivial", "Low");
 
         assertThatThrownBy(() -> tareaService.asignarTareaEquipo(
                 equipo.getId(), colaboradorId, tarea.getId(), colaboradorId))
@@ -447,7 +447,7 @@ public class TareaServiceTest {
         EquipoData equipo = equipoService.crearEquipo("Proyecto", propietario.getId());
         equipoService.añadirUsuarioAEquipo(equipo.getId(), colaboradorId);
         TareaData tarea = tareaService.nuevaTareaEquipo(
-                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente", "Trivial");
+                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente", "Trivial", "Low");
 
         assertThatThrownBy(() -> tareaService.asignarTareaEquipo(
                 equipo.getId(), colaboradorId, tarea.getId(), null))
@@ -473,7 +473,7 @@ public class TareaServiceTest {
         equipoService.añadirUsuarioAEquipo(equipo.getId(), colaboradorId);
 
         assertThatThrownBy(() -> tareaService.nuevaTareaEquipo(
-                equipo.getId(), colaboradorId, "Tarea no autorizada", "Pendiente", "Trivial"))
+                equipo.getId(), colaboradorId, "Tarea no autorizada", "Pendiente", "Trivial", "Low"))
                 .isInstanceOf(TareaServiceException.class)
                 .hasMessage("Solo el propietario o el coordinador puede crear tareas de equipo");
 
@@ -496,7 +496,7 @@ public class TareaServiceTest {
         ajeno = usuarioService.registrar(ajeno);
         EquipoData equipo = equipoService.crearEquipo("Proyecto", propietario.getId());
         equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro.getId());
-        tareaService.nuevaTareaEquipo(equipo.getId(), propietario.getId(), "Acta de reunión", "Pendiente", "Trivial");
+        tareaService.nuevaTareaEquipo(equipo.getId(), propietario.getId(), "Acta de reunión", "Pendiente", "Trivial", "Low");
         Long ajenoId = ajeno.getId();
 
         assertThat(tareaService.tareasEquipo(equipo.getId(), miembro.getId()))
@@ -514,8 +514,8 @@ public class TareaServiceTest {
         propietario = usuarioService.registrar(propietario);
         EquipoData equipoUno = equipoService.crearEquipo("Proyecto uno", propietario.getId());
         EquipoData equipoDos = equipoService.crearEquipo("Proyecto dos", propietario.getId());
-        tareaService.nuevaTareaEquipo(equipoUno.getId(), propietario.getId(), "Tarea uno", "Pendiente", "Trivial");
-        tareaService.nuevaTareaEquipo(equipoDos.getId(), propietario.getId(), "Tarea dos", "Pendiente", "Trivial");
+        tareaService.nuevaTareaEquipo(equipoUno.getId(), propietario.getId(), "Tarea uno", "Pendiente", "Trivial", "Low");
+        tareaService.nuevaTareaEquipo(equipoDos.getId(), propietario.getId(), "Tarea dos", "Pendiente", "Trivial", "Low");
 
         assertThat(tareaService.tareasEquipo(equipoUno.getId(), propietario.getId()))
                 .extracting(TareaData::getTitulo).containsExactly("Tarea uno");
@@ -536,7 +536,7 @@ public class TareaServiceTest {
         EquipoData equipoUno = equipoService.crearEquipo("Proyecto uno", propietarioUno.getId());
         EquipoData equipoDos = equipoService.crearEquipo("Proyecto dos", propietarioDos.getId());
         TareaData tareaDos = tareaService.nuevaTareaEquipo(
-                equipoDos.getId(), propietarioDos.getId(), "Tarea de otro equipo", "Pendiente", "Trivial");
+                equipoDos.getId(), propietarioDos.getId(), "Tarea de otro equipo", "Pendiente", "Trivial", "Low");
         Long propietarioUnoId = propietarioUno.getId();
 
         assertThatThrownBy(() -> tareaService.modificarTareaEquipo(
@@ -562,7 +562,7 @@ public class TareaServiceTest {
         EquipoData equipoUno = equipoService.crearEquipo("Proyecto uno", propietarioUno.getId());
         EquipoData equipoDos = equipoService.crearEquipo("Proyecto dos", propietarioDos.getId());
         TareaData tareaDos = tareaService.nuevaTareaEquipo(
-                equipoDos.getId(), propietarioDos.getId(), "Tarea de otro equipo", "Pendiente", "Trivial");
+                equipoDos.getId(), propietarioDos.getId(), "Tarea de otro equipo", "Pendiente", "Trivial", "Low");
         Long propietarioUnoId = propietarioUno.getId();
 
         assertThatThrownBy(() -> tareaService.eliminarTareaEquipo(
@@ -583,7 +583,7 @@ public class TareaServiceTest {
         propietario = usuarioService.registrar(propietario);
         EquipoData equipo = equipoService.crearEquipo("Proyecto", propietario.getId());
         TareaData tarea = tareaService.nuevaTareaEquipo(
-                equipo.getId(), propietario.getId(), "Título original", "Pendiente", "Trivial");
+                equipo.getId(), propietario.getId(), "Título original", "Pendiente", "Trivial", "Low");
 
         tareaService.modificarTareaEquipo(equipo.getId(), propietario.getId(), tarea.getId(), "Título actualizado");
         TareaData recuperada = tareaService.findById(tarea.getId());
@@ -607,7 +607,7 @@ public class TareaServiceTest {
         equipoService.añadirUsuarioAEquipo(equipo.getId(), coordinador.getId());
         equipoService.asignarRolCoordinador(equipo.getId(), propietario.getId(), coordinador.getId());
         TareaData tarea = tareaService.nuevaTareaEquipo(
-                equipo.getId(), propietario.getId(), "Título original", "Pendiente", "Trivial");
+                equipo.getId(), propietario.getId(), "Título original", "Pendiente", "Trivial", "Low");
 
         tareaService.modificarTareaEquipo(equipo.getId(), coordinador.getId(), tarea.getId(), "Título coordinado");
         TareaData recuperada = tareaService.findById(tarea.getId());
@@ -630,7 +630,7 @@ public class TareaServiceTest {
         EquipoData equipo = equipoService.crearEquipo("Proyecto", propietario.getId());
         equipoService.añadirUsuarioAEquipo(equipo.getId(), colaborador.getId());
         TareaData tarea = tareaService.nuevaTareaEquipo(
-                equipo.getId(), propietario.getId(), "Título original", "Pendiente", "Trivial");
+                equipo.getId(), propietario.getId(), "Título original", "Pendiente", "Trivial", "Low");
         Long colaboradorId = colaborador.getId();
 
         assertThatThrownBy(() -> tareaService.modificarTareaEquipo(
@@ -649,7 +649,7 @@ public class TareaServiceTest {
         propietario = usuarioService.registrar(propietario);
         EquipoData equipo = equipoService.crearEquipo("Proyecto", propietario.getId());
         TareaData tarea = tareaService.nuevaTareaEquipo(
-                equipo.getId(), propietario.getId(), "Tarea a eliminar", "Pendiente", "Trivial");
+                equipo.getId(), propietario.getId(), "Tarea a eliminar", "Pendiente", "Trivial", "Low");
 
         tareaService.eliminarTareaEquipo(equipo.getId(), propietario.getId(), tarea.getId());
 
@@ -671,9 +671,9 @@ public class TareaServiceTest {
         equipoService.añadirUsuarioAEquipo(equipo.getId(), coordinador.getId());
         equipoService.asignarRolCoordinador(equipo.getId(), propietario.getId(), coordinador.getId());
         TareaData tareaPropietario = tareaService.nuevaTareaEquipo(
-                equipo.getId(), propietario.getId(), "Tarea del propietario", "Pendiente", "Trivial");
+                equipo.getId(), propietario.getId(), "Tarea del propietario", "Pendiente", "Trivial", "Low");
         TareaData tareaCoordinador = tareaService.nuevaTareaEquipo(
-                equipo.getId(), coordinador.getId(), "Tarea del coordinador", "Pendiente", "Trivial");
+                equipo.getId(), coordinador.getId(), "Tarea del coordinador", "Pendiente", "Trivial", "Low");
 
         tareaService.eliminarTareaEquipo(equipo.getId(), coordinador.getId(), tareaPropietario.getId());
         tareaService.eliminarTareaEquipo(equipo.getId(), coordinador.getId(), tareaCoordinador.getId());
@@ -696,7 +696,7 @@ public class TareaServiceTest {
         EquipoData equipo = equipoService.crearEquipo("Proyecto", propietario.getId());
         equipoService.añadirUsuarioAEquipo(equipo.getId(), colaborador.getId());
         TareaData tarea = tareaService.nuevaTareaEquipo(
-                equipo.getId(), propietario.getId(), "Tarea compartida", "Pendiente", "Trivial");
+                equipo.getId(), propietario.getId(), "Tarea compartida", "Pendiente", "Trivial", "Low");
         Long colaboradorId = colaborador.getId();
 
         assertThatThrownBy(() -> tareaService.eliminarTareaEquipo(
@@ -741,7 +741,7 @@ public class TareaServiceTest {
 
         // WHEN
         // creamos una nueva tarea asociada al usuario,
-        TareaData nuevaTarea = tareaService.nuevaTareaUsuario(usuarioId, "Práctica 1 de MADS", "Pendiente", "Alta");
+        TareaData nuevaTarea = tareaService.nuevaTareaUsuario(usuarioId, "Práctica 1 de MADS", "Pendiente", "Alta", "Low");
 
         // THEN
         // al recuperar la lista de tareas del usuario, la nueva tarea
@@ -879,7 +879,7 @@ public class TareaServiceTest {
         Long usuarioId = addUsuarioTareasBD().get("usuarioId");
 
         // WHEN creamos una tarea sin estado (null),
-        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Práctica 2 de MADS", null, "Trivial");
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Práctica 2 de MADS", null, "Trivial", "Low");
 
         // THEN la tarea se guarda con estado "Pendiente"
         TareaData tareaBD = tareaService.findById(tarea.getId());
@@ -891,7 +891,7 @@ public class TareaServiceTest {
 
         Long usuarioId = addUsuarioTareasBD().get("usuarioId");
 
-        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Práctica 3 de MADS", "   ", "Alta");
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Práctica 3 de MADS", "   ", "Alta", "Low");
 
         TareaData tareaBD = tareaService.findById(tarea.getId());
         assertThat(tareaBD.getEstado()).isEqualTo("Pendiente");
@@ -902,7 +902,7 @@ public class TareaServiceTest {
 
         Long usuarioId = addUsuarioTareasBD().get("usuarioId");
 
-        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Práctica 4 de MADS", "Completada", "Moderada");
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Práctica 4 de MADS", "Completada", "Moderada", "Low");
 
         TareaData tareaBD = tareaService.findById(tarea.getId());
         assertThat(tareaBD.getEstado()).isEqualTo("Completada");
@@ -914,7 +914,7 @@ public class TareaServiceTest {
         Long usuarioId = addUsuarioTareasBD().get("usuarioId");
 
         // WHEN creamos una tarea sin dificultad (null),
-        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Práctica 5 de MADS", null, null);
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Práctica 5 de MADS", null, null, "Low");
 
         // THEN la tarea se guarda con dificultad "Trivial"
         TareaData tareaBD = tareaService.findById(tarea.getId());
@@ -926,7 +926,7 @@ public class TareaServiceTest {
 
         Long usuarioId = addUsuarioTareasBD().get("usuarioId");
 
-        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Práctica 6 de MADS", "Pendiente", "   ");
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Práctica 6 de MADS", "Pendiente", "   ", "Low");
 
         TareaData tareaBD = tareaService.findById(tarea.getId());
         assertThat(tareaBD.getDificultad()).isEqualTo("Trivial");
@@ -937,9 +937,20 @@ public class TareaServiceTest {
 
         Long usuarioId = addUsuarioTareasBD().get("usuarioId");
 
-        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Práctica 7 de MADS", "Pendiente", "Alta");
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Práctica 7 de MADS", "Pendiente", "Alta", "Low");
 
         TareaData tareaBD = tareaService.findById(tarea.getId());
         assertThat(tareaBD.getDificultad()).isEqualTo("Alta");
+    }
+
+    @Test
+    public void tareaConPrioridadIndicadoSeGuarda(){
+
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Práctica 8 de MADS", "Pendiente", "Alta", "High");
+
+        TareaData tareaBD = tareaService.findById(tarea.getId());
+        assertThat(tareaBD.getPrioridad()).isEqualTo("High");
     }
 }
