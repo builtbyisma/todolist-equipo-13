@@ -716,14 +716,14 @@ public class TareaWebTest {
     }
 
     @Test
-    public void getFormNuevaTareaIncluyeCamposEstadoYDificultad() throws Exception {
+    public void getFormNuevaTareaIncluyeCamposEstadoYDificultadYPrioridad() throws Exception {
         // GIVEN
         Long usuarioId = addUsuarioTareasBD().get("usuarioId");
         when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
 
         // WHEN, THEN
         // el formulario de nueva tarea contiene el select de estado
-        // con los tres valores posibles, y el de dificultad con los cinco
+        // con los tres valores posibles, y los de dificultad y prioridad
 
         this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas/nueva"))
                 .andExpect(status().isOk())
@@ -736,7 +736,12 @@ public class TareaWebTest {
                 .andExpect(content().string(containsString("value=\"Baja\"")))
                 .andExpect(content().string(containsString("value=\"Moderada\"")))
                 .andExpect(content().string(containsString("value=\"Alta\"")))
-                .andExpect(content().string(containsString("value=\"Crítica\"")));
+                .andExpect(content().string(containsString("value=\"Crítica\"")))
+                .andExpect(content().string(containsString("name=\"prioridad\"")))
+                .andExpect(content().string(containsString("value=\"Low\"")))
+                .andExpect(content().string(containsString("value=\"Medium\"")))
+                .andExpect(content().string(containsString("value=\"High\"")))
+                .andExpect(content().string(containsString("value=\"Critical\"")));
     }
 
     @Test
@@ -808,11 +813,32 @@ public class TareaWebTest {
     }
 
     @Test
+    public void postNuevaTareaConPrioridadLoGuarda() throws Exception {
+        // GIVEN
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN
+        this.mockMvc.perform(post("/usuarios/" + usuarioId + "/tareas/nueva")
+                        .param("titulo", "Práctica 6 de MADS")
+                        .param("estado", "Pendiente")
+                        .param("dificultad", "Trivial")
+                        .param("prioridad", "High"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/tareas"));
+
+        // THEN
+        TareaData tareaBD = tareaService.buscarTareaPorTitulo(usuarioId, "Práctica 6 de MADS");
+        assertThat(tareaBD).isNotNull();
+        assertThat(tareaBD.getPrioridad()).isEqualTo("High");
+    }
+
+    @Test
     public void getFormEditarTareaMuestraEstadoActual() throws Exception {
         // GIVEN
-        // una tarea con estado "Completada" y dificultad "Alta"
+        // una tarea con estado "Completada", dificultad "Alta" y prioridad "Medium"
         Long usuarioId = addUsuarioTareasBD().get("usuarioId");
-        TareaData completada = tareaService.nuevaTareaUsuario(usuarioId, "Entregar informe", "Completada", "Alta", "Low");
+        TareaData completada = tareaService.nuevaTareaUsuario(usuarioId, "Entregar informe", "Completada", "Alta", "Medium");
         when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
 
         // WHEN
@@ -822,10 +848,11 @@ public class TareaWebTest {
 
         // THEN
         // el select de estado aparece con la opción "Completada" preseleccionada
-        // y el de dificultad con la opción "Alta"
+        // y el de dificultad con la opción "Alta" y prioridad "Medium"
         // (el lookahead permite que value y selected salgan en cualquier orden)
         assertThat(html).containsPattern("<option(?=[^>]*value=\"Completada\")[^>]*selected");
         assertThat(html).containsPattern("<option(?=[^>]*value=\"Alta\")[^>]*selected");
+        assertThat(html).containsPattern("<option(?=[^>]*value=\"Medium\")[^>]*selected");
     }
 
     @Test
@@ -837,21 +864,22 @@ public class TareaWebTest {
         when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
 
         // WHEN
-        // modificamos la tarea cambiando su estado a "Completada"
-        // y su dificultad a "Alta",
+        // modificamos la tarea cambiando estado, dificultad y prioridad,
 
         this.mockMvc.perform(post("/tareas/" + tareaId + "/editar")
                         .param("titulo", "Lavar coche")
                         .param("estado", "Completada")
-                        .param("dificultad", "Alta"))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/tareas"));
+                .param("dificultad", "Alta")
+                .param("prioridad", "Critical"))
+        .andExpect(status().is3xxRedirection())
+        .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/tareas"));
 
         // THEN
-        // la tarea en la BD tiene el nuevo estado y la nueva dificultad
+        // la tarea en la BD tiene estado, dificultad y prioridad actualizados
         TareaData modificada = tareaService.findById(tareaId);
         assertThat(modificada.getEstado()).isEqualTo("Completada");
         assertThat(modificada.getDificultad()).isEqualTo("Alta");
+        assertThat(modificada.getPrioridad()).isEqualTo("Critical");
     }
 
     @Test
@@ -877,15 +905,34 @@ public class TareaWebTest {
     }
 
     @Test
+    public void postEditarTareaSinPrioridadQuedaLow() throws Exception {
+        // GIVEN
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Tarea urgente", "Pendiente", "Alta", "Critical");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN
+        this.mockMvc.perform(post("/tareas/" + tarea.getId() + "/editar")
+                        .param("titulo", "Tarea urgente")
+                        .param("estado", "Pendiente")
+                        .param("dificultad", "Alta"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/tareas"));
+
+        // THEN
+        assertThat(tareaService.findById(tarea.getId()).getPrioridad()).isEqualTo("Low");
+    }
+
+    @Test
     public void getDescripcionTareaMuestraEstado() throws Exception {
         // GIVEN
-        // una tarea con estado "En progreso" y dificultad "Moderada"
+        // una tarea con estado "En progreso", dificultad "Moderada" y prioridad "High"
         Long usuarioId = addUsuarioTareasBD().get("usuarioId");
-        TareaData enProgreso = tareaService.nuevaTareaUsuario(usuarioId, "Preparar examen", "En progreso", "Moderada", "Low");
+        TareaData enProgreso = tareaService.nuevaTareaUsuario(usuarioId, "Preparar examen", "En progreso", "Moderada", "High");
         when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
 
         // WHEN, THEN
-        // la página de descripción muestra el título, el estado y la dificultad
+        // la página de descripción muestra título, estado, dificultad y prioridad
         // con los badges y colores fosforescentes asociados
 
         this.mockMvc.perform(get("/tareas/" + enProgreso.getId()))
@@ -894,30 +941,33 @@ public class TareaWebTest {
                 .andExpect(content().string(containsString("En progreso")))
                 .andExpect(content().string(containsString("background-color:#ff00cc")))
                 .andExpect(content().string(containsString("Moderada")))
-                .andExpect(content().string(containsString("background-color:#ffff33")));
+                .andExpect(content().string(containsString("background-color:#ffff33")))
+                .andExpect(content().string(containsString("High")))
+                .andExpect(content().string(containsString("background-color:#ff9900")));
     }
 
     @Test
-    public void listaTareasMuestraColoresPorEstado() throws Exception {
+    public void listaTareasMuestraColoresPorEstadoYDificultadYPrioridad() throws Exception {
         // GIVEN
         // dos tareas "Pendiente" (addUsuarioTareasBD), una "Completada"
-        // y una de dificultad "Baja"
+        // y una de dificultad "Baja" con prioridad "Critical"
         Long usuarioId = addUsuarioTareasBD().get("usuarioId");
         tareaService.nuevaTareaUsuario(usuarioId, "Tarea terminada", "Completada", "Trivial", "Low");
-        tareaService.nuevaTareaUsuario(usuarioId, "Tarea difícil", "Pendiente", "Baja", "Low");
+        tareaService.nuevaTareaUsuario(usuarioId, "Tarea difícil", "Pendiente", "Baja", "Critical");
         when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
 
         // WHEN, THEN
         // el listado muestra el badge de color de cada estado:
         // amarillo para Pendiente y verde para Completada,
-        // y el de la dificultad: cian para Trivial y lima para Baja
+        // y los de dificultad/prioridad: cian para Trivial, lima para Baja y rojo para Critical
 
         this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("background-color:#ccff00")))
                 .andExpect(content().string(containsString("background-color:#39ff14")))
                 .andExpect(content().string(containsString("background-color:#00ffff")))
-                .andExpect(content().string(containsString("background-color:#7fff00")));
+                .andExpect(content().string(containsString("background-color:#7fff00")))
+                .andExpect(content().string(containsString("background-color:#ff0033")));
     }
     
     @Test

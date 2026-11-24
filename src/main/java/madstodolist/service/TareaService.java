@@ -200,7 +200,7 @@ public class TareaService {
         tarea.setTitulo(nuevoTitulo);
         tarea.setEstado((nuevoEstado == null || nuevoEstado.trim().isEmpty()) ? "Pendiente" : nuevoEstado);
         tarea.setDificultad((nuevaDificultad == null || nuevaDificultad.trim().isEmpty()) ? "Trivial" : nuevaDificultad);
-        tarea.setPrioridad((nuevaPrioridad == null || nuevaPrioridad.trim().isEmpty()) ? "Baja" : nuevaPrioridad);
+        tarea.setPrioridad((nuevaPrioridad == null || nuevaPrioridad.trim().isEmpty()) ? "Low" : nuevaPrioridad);
         tarea = tareaRepository.save(tarea);
         return modelMapper.map(tarea, TareaData.class);
     }
