@@ -37,7 +37,7 @@ public class TareaService {
     private ModelMapper modelMapper;
 
     @Transactional
-    public TareaData nuevaTareaUsuario(Long idUsuario, String tituloTarea, String estado, String dificultad, String prioridad) {
+    public TareaData nuevaTareaUsuario(Long idUsuario, String tituloTarea, String estado, String dificultad, String prioridad, Integer duracion) {
         logger.debug("Añadiendo tarea " + tituloTarea + " al usuario " + idUsuario);
         Usuario usuario = usuarioRepository.findById(idUsuario).orElse(null);
         if (usuario == null) {
@@ -46,13 +46,14 @@ public class TareaService {
         String estadoTarea = (estado == null || estado.trim().isEmpty()) ? "Pendiente" : estado;
         String dificultadTarea = (dificultad == null || dificultad.trim().isEmpty()) ? "Trivial" : dificultad;
         String prioridadTarea = (prioridad == null || prioridad.trim().isEmpty()) ? "Low" : prioridad;
-        Tarea tarea = new Tarea(usuario, tituloTarea, estadoTarea, dificultadTarea, prioridadTarea);
+        Integer duracionTarea = (duracion == null || duracion < 0) ? 0 : duracion;
+        Tarea tarea = new Tarea(usuario, tituloTarea, estadoTarea, dificultadTarea, prioridadTarea, duracionTarea);
         tareaRepository.save(tarea);
         return modelMapper.map(tarea, TareaData.class);
     }
 
     @Transactional
-    public TareaData nuevaTareaEquipo(Long idEquipo, Long idUsuarioCreador, String tituloTarea, String estado, String dificultad, String prioridad) {
+    public TareaData nuevaTareaEquipo(Long idEquipo, Long idUsuarioCreador, String tituloTarea, String estado, String dificultad, String prioridad, Integer duracion) {
         if (idEquipo == null || idUsuarioCreador == null) {
             throw new TareaServiceException("Los identificadores del equipo y del creador son obligatorios");
         }
@@ -65,7 +66,8 @@ public class TareaService {
         String estadoTarea = (estado == null || estado.trim().isEmpty()) ? "Pendiente" : estado;
         String dificultadTarea = (dificultad == null || dificultad.trim().isEmpty()) ? "Trivial" : dificultad;
         String prioridadTarea = (prioridad == null || prioridad.trim().isEmpty()) ? "Low" : prioridad;
-        Tarea tarea = new Tarea(creador, equipo, tituloTarea, estadoTarea, dificultadTarea, prioridadTarea);
+        Integer duracionTarea = (duracion == null || duracion < 0) ? 0 : duracion;
+        Tarea tarea = new Tarea(creador, equipo, tituloTarea, estadoTarea, dificultadTarea, prioridadTarea, duracionTarea);
         tareaRepository.save(tarea);
         return tareaData(tarea);
     }

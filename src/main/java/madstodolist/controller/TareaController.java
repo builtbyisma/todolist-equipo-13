@@ -128,7 +128,7 @@ public class TareaController {
 
         comprobarUsuarioLogeado(idUsuario);
 
-        tareaService.nuevaTareaUsuario(idUsuario, tareaData.getTitulo(), tareaData.getEstado(), tareaData.getDificultad(), tareaData.getPrioridad());
+        tareaService.nuevaTareaUsuario(idUsuario, tareaData.getTitulo(), tareaData.getEstado(), tareaData.getDificultad(), tareaData.getPrioridad(), tareaData.getDuracion());
         flash.addFlashAttribute("mensaje", "Tarea creada correctamente");
         return "redirect:/usuarios/" + idUsuario + "/tareas";
      }
@@ -234,7 +234,7 @@ public class TareaController {
         equipoExistente(idEquipo);
         comprobarPermisoGestionarTareas(rolDelUsuarioEnEquipo(idEquipo, usuario.getId()));
 
-        tareaService.nuevaTareaEquipo(idEquipo, usuario.getId(), tareaData.getTitulo(), tareaData.getEstado(), tareaData.getDificultad(), tareaData.getPrioridad());
+        tareaService.nuevaTareaEquipo(idEquipo, usuario.getId(), tareaData.getTitulo(), tareaData.getEstado(), tareaData.getDificultad(), tareaData.getPrioridad(), tareaData.getDuracion());
         flash.addFlashAttribute("mensaje", "Tarea creada correctamente");
         return "redirect:/equipos/" + idEquipo + "/tareas";
     }
