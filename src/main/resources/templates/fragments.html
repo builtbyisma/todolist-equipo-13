@@ -59,4 +59,8 @@
       th:style="${dificultad == 'Crítica' ? 'background-color:#ff0033;color:#fff' : dificultad == 'Alta' ? 'background-color:#ff9900;color:#111' : dificultad == 'Moderada' ? 'background-color:#ffff33;color:#111' : dificultad == 'Baja' ? 'background-color:#7fff00;color:#111' : 'background-color:#00ffff;color:#111'}"
       th:text="${dificultad}">Trivial</span>
 
+<span th:fragment="badgePrioridad(prioridad)" class="badge badge-pill"
+      th:style="${prioridad == 'Critical' ? 'background-color:#ff0033;color:#fff' : prioridad == 'High' ? 'background-color:#ff9900;color:#111' : prioridad == 'Medium' ? 'background-color:#ffff33;color:#111' : 'background-color:#00ffff;color:#111'}"
+      th:text="${prioridad}">Low</span>
+
 </html>

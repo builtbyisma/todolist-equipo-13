@@ -37,6 +37,15 @@
                                 <option value="Crítica">Crítica</option>
                             </select>
                         </div>
+                        <div class="form-group">
+                            <label class="font-weight-bold" for="prioridad">Prioridad</label>
+                            <select class="form-control" id="prioridad" name="prioridad" th:field="*{prioridad}">
+                                <option value="Low">Low</option>
+                                <option value="Medium">Medium</option>
+                                <option value="High">High</option>
+                                <option value="Critical">Critical</option>
+                            </select>
+                        </div>
                         <button class="btn btn-primary" type="submit">Modificar tarea</button>
                         <a class="btn btn-link" th:href="@{/usuarios/{id}/tareas(id=${tarea.usuarioId})}">Cancelar</a>
                     </form>

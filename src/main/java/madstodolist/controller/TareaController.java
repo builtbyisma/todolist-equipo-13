@@ -289,6 +289,7 @@ public class TareaController {
         tareaData.setTitulo(tarea.getTitulo());
         tareaData.setEstado(tarea.getEstado());
         tareaData.setDificultad(tarea.getDificultad());
+        tareaData.setPrioridad(tarea.getPrioridad());
         return "formEditarTarea";
     }
 
@@ -304,7 +305,7 @@ public class TareaController {
 
         comprobarUsuarioLogeado(idUsuario);
 
-        tareaService.modificaTarea(idTarea, tareaData.getTitulo(), tareaData.getEstado(), tareaData.getDificultad());
+        tareaService.modificaTarea(idTarea, tareaData.getTitulo(), tareaData.getEstado(), tareaData.getDificultad(), tareaData.getPrioridad());
         flash.addFlashAttribute("mensaje", "Tarea modificada correctamente");
         return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
     }
@@ -325,4 +326,3 @@ public class TareaController {
         return "";
     }
 }
-
