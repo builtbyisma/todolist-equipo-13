@@ -953,4 +953,16 @@ public class TareaServiceTest {
         TareaData tareaBD = tareaService.findById(tarea.getId());
         assertThat(tareaBD.getPrioridad()).isEqualTo("High");
     }
+    @Test
+    public void tareaSinPrioridadQuedaLow(){
+
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        // WHEN creamos una tarea sin prioridad (null),
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Práctica 9 de MADS", "Pendiente", "Alta", null);
+
+        // THEN la tarea se guarda con prioridad "Low"
+        TareaData tareaBD = tareaService.findById(tarea.getId());
+        assertThat(tareaBD.getPrioridad()).isEqualTo("Low");
+    }
 }
