@@ -28,11 +28,13 @@
         </a>
     </div>
 
-    <div class="alert alert-success alert-dismissible fade show d-flex align-items-center gap-2 mb-3"
-         role="status" th:if="${mensaje}">
-        <i class="bi bi-check-circle-fill"></i>
-        <span th:text="${mensaje}"></span>
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+    <div class="td-toast-container" th:if="${mensaje}">
+        <div class="alert alert-success alert-dismissible fade show d-flex align-items-center gap-2 td-toast"
+             role="status">
+            <i class="bi bi-check-circle-fill"></i>
+            <span th:text="${mensaje}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+        </div>
     </div>
 
     <div class="td-card overflow-hidden">

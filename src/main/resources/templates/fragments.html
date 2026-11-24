@@ -60,6 +60,32 @@
 
 <div th:fragment="javascript">
     <script th:src="@{/js/bootstrap.min.js}"></script>
+    <script type="text/javascript">
+        document.addEventListener('DOMContentLoaded', function () {
+            // Marcar pestaña activa en la barra de navegación
+            var path = window.location.pathname || '';
+            document.querySelectorAll('.td-navbar .nav-link').forEach(function (link) {
+                var href = link.getAttribute('href') || '';
+                if (!href) return;
+                if ((href.indexOf('/tareas') !== -1 && path.indexOf('/tareas') !== -1 && path.indexOf('/equipos') === -1) ||
+                    (href === '/equipos' && path.indexOf('/equipos') === 0) ||
+                    (href === path)) {
+                    link.classList.add('active');
+                }
+            });
+
+            // Auto-cerrar toasts flotantes tras 4 segundos
+            document.querySelectorAll('.td-toast').forEach(function (toastEl) {
+                setTimeout(function () {
+                    if (window.bootstrap && bootstrap.Alert) {
+                        bootstrap.Alert.getOrCreateInstance(toastEl).close();
+                    } else {
+                        toastEl.remove();
+                    }
+                }, 4000);
+            });
+        });
+    </script>
 </div>
 
 <!-- Badge con el color asociado a cada estado de la tarea -->

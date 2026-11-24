@@ -512,6 +512,50 @@ h1, h2, h3, h4, h5 {
     font-size: 0.92rem;
 }
 
+/* ---------- Tareas completadas (estilo Todoist) ---------- */
+
+.td-tarea-completada .titulo-tarea a span {
+    text-decoration: line-through !important;
+    color: var(--td-text-muted) !important;
+}
+
+.td-tarea-completada {
+    background-color: #fbfcfd;
+}
+
+/* ---------- Toasts flotantes ---------- */
+
+.td-toast-container {
+    position: fixed;
+    right: 1.25rem;
+    bottom: 1.25rem;
+    z-index: 1080;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    max-width: min(380px, calc(100vw - 2rem));
+}
+
+.td-toast {
+    margin: 0;
+    border-radius: var(--td-radius);
+    box-shadow: 0 10px 25px rgba(15, 23, 42, 0.14);
+    border: 1px solid var(--td-border);
+    padding: 0.8rem 2.5rem 0.8rem 1rem;
+    animation: tdToastIn 0.22s ease-out;
+}
+
+@keyframes tdToastIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
 /* ==========================================================================
    Diseño responsive (móvil y tablet)
    ========================================================================== */

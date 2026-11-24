@@ -23,18 +23,20 @@
         </a>
     </div>
 
-    <div class="alert alert-success alert-dismissible fade show d-flex align-items-center gap-2 mb-3"
-         role="status" th:if="${mensaje}">
-        <i class="bi bi-check-circle-fill"></i>
-        <span th:text="${mensaje}"></span>
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
-    </div>
+    <div class="td-toast-container" th:if="${mensaje != null or error != null}">
+        <div class="alert alert-success alert-dismissible fade show d-flex align-items-center gap-2 td-toast"
+             role="status" th:if="${mensaje}">
+            <i class="bi bi-check-circle-fill"></i>
+            <span th:text="${mensaje}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+        </div>
 
-    <div class="alert alert-danger alert-dismissible fade show d-flex align-items-center gap-2 mb-3"
-         role="alert" th:if="${error}">
-        <i class="bi bi-exclamation-circle-fill"></i>
-        <span th:text="${error}"></span>
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+        <div class="alert alert-danger alert-dismissible fade show d-flex align-items-center gap-2 td-toast"
+             role="alert" th:if="${error}">
+            <i class="bi bi-exclamation-circle-fill"></i>
+            <span th:text="${error}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+        </div>
     </div>
 
     <div class="td-card overflow-hidden">

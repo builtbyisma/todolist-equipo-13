@@ -12,11 +12,13 @@
         <p class="td-page-subtitle">Organiza y haz seguimiento de tus tareas personales</p>
     </div>
 
-    <div class="alert alert-success alert-dismissible fade show d-flex align-items-center gap-2 mb-3"
-         role="alert" th:if="${!#strings.isEmpty(mensaje)}">
-        <i class="bi bi-check-circle-fill"></i>
-        <span th:text="${mensaje}"></span>
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+    <div class="td-toast-container" th:if="${!#strings.isEmpty(mensaje)}">
+        <div class="alert alert-success alert-dismissible fade show d-flex align-items-center gap-2 td-toast"
+             role="alert">
+            <i class="bi bi-check-circle-fill"></i>
+            <span th:text="${mensaje}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+        </div>
     </div>
 
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 td-toolbar">
@@ -53,14 +55,18 @@
                     </tr>
                     </thead>
                     <tbody id="tablaTareas">
-                    <tr class="fila-tarea" th:each="tarea: ${tareas}">
+                    <tr class="fila-tarea" th:each="tarea: ${tareas}"
+                        th:classappend="${tarea.estado == 'Completada'} ? 'td-tarea-completada' : ''">
                         <td class="text-muted small" th:text="${tarea.id}"></td>
                         <td class="titulo-tarea fw-medium">
-                            <a class="text-decoration-none text-dark"
+                            <a class="text-decoration-none text-dark d-inline-flex align-items-center gap-2"
                                th:href="@{/tareas/{id}(id=${tarea.id})}"
                                data-bs-toggle="modal" data-bs-target="#modalDetalleTarea"
-                               th:attr="data-id=${tarea.id},data-titulo=${tarea.titulo},data-estado=${tarea.estado},data-dificultad=${tarea.dificultad},data-prioridad=${tarea.prioridad},data-edit-action=@{/tareas/{id}/editar(id=${tarea.id})}"
-                               th:text="${tarea.titulo}"></a>
+                               th:attr="data-id=${tarea.id},data-titulo=${tarea.titulo},data-estado=${tarea.estado},data-dificultad=${tarea.dificultad},data-prioridad=${tarea.prioridad},data-edit-action=@{/tareas/{id}/editar(id=${tarea.id})}">
+                                <i class="bi bi-check-circle-fill text-success flex-shrink-0"
+                                   th:if="${tarea.estado == 'Completada'}"></i>
+                                <span th:text="${tarea.titulo}"></span>
+                            </a>
                         </td>
                         <td>
                             <span th:replace="fragments :: badgeEstado(${tarea.estado})"></span>
