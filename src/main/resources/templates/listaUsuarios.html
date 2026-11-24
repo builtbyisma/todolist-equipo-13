@@ -5,11 +5,16 @@
 
 <body>
 <nav th:replace="${usuario != null} ? ~{fragments :: menuUsuario(${usuario})} : ~{fragments :: menuVisitante}"></nav>
-<div class="container-fluid">
-    <div class="row mt-3">
-        <div class="col">
-            <h2>Listado de usuarios registrados</h2>
-            <table class="table table-striped">
+
+<main class="td-page">
+    <div class="mb-4">
+        <h1 class="td-page-title">Listado de usuarios registrados</h1>
+        <p class="td-page-subtitle">Administración de cuentas y control de acceso</p>
+    </div>
+
+    <div class="td-card overflow-hidden">
+        <div class="table-responsive" th:if="${!#lists.isEmpty(usuarios)}">
+            <table class="table table-hover align-middle">
                 <thead>
                 <tr>
                     <th scope="col">Identificador</th>
@@ -22,22 +27,93 @@
                     <td th:text="${usuario.id}"></td>
                     <td th:text="${usuario.email}"></td>
                     <td>
-                        <a class="btn btn-primary btn-sm" th:href="@{/registrados/{id}(id=${usuario.id})}">Ver descripción</a>
+                        <a class="btn btn-outline-primary btn-sm me-1"
+                           data-bs-toggle="modal" data-bs-target="#modalDescripcionUsuario"
+                           th:data-id="${usuario.id}"
+                           th:data-email="${usuario.email}"
+                           th:data-nombre="${#strings.isEmpty(usuario.nombre) ? 'Sin especificar' : usuario.nombre}"
+                           th:data-fecha="${usuario.fechaNacimiento != null ? #dates.format(usuario.fechaNacimiento, 'dd/MM/yyyy') : 'Sin especificar'}"
+                           th:href="@{/registrados/{id}(id=${usuario.id})}">Ver descripción</a>
                         <form class="d-inline" method="post" th:if="${!usuario.administrador}"
                               th:action="@{/registrados/{id}/bloqueo(id=${usuario.id})}">
                             <input type="hidden" name="bloqueado" th:value="${!usuario.bloqueado}"/>
                             <button type="submit" class="btn btn-sm"
-                                    th:classappend="${usuario.bloqueado} ? 'btn-success' : 'btn-warning'"
+                                    th:classappend="${usuario.bloqueado} ? 'btn-outline-success' : 'btn-outline-danger'"
                                     th:text="${usuario.bloqueado} ? 'Habilitar' : 'Bloquear'">Bloquear</button>
                         </form>
                     </td>
                 </tr>
                 </tbody>
             </table>
-            <p th:if="${#lists.isEmpty(usuarios)}">No hay usuarios registrados.</p>
+        </div>
+
+        <div class="text-center py-5 px-3" th:if="${#lists.isEmpty(usuarios)}">
+            <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-3"
+                 style="width: 48px; height: 48px; background-color: var(--td-primary-soft); color: var(--td-primary);">
+                <i class="bi bi-people fs-4"></i>
+            </div>
+            <p class="text-muted mb-0">No hay usuarios registrados.</p>
+        </div>
+    </div>
+</main>
+
+<!-- Modal: Descripción de usuario -->
+<div class="modal fade" id="modalDescripcionUsuario" tabindex="-1" aria-labelledby="modalDescripcionUsuarioLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow" style="border-radius: var(--td-radius-lg);">
+            <div class="modal-header border-bottom px-4 py-3">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="d-inline-flex align-items-center justify-content-center rounded-circle flex-shrink-0"
+                         style="width: 40px; height: 40px; background-color: var(--td-primary-soft); color: var(--td-primary);">
+                        <i class="bi bi-person-badge fs-5"></i>
+                    </div>
+                    <div>
+                        <h2 class="modal-title h5 mb-0" id="modalDescripcionUsuarioLabel">Descripción de usuario</h2>
+                        <div class="text-muted small" id="modalUsuarioSubtitulo"></div>
+                    </div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body px-4 py-3">
+                <dl class="td-dl mb-0">
+                    <dt>Identificador</dt>
+                    <dd id="modalUsuarioId"></dd>
+
+                    <dt>Correo electrónico</dt>
+                    <dd id="modalUsuarioEmail"></dd>
+
+                    <dt>Nombre</dt>
+                    <dd id="modalUsuarioNombre"></dd>
+
+                    <dt>Fecha de nacimiento</dt>
+                    <dd id="modalUsuarioFecha"></dd>
+                </dl>
+            </div>
+            <div class="modal-footer border-top px-4 py-3">
+                <button type="button" class="btn btn-primary" data-bs-dismiss="modal">Cerrar</button>
+            </div>
         </div>
     </div>
 </div>
+
 <div th:replace="fragments :: javascript"></div>
+
+<script type="text/javascript">
+    document.addEventListener('DOMContentLoaded', function () {
+        var modalDesc = document.getElementById('modalDescripcionUsuario');
+        if (modalDesc) {
+            modalDesc.addEventListener('show.bs.modal', function (event) {
+                var trigger = event.relatedTarget;
+                if (!trigger) return;
+                var email = trigger.getAttribute('data-email') || '';
+                document.getElementById('modalUsuarioSubtitulo').textContent = email;
+                document.getElementById('modalUsuarioId').textContent = trigger.getAttribute('data-id') || '';
+                document.getElementById('modalUsuarioEmail').textContent = email;
+                document.getElementById('modalUsuarioNombre').textContent = trigger.getAttribute('data-nombre') || 'Sin especificar';
+                document.getElementById('modalUsuarioFecha').textContent = trigger.getAttribute('data-fecha') || 'Sin especificar';
+            });
+        }
+    });
+</script>
 </body>
 </html>

@@ -314,6 +314,25 @@ h1, h2, h3, h4, h5 {
     color: var(--td-primary);
 }
 
+.td-dl {
+    display: grid;
+    grid-template-columns: minmax(140px, 34%) 1fr;
+    gap: 0.75rem 1rem;
+    align-items: baseline;
+}
+
+.td-dl dt {
+    color: var(--td-text-muted);
+    font-weight: 500;
+    font-size: 0.85rem;
+    margin: 0;
+}
+
+.td-dl dd {
+    margin: 0;
+    color: var(--td-text);
+}
+
 /* ---------- Badges y alertas ---------- */
 
 .badge {
