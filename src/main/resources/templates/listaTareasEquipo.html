@@ -42,7 +42,6 @@
             <table class="table table-hover align-middle td-team-tasks-table">
                 <thead>
                 <tr>
-                    <th scope="col" style="width: 90px;">Identificador</th>
                     <th scope="col">Tarea</th>
                     <th scope="col" style="width: 200px;">Responsable</th>
                     <th scope="col" class="text-end" th:if="${puedeGestionarTareas or puedeAsignarsePropio}">Acciones</th>
@@ -50,7 +49,6 @@
                 </thead>
                 <tbody>
                 <tr th:each="tarea : ${tareas}">
-                    <td class="text-muted small" th:text="${tarea.id}"></td>
                     <td class="fw-medium" th:text="${tarea.titulo}"></td>
                     <td>
                         <span class="badge rounded-pill td-prio-low" th:if="${tarea.usuarioId == null}">Sin asignar</span>

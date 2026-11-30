@@ -46,7 +46,6 @@
                 <table class="table table-hover align-middle td-tasks-table">
                     <thead>
                     <tr>
-                        <th style="width: 72px;">Id</th>
                         <th>Tarea</th>
                         <th>Estado</th>
                         <th>Dificultad</th>
@@ -58,7 +57,6 @@
                     <tbody id="tablaTareas">
                     <tr class="fila-tarea" th:each="tarea: ${tareas}"
                         th:classappend="${tarea.estado == 'Completada'} ? 'td-tarea-completada' : ''">
-                        <td class="text-muted small" th:text="${tarea.id}"></td>
                         <td class="titulo-tarea fw-medium">
                             <a class="text-decoration-none text-dark d-inline-flex align-items-center gap-2"
                                th:href="@{/tareas/{id}(id=${tarea.id})}"
@@ -258,9 +256,6 @@
             </div>
             <div class="modal-body px-4 py-3">
                 <dl class="row mb-0 gy-2">
-                    <dt class="col-4 text-muted fw-medium small">Identificador</dt>
-                    <dd class="col-8 mb-2" id="detalleId"></dd>
-
                     <dt class="col-4 text-muted fw-medium small">Título</dt>
                     <dd class="col-8 mb-2 fw-medium" id="detalleTitulo"></dd>
 
@@ -403,7 +398,7 @@
         bar.className = 'progress-bar';
         bar.setAttribute('role', 'progressbar');
         bar.style.width = porcentaje + '%';
-        bar.style.backgroundImage = 'linear-gradient(90deg,#00e5ff,#39ff14)';
+        bar.style.backgroundImage = 'linear-gradient(90deg, #0ea5e9 0%, #10b981 35%, #f59e0b 70%, #ef4444 100%)';
         bar.style.borderRadius = '8px';
         bar.style.transition = 'width .6s ease';
         progress.appendChild(bar);
@@ -439,7 +434,7 @@
         // Rellenar modal de edición con los datos de la fila seleccionada
         var modalEditar = document.getElementById('modalEditarTarea');
         function rellenarModalEditar(datos) {
-            document.getElementById('modalEditarTareaLabel').textContent = 'Modificar tarea #' + datos.id;
+            document.getElementById('modalEditarTareaLabel').textContent = 'Modificar tarea';
             document.getElementById('formModalEditarTarea').setAttribute('action', datos.editAction);
             document.getElementById('editarTitulo').value = datos.titulo || '';
             document.getElementById('editarEstado').value = datos.estado || 'Pendiente';
@@ -486,7 +481,6 @@
                     editAction: trigger.getAttribute('data-edit-action')
                 };
                 document.getElementById('modalDetalleTareaLabel').textContent = datosDetalleActual.titulo;
-                document.getElementById('detalleId').textContent = datosDetalleActual.id;
                 document.getElementById('detalleTitulo').textContent = datosDetalleActual.titulo;
 
                 var elEstado = document.getElementById('detalleEstado');
