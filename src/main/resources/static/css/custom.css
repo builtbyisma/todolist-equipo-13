@@ -616,6 +616,11 @@ h1, h2, h3, h4, h5 {
         word-break: break-word;
     }
 
+    .td-tasks-table tbody td:nth-child(5) {
+        flex: 1 0 100%;
+        margin-top: 0.15rem;
+    }
+
     .td-tasks-table tbody td:nth-child(6) {
         flex: 1 0 100%;
         display: flex;
