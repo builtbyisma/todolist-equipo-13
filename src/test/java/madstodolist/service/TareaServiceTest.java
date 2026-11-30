@@ -658,7 +658,7 @@ public class TareaServiceTest {
     }
 
     @Test
-    public void coordinadorPuedeEliminarTareasDeEquipo() {
+    public void coordinadorNoPuedeEliminarTareasDeEquipo() {
         UsuarioData propietario = new UsuarioData();
         propietario.setEmail("propietario@ua");
         propietario.setPassword("123");
@@ -667,20 +667,25 @@ public class TareaServiceTest {
         coordinador.setEmail("coordinador@ua");
         coordinador.setPassword("456");
         coordinador = usuarioService.registrar(coordinador);
+        Long coordinadorId = coordinador.getId();
         EquipoData equipo = equipoService.crearEquipo("Proyecto", propietario.getId());
-        equipoService.añadirUsuarioAEquipo(equipo.getId(), coordinador.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), coordinadorId);
         equipoService.asignarRolCoordinador(equipo.getId(), propietario.getId(), coordinador.getId());
         TareaData tareaPropietario = tareaService.nuevaTareaEquipo(
                 equipo.getId(), propietario.getId(), "Tarea del propietario", "Pendiente", "Trivial", "Low", 0);
         TareaData tareaCoordinador = tareaService.nuevaTareaEquipo(
-                equipo.getId(), coordinador.getId(), "Tarea del coordinador", "Pendiente", "Trivial", "Low", 0);
+                equipo.getId(), coordinadorId, "Tarea del coordinador", "Pendiente", "Trivial", "Low", 0);
 
-        tareaService.eliminarTareaEquipo(equipo.getId(), coordinador.getId(), tareaPropietario.getId());
-        tareaService.eliminarTareaEquipo(equipo.getId(), coordinador.getId(), tareaCoordinador.getId());
+        assertThatThrownBy(() -> tareaService.eliminarTareaEquipo(
+                equipo.getId(), coordinadorId, tareaPropietario.getId()))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessage("Solo el propietario puede eliminar tareas de equipo");
 
-        assertThat(tareaService.findById(tareaPropietario.getId())).isNull();
-        assertThat(tareaService.findById(tareaCoordinador.getId())).isNull();
-        assertThat(tareaService.tareasEquipo(equipo.getId(), coordinador.getId())).isEmpty();
+        assertThat(tareaService.findById(tareaPropietario.getId())).isNotNull();
+        assertThat(tareaService.findById(tareaCoordinador.getId())).isNotNull();
+        assertThat(tareaService.tareasEquipo(equipo.getId(), coordinadorId))
+                .extracting(TareaData::getId)
+                .containsExactly(tareaPropietario.getId(), tareaCoordinador.getId());
     }
 
     @Test
@@ -702,7 +707,7 @@ public class TareaServiceTest {
         assertThatThrownBy(() -> tareaService.eliminarTareaEquipo(
                 equipo.getId(), colaboradorId, tarea.getId()))
                 .isInstanceOf(TareaServiceException.class)
-                .hasMessage("Solo el propietario o el coordinador puede eliminar tareas de equipo");
+                .hasMessage("Solo el propietario puede eliminar tareas de equipo");
 
         assertThat(tareaService.findById(tarea.getId())).isNotNull();
         assertThat(tareaService.tareasEquipo(equipo.getId(), propietario.getId()))
