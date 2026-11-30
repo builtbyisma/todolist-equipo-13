@@ -1,49 +1,72 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
 
-<head th:replace="fragments :: head (titulo='Login')"></head>
+<head th:replace="fragments :: head (titulo='Mis tareas')"></head>
 
 <body>
 <nav th:replace="fragments :: menuUsuario(${usuario})"></nav>
-<div class="container-fluid">
 
-    <div class="row mt-3">
-        <div class="col">
-            <h2 th:text="'Listado de tareas de ' + ${usuario.nombre}"></h2>
+<main class="td-page">
+    <div class="mb-4">
+        <h1 class="td-page-title" th:text="'Listado de tareas de ' + ${usuario.nombre}">Mis tareas</h1>
+        <p class="td-page-subtitle">Organiza y haz seguimiento de tus tareas personales</p>
+    </div>
+
+    <div class="td-toast-container" th:if="${!#strings.isEmpty(mensaje)}">
+        <div class="alert alert-success alert-dismissible fade show d-flex align-items-center gap-2 td-toast"
+             role="alert">
+            <i class="bi bi-check-circle-fill"></i>
+            <span th:text="${mensaje}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
         </div>
     </div>
 
-    <div class="row mt-3">
-        <div class="col">
-
-            <form class="form-inline mb-3" id="formBusquedaTareas" method="get"
-                  th:action="@{/usuarios/{id}/tareas(id=${usuario.id})}">
-                <input class="form-control mr-2" id="busquedaTareas" name="busqueda"
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 td-toolbar">
+        <form class="flex-grow-1" style="max-width: 380px;" id="formBusquedaTareas" method="get"
+              th:action="@{/usuarios/{id}/tareas(id=${usuario.id})}">
+            <div class="input-group">
+                <span class="input-group-text bg-white border-end-0 text-muted">
+                    <i class="bi bi-search"></i>
+                </span>
+                <input class="form-control border-start-0 ps-0" id="busquedaTareas" name="busqueda"
                        placeholder="Buscar tareas por título..." th:value="${busqueda}" type="search"/>
-                <button class="btn btn-secondary" type="submit">Buscar</button>
-            </form>
-        </div>
+            </div>
+        </form>
+        <a class="btn btn-primary d-inline-flex align-items-center gap-2"
+           th:href="@{/usuarios/{id}/tareas/nueva(id=${usuario.id})}"
+           data-bs-toggle="modal" data-bs-target="#modalNuevaTarea">
+            <i class="bi bi-plus-lg"></i>
+            <span>Nueva tarea</span>
+        </a>
     </div>
 
-    <div class="row mt-3">
-        <div class="col">
-            <div id="contenedorTareas" th:fragment="contenedorTareas">
-                <table class="table table-striped">
+    <div id="contenedorTareas" th:fragment="contenedorTareas">
+        <div class="td-card overflow-hidden">
+            <div class="table-responsive" th:if="${!#lists.isEmpty(tareas)}">
+                <table class="table table-hover align-middle td-tasks-table">
                     <thead>
                     <tr>
-                        <th>Id</th>
                         <th>Tarea</th>
                         <th>Estado</th>
                         <th>Dificultad</th>
                         <th>Prioridad</th>
                         <th>Duración</th>
-                        <th>Acción</th>
+                        <th class="text-end" style="width: 140px;">Acción</th>
                     </tr>
                     </thead>
                     <tbody id="tablaTareas">
-                    <tr class="fila-tarea" th:each="tarea: ${tareas}">
-                        <td th:text="${tarea.id}"></td>
-                        <td class="titulo-tarea" th:text="${tarea.titulo}"></td>
+                    <tr class="fila-tarea" th:each="tarea: ${tareas}"
+                        th:classappend="${tarea.estado == 'Completada'} ? 'td-tarea-completada' : ''">
+                        <td class="titulo-tarea fw-medium">
+                            <a class="text-decoration-none text-dark d-inline-flex align-items-center gap-2"
+                               th:href="@{/tareas/{id}(id=${tarea.id})}"
+                               data-bs-toggle="modal" data-bs-target="#modalDetalleTarea"
+                               th:attr="data-id=${tarea.id},data-titulo=${tarea.titulo},data-estado=${tarea.estado},data-dificultad=${tarea.dificultad},data-prioridad=${tarea.prioridad},data-duracion=${tarea.duracion},data-edit-action=@{/tareas/{id}/editar(id=${tarea.id})}">
+                                <i class="bi bi-check-circle-fill text-success flex-shrink-0"
+                                   th:if="${tarea.estado == 'Completada'}"></i>
+                                <span th:text="${tarea.titulo}"></span>
+                            </a>
+                        </td>
                         <td>
                             <span th:replace="fragments :: badgeEstado(${tarea.estado})"></span>
                         </td>
@@ -56,52 +79,242 @@
                         <td>
                             <div th:replace="fragments :: duracionTarea(${tarea.duracion})"></div>
                         </td>
-                        <td>
-                            <a class="btn btn-secondary btn-xs"
-                               th:href="@{/tareas/{id}(id=${tarea.id})}">ver</a>
-                            <a class="btn btn-primary btn-xs"
-                               th:href="@{/tareas/{id}/editar(id=${tarea.id})}">editar</a>
-                            <button class="btn btn-danger btn-xs" style="cursor: pointer;"
-                                    th:onclick="'del(\'/tareas/' + ${tarea.id} + '\')'">borrar</button>
+                        <td class="text-end text-nowrap">
+                            <div class="d-inline-flex gap-1">
+                                <a class="btn td-icon-btn td-icon-btn-view" title="Ver detalle" aria-label="Ver detalle"
+                                   th:href="@{/tareas/{id}(id=${tarea.id})}"
+                                   data-bs-toggle="modal" data-bs-target="#modalDetalleTarea"
+                                   th:attr="data-id=${tarea.id},data-titulo=${tarea.titulo},data-estado=${tarea.estado},data-dificultad=${tarea.dificultad},data-prioridad=${tarea.prioridad},data-duracion=${tarea.duracion},data-edit-action=@{/tareas/{id}/editar(id=${tarea.id})}">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                <a class="btn td-icon-btn td-icon-btn-edit" title="Editar tarea" aria-label="Editar tarea"
+                                   th:href="@{/tareas/{id}/editar(id=${tarea.id})}"
+                                   data-bs-toggle="modal" data-bs-target="#modalEditarTarea"
+                                   th:attr="data-id=${tarea.id},data-titulo=${tarea.titulo},data-estado=${tarea.estado},data-dificultad=${tarea.dificultad},data-prioridad=${tarea.prioridad},data-duracion=${tarea.duracion},data-edit-action=@{/tareas/{id}/editar(id=${tarea.id})}">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <button class="btn td-icon-btn td-icon-btn-delete" type="button" title="Borrar tarea" aria-label="Borrar tarea"
+                                        data-bs-toggle="modal" data-bs-target="#modalEliminarTarea"
+                                        th:attr="data-titulo=${tarea.titulo},data-delete-url=@{/tareas/{id}(id=${tarea.id})}">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </div>
                         </td>
                     </tr>
                     </tbody>
                 </table>
-                <p id="sinResultadosBusqueda"
-                   th:if="${#lists.isEmpty(tareas)}">
+            </div>
+
+            <div class="text-center py-5 px-3" th:if="${#lists.isEmpty(tareas)}">
+                <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-3"
+                     style="width: 48px; height: 48px; background-color: var(--td-primary-soft); color: var(--td-primary);">
+                    <i class="bi bi-inbox fs-4"></i>
+                </div>
+                <p id="sinResultadosBusqueda" class="text-muted mb-0">
                     No se encontraron tareas que coincidan con la búsqueda.
                 </p>
             </div>
-            <p><a class="btn btn-primary" th:href="@{/usuarios/{id}/tareas/nueva(id=${usuario.id})}"> Nueva tarea</a>
-            <a class="btn btn-link" href="/logout">Salir</a></p>
         </div>
     </div>
-    <div class="row mt-2">
-        <div class="col">
-            <div class="alert alert-success alert-dismissible fade show" role="alert" th:if="${!#strings.isEmpty(mensaje)}">
-                <span th:text="${mensaje}"></span>
-                <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
+</main>
+
+<!-- Modal: Nueva tarea -->
+<div class="modal fade" id="modalNuevaTarea" tabindex="-1" aria-labelledby="modalNuevaTareaLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow" style="border-radius: var(--td-radius-lg);">
+            <div class="modal-header border-bottom px-4 py-3">
+                <h2 class="modal-title h5 mb-0" id="modalNuevaTareaLabel">Nueva tarea</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <form method="post" th:action="@{/usuarios/{id}/tareas/nueva(id=${usuario.id})}">
+                <div class="modal-body px-4 py-3">
+                    <div class="mb-3">
+                        <label class="form-label" for="nuevaTitulo">Título de la tarea</label>
+                        <input class="form-control" id="nuevaTitulo" name="titulo"
+                               placeholder="Ej. Preparar presentación" required type="text"/>
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-sm-4">
+                            <label class="form-label" for="nuevoEstado">Estado</label>
+                            <select class="form-select" id="nuevoEstado" name="estado">
+                                <option value="Pendiente" selected>Pendiente</option>
+                                <option value="En progreso">En progreso</option>
+                                <option value="Completada">Completada</option>
+                            </select>
+                        </div>
+                        <div class="col-sm-4">
+                            <label class="form-label" for="nuevaDificultad">Dificultad</label>
+                            <select class="form-select" id="nuevaDificultad" name="dificultad">
+                                <option value="Trivial" selected>Trivial</option>
+                                <option value="Baja">Baja</option>
+                                <option value="Moderada">Moderada</option>
+                                <option value="Alta">Alta</option>
+                                <option value="Crítica">Crítica</option>
+                            </select>
+                        </div>
+                        <div class="col-sm-4">
+                            <label class="form-label" for="nuevaPrioridad">Prioridad</label>
+                            <select class="form-select" id="nuevaPrioridad" name="prioridad">
+                                <option value="Low" selected>Low</option>
+                                <option value="Medium">Medium</option>
+                                <option value="High">High</option>
+                                <option value="Critical">Critical</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="form-label" for="nuevaDuracion">Duración estimada</label>
+                        <div class="input-group">
+                            <input class="form-control" id="nuevaDuracion" name="duracion" type="number"
+                                   min="0" step="5" placeholder="Sin duración estimada"/>
+                            <span class="input-group-text">minutos</span>
+                        </div>
+                        <div class="form-text">Déjalo vacío si la tarea no tiene duración estimada.</div>
+                    </div>
+                </div>
+                <div class="modal-footer border-top px-4 py-3">
+                    <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Crear tarea</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Editar tarea -->
+<div class="modal fade" id="modalEditarTarea" tabindex="-1" aria-labelledby="modalEditarTareaLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow" style="border-radius: var(--td-radius-lg);">
+            <div class="modal-header border-bottom px-4 py-3">
+                <h2 class="modal-title h5 mb-0" id="modalEditarTareaLabel">Modificar tarea</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <form id="formModalEditarTarea" method="post" action="">
+                <div class="modal-body px-4 py-3">
+                    <div class="mb-3">
+                        <label class="form-label" for="editarTitulo">Título de la tarea</label>
+                        <input class="form-control" id="editarTitulo" name="titulo" required type="text"/>
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-sm-4">
+                            <label class="form-label" for="editarEstado">Estado</label>
+                            <select class="form-select" id="editarEstado" name="estado">
+                                <option value="Pendiente">Pendiente</option>
+                                <option value="En progreso">En progreso</option>
+                                <option value="Completada">Completada</option>
+                            </select>
+                        </div>
+                        <div class="col-sm-4">
+                            <label class="form-label" for="editarDificultad">Dificultad</label>
+                            <select class="form-select" id="editarDificultad" name="dificultad">
+                                <option value="Trivial">Trivial</option>
+                                <option value="Baja">Baja</option>
+                                <option value="Moderada">Moderada</option>
+                                <option value="Alta">Alta</option>
+                                <option value="Crítica">Crítica</option>
+                            </select>
+                        </div>
+                        <div class="col-sm-4">
+                            <label class="form-label" for="editarPrioridad">Prioridad</label>
+                            <select class="form-select" id="editarPrioridad" name="prioridad">
+                                <option value="Low">Low</option>
+                                <option value="Medium">Medium</option>
+                                <option value="High">High</option>
+                                <option value="Critical">Critical</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="form-label" for="editarDuracion">Duración estimada</label>
+                        <div class="input-group">
+                            <input class="form-control" id="editarDuracion" name="duracion" type="number"
+                                   min="0" step="5" placeholder="Sin duración estimada"/>
+                            <span class="input-group-text">minutos</span>
+                        </div>
+                        <div class="form-text">Déjalo vacío si la tarea no tiene duración estimada.</div>
+                    </div>
+                </div>
+                <div class="modal-footer border-top px-4 py-3">
+                    <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar cambios</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Detalle de tarea -->
+<div class="modal fade" id="modalDetalleTarea" tabindex="-1" aria-labelledby="modalDetalleTareaLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow" style="border-radius: var(--td-radius-lg);">
+            <div class="modal-header border-bottom px-4 py-3">
+                <div>
+                    <div class="small text-muted">Detalle de tarea</div>
+                    <h2 class="modal-title h5 mb-0" id="modalDetalleTareaLabel"></h2>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body px-4 py-3">
+                <dl class="row mb-0 gy-2">
+                    <dt class="col-4 text-muted fw-medium small">Título</dt>
+                    <dd class="col-8 mb-2 fw-medium" id="detalleTitulo"></dd>
+
+                    <dt class="col-4 text-muted fw-medium small">Estado</dt>
+                    <dd class="col-8 mb-2"><span id="detalleEstado" class="badge rounded-pill td-badge-estado"></span></dd>
+
+                    <dt class="col-4 text-muted fw-medium small">Dificultad</dt>
+                    <dd class="col-8 mb-2"><span id="detalleDificultad" class="badge td-badge-dificultad"></span></dd>
+
+                    <dt class="col-4 text-muted fw-medium small">Prioridad</dt>
+                    <dd class="col-8 mb-2"><span id="detallePrioridad" class="badge rounded-pill"></span></dd>
+
+                    <dt class="col-4 text-muted fw-medium small">Duración</dt>
+                    <dd class="col-8 mb-0" id="detalleDuracion"></dd>
+                </dl>
+            </div>
+            <div class="modal-footer border-top px-4 py-3">
+                <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cerrar</button>
+                <button type="button" class="btn btn-primary d-inline-flex align-items-center gap-2" id="btnDetalleAEditar">
+                    <i class="bi bi-pencil"></i>
+                    <span>Editar tarea</span>
                 </button>
             </div>
         </div>
     </div>
 </div>
 
-
+<!-- Modal: Confirmar eliminación de tarea -->
+<div class="modal fade" id="modalEliminarTarea" tabindex="-1" aria-labelledby="modalEliminarTareaLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content border-0 shadow" style="border-radius: var(--td-radius-lg);">
+            <div class="modal-body text-center px-4 pt-4 pb-3">
+                <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-3"
+                     style="width: 48px; height: 48px; background-color: var(--td-danger-soft); color: var(--td-danger);">
+                    <i class="bi bi-trash fs-5"></i>
+                </div>
+                <h2 class="h5 mb-2" id="modalEliminarTareaLabel">Eliminar tarea</h2>
+                <p class="text-muted small mb-0">
+                    ¿Seguro que quieres eliminar <strong class="text-dark" id="eliminarTareaTitulo"></strong>? Esta acción no se puede deshacer.
+                </p>
+            </div>
+            <div class="modal-footer border-0 justify-content-center gap-2 px-4 pb-4 pt-1">
+                <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-danger" id="btnConfirmarEliminarTarea">Eliminar</button>
+            </div>
+        </div>
+    </div>
 </div>
 
 <div th:replace="fragments::javascript"/>
 
 <!-- Lanzamos una petición DELETE por JavaScript para borrar una tarea -->
-
 <script type="text/javascript">
     function del(urlBorrar) {
-        if (confirm('¿Estás seguro/a de que quieres borrar la tarea?')) {
-            fetch(urlBorrar, {
-                method: 'DELETE'
-            }).then((res) => location.reload());
-        }
+        fetch(urlBorrar, {
+            method: 'DELETE'
+        }).then(function () {
+            location.reload();
+        });
     }
 
     function actualizarListadoTareas(urlBase, termino) {
@@ -125,6 +338,80 @@
             });
     }
 
+    function claseEstado(estado) {
+        if (estado === 'Completada') return 'td-estado-completada';
+        if (estado === 'En progreso') return 'td-estado-progreso';
+        return 'td-estado-pendiente';
+    }
+
+    function claseDificultad(dificultad) {
+        if (dificultad === 'Crítica') return 'td-dif-critica';
+        if (dificultad === 'Alta') return 'td-dif-alta';
+        if (dificultad === 'Moderada') return 'td-dif-moderada';
+        if (dificultad === 'Baja') return 'td-dif-baja';
+        return 'td-dif-trivial';
+    }
+
+    function clasePrioridad(prioridad) {
+        if (prioridad === 'Critical') return 'td-prio-critical';
+        if (prioridad === 'High') return 'td-prio-high';
+        if (prioridad === 'Medium') return 'td-prio-medium';
+        return 'td-prio-low';
+    }
+
+    function renderDetalleDuracion(contenedor, duracionRaw) {
+        contenedor.textContent = '';
+        var duracion = parseInt(duracionRaw, 10);
+        if (!duracion || duracion <= 0) {
+            var sin = document.createElement('span');
+            sin.className = 'text-muted';
+            sin.textContent = 'Sin duración estimada';
+            contenedor.appendChild(sin);
+            return;
+        }
+        var texto = duracion >= 60
+            ? Math.floor(duracion / 60) + ' h ' + String(duracion % 60).padStart(2, '0') + ' min'
+            : duracion + ' min';
+        var porcentaje = duracion >= 240 ? 100 : Math.floor(duracion * 100 / 240);
+
+        var wrapper = document.createElement('div');
+        wrapper.className = 'duracion-tarea duracion-tarea-amplia';
+
+        var header = document.createElement('div');
+        header.className = 'd-flex justify-content-between align-items-center mb-1';
+        var label = document.createElement('small');
+        label.className = 'text-muted d-inline-flex align-items-center gap-1';
+        var icon = document.createElement('i');
+        icon.className = 'bi bi-clock';
+        var labelText = document.createElement('span');
+        labelText.textContent = 'Tiempo estimado';
+        label.appendChild(icon);
+        label.appendChild(labelText);
+        var valor = document.createElement('small');
+        valor.className = 'fw-bold';
+        valor.textContent = texto;
+        header.appendChild(label);
+        header.appendChild(valor);
+
+        var progress = document.createElement('div');
+        progress.className = 'progress';
+        progress.style.height = '12px';
+        progress.style.borderRadius = '8px';
+
+        var bar = document.createElement('div');
+        bar.className = 'progress-bar';
+        bar.setAttribute('role', 'progressbar');
+        bar.style.width = porcentaje + '%';
+        bar.style.backgroundImage = 'linear-gradient(90deg, #0ea5e9 0%, #10b981 35%, #f59e0b 70%, #ef4444 100%)';
+        bar.style.borderRadius = '8px';
+        bar.style.transition = 'width .6s ease';
+        progress.appendChild(bar);
+
+        wrapper.appendChild(header);
+        wrapper.appendChild(progress);
+        contenedor.appendChild(wrapper);
+    }
+
     document.addEventListener('DOMContentLoaded', function () {
         var inputBusqueda = document.getElementById('busquedaTareas');
         var formBusqueda = document.getElementById('formBusquedaTareas');
@@ -136,6 +423,114 @@
             formBusqueda.addEventListener('submit', function (event) {
                 event.preventDefault();
                 actualizarListadoTareas(urlBase, inputBusqueda.value);
+            });
+        }
+
+        // Enfocar título al abrir el modal de nueva tarea
+        var modalNueva = document.getElementById('modalNuevaTarea');
+        if (modalNueva) {
+            modalNueva.addEventListener('shown.bs.modal', function () {
+                var input = document.getElementById('nuevaTitulo');
+                if (input) input.focus();
+            });
+        }
+
+        // Rellenar modal de edición con los datos de la fila seleccionada
+        var modalEditar = document.getElementById('modalEditarTarea');
+        function rellenarModalEditar(datos) {
+            document.getElementById('modalEditarTareaLabel').textContent = 'Modificar tarea';
+            document.getElementById('formModalEditarTarea').setAttribute('action', datos.editAction);
+            document.getElementById('editarTitulo').value = datos.titulo || '';
+            document.getElementById('editarEstado').value = datos.estado || 'Pendiente';
+            document.getElementById('editarDificultad').value = datos.dificultad || 'Trivial';
+            document.getElementById('editarPrioridad').value = datos.prioridad || 'Low';
+            var duracion = parseInt(datos.duracion, 10);
+            document.getElementById('editarDuracion').value = (duracion && duracion > 0) ? duracion : '';
+        }
+
+        if (modalEditar) {
+            modalEditar.addEventListener('show.bs.modal', function (event) {
+                var trigger = event.relatedTarget;
+                if (!trigger) return;
+                rellenarModalEditar({
+                    id: trigger.getAttribute('data-id'),
+                    titulo: trigger.getAttribute('data-titulo'),
+                    estado: trigger.getAttribute('data-estado'),
+                    dificultad: trigger.getAttribute('data-dificultad'),
+                    prioridad: trigger.getAttribute('data-prioridad'),
+                    duracion: trigger.getAttribute('data-duracion'),
+                    editAction: trigger.getAttribute('data-edit-action')
+                });
+            });
+            modalEditar.addEventListener('shown.bs.modal', function () {
+                var input = document.getElementById('editarTitulo');
+                if (input) input.focus();
+            });
+        }
+
+        // Rellenar modal de detalle y permitir saltar directamente al modal de edición
+        var modalDetalle = document.getElementById('modalDetalleTarea');
+        var datosDetalleActual = null;
+        if (modalDetalle) {
+            modalDetalle.addEventListener('show.bs.modal', function (event) {
+                var trigger = event.relatedTarget;
+                if (!trigger) return;
+                datosDetalleActual = {
+                    id: trigger.getAttribute('data-id'),
+                    titulo: trigger.getAttribute('data-titulo'),
+                    estado: trigger.getAttribute('data-estado'),
+                    dificultad: trigger.getAttribute('data-dificultad'),
+                    prioridad: trigger.getAttribute('data-prioridad'),
+                    duracion: trigger.getAttribute('data-duracion'),
+                    editAction: trigger.getAttribute('data-edit-action')
+                };
+                document.getElementById('modalDetalleTareaLabel').textContent = datosDetalleActual.titulo;
+                document.getElementById('detalleTitulo').textContent = datosDetalleActual.titulo;
+
+                var elEstado = document.getElementById('detalleEstado');
+                elEstado.className = 'badge rounded-pill td-badge-estado ' + claseEstado(datosDetalleActual.estado);
+                elEstado.textContent = datosDetalleActual.estado;
+
+                var elDif = document.getElementById('detalleDificultad');
+                elDif.className = 'badge td-badge-dificultad ' + claseDificultad(datosDetalleActual.dificultad);
+                elDif.textContent = datosDetalleActual.dificultad;
+
+                var elPrio = document.getElementById('detallePrioridad');
+                elPrio.className = 'badge rounded-pill ' + clasePrioridad(datosDetalleActual.prioridad);
+                elPrio.textContent = datosDetalleActual.prioridad;
+
+                renderDetalleDuracion(document.getElementById('detalleDuracion'), datosDetalleActual.duracion);
+            });
+        }
+
+        var btnDetalleAEditar = document.getElementById('btnDetalleAEditar');
+        if (btnDetalleAEditar && modalDetalle && modalEditar) {
+            btnDetalleAEditar.addEventListener('click', function () {
+                if (!datosDetalleActual) return;
+                bootstrap.Modal.getInstance(modalDetalle).hide();
+                rellenarModalEditar(datosDetalleActual);
+                bootstrap.Modal.getOrCreateInstance(modalEditar).show();
+            });
+        }
+
+        // Modal de confirmación de borrado
+        var modalEliminar = document.getElementById('modalEliminarTarea');
+        var urlEliminarActual = null;
+        if (modalEliminar) {
+            modalEliminar.addEventListener('show.bs.modal', function (event) {
+                var trigger = event.relatedTarget;
+                if (!trigger) return;
+                urlEliminarActual = trigger.getAttribute('data-delete-url');
+                document.getElementById('eliminarTareaTitulo').textContent = trigger.getAttribute('data-titulo') || 'esta tarea';
+            });
+        }
+
+        var btnConfirmarEliminar = document.getElementById('btnConfirmarEliminarTarea');
+        if (btnConfirmarEliminar) {
+            btnConfirmarEliminar.addEventListener('click', function () {
+                if (urlEliminarActual) {
+                    del(urlEliminarActual);
+                }
             });
         }
     });

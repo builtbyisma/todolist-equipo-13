@@ -1,70 +1,81 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
 
 <head th:replace="fragments :: head (titulo='Modificar tarea')"></head>
 
 <body>
 <nav th:replace="fragments :: menuUsuario(${usuario})"></nav>
-<div class="container-fluid">
 
-    <div class="row mt-4 justify-content-center">
-        <div class="col-lg-6 col-md-8">
-            <div class="card shadow-sm">
-                <div class="card-header d-flex justify-content-between align-items-center">
-                    <span th:text="'Modificación de la tarea ' + ${tarea.getId()}"></span>
-                </div>
-                <div class="card-body">
-                    <form method="post" th:action="@{/tareas/{id}/editar(id=${tarea.id})}" th:object="${tareaData}">
-                        <div class="form-group">
-                            <label class="font-weight-bold" for="titulo">Título de la tarea</label>
-                            <input class="form-control" id="titulo" name="titulo" required th:field="*{titulo}" type="text"/>
-                        </div>
-                        <div class="form-group">
-                            <label class="font-weight-bold" for="estado">Estado</label>
-                            <select class="form-control" id="estado" name="estado" th:field="*{estado}">
-                                <option value="Pendiente">Pendiente</option>
-                                <option value="En progreso">En progreso</option>
-                                <option value="Completada">Completada</option>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label class="font-weight-bold" for="dificultad">Dificultad</label>
-                            <select class="form-control" id="dificultad" name="dificultad" th:field="*{dificultad}">
-                                <option value="Trivial">Trivial</option>
-                                <option value="Baja">Baja</option>
-                                <option value="Moderada">Moderada</option>
-                                <option value="Alta">Alta</option>
-                                <option value="Crítica">Crítica</option>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label class="font-weight-bold" for="prioridad">Prioridad</label>
-                            <select class="form-control" id="prioridad" name="prioridad" th:field="*{prioridad}">
-                                <option value="Low">Low</option>
-                                <option value="Medium">Medium</option>
-                                <option value="High">High</option>
-                                <option value="Critical">Critical</option>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label class="font-weight-bold" for="duracion">Duración estimada</label>
-                            <div class="input-group">
-                                <input class="form-control" id="duracion" name="duracion" type="number"
-                                       min="0" step="5" placeholder="Sin duración estimada" th:field="*{duracion}"/>
-                                <div class="input-group-append">
-                                    <span class="input-group-text">minutos</span>
-                                </div>
-                            </div>
-                            <small class="form-text text-muted">Déjalo vacío si la tarea no tiene duración estimada.</small>
-                        </div>
-                        <button class="btn btn-primary" type="submit">Modificar tarea</button>
-                        <a class="btn btn-link" th:href="@{/usuarios/{id}/tareas(id=${tarea.usuarioId})}">Cancelar</a>
-                    </form>
-                </div>
+<main class="td-page-narrow" style="max-width: 600px;">
+    <div class="mb-3">
+        <a class="text-muted text-decoration-none small d-inline-flex align-items-center gap-1"
+           th:href="@{/usuarios/{id}/tareas(id=${tarea.usuarioId})}">
+            <i class="bi bi-arrow-left"></i>
+            <span>Volver al listado</span>
+        </a>
+    </div>
+
+    <div class="td-card">
+        <div class="td-card-body p-4">
+            <div class="mb-4 pb-3 border-bottom">
+                <h1 class="h4 mb-1">Modificar tarea</h1>
+                <p class="text-muted small mb-0">Actualiza el título, estado, dificultad, prioridad o duración</p>
             </div>
+
+            <form method="post" th:action="@{/tareas/{id}/editar(id=${tarea.id})}" th:object="${tareaData}">
+                <div class="mb-3">
+                    <label class="form-label" for="titulo">Título de la tarea</label>
+                    <input class="form-control" id="titulo" name="titulo" required th:field="*{titulo}" type="text"/>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-sm-4">
+                        <label class="form-label" for="estado">Estado</label>
+                        <select class="form-select" id="estado" name="estado" th:field="*{estado}">
+                            <option value="Pendiente">Pendiente</option>
+                            <option value="En progreso">En progreso</option>
+                            <option value="Completada">Completada</option>
+                        </select>
+                    </div>
+                    <div class="col-sm-4">
+                        <label class="form-label" for="dificultad">Dificultad</label>
+                        <select class="form-select" id="dificultad" name="dificultad" th:field="*{dificultad}">
+                            <option value="Trivial">Trivial</option>
+                            <option value="Baja">Baja</option>
+                            <option value="Moderada">Moderada</option>
+                            <option value="Alta">Alta</option>
+                            <option value="Crítica">Crítica</option>
+                        </select>
+                    </div>
+                    <div class="col-sm-4">
+                        <label class="form-label" for="prioridad">Prioridad</label>
+                        <select class="form-select" id="prioridad" name="prioridad" th:field="*{prioridad}">
+                            <option value="Low">Low</option>
+                            <option value="Medium">Medium</option>
+                            <option value="High">High</option>
+                            <option value="Critical">Critical</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label" for="duracion">Duración estimada</label>
+                    <div class="input-group">
+                        <input class="form-control" id="duracion" name="duracion" type="number"
+                               min="0" step="5" placeholder="Sin duración estimada" th:field="*{duracion}"/>
+                        <span class="input-group-text">minutos</span>
+                    </div>
+                    <div class="form-text">Déjalo vacío si la tarea no tiene duración estimada.</div>
+                </div>
+
+                <div class="d-flex align-items-center gap-2 pt-2 border-top">
+                    <button class="btn btn-primary" type="submit">Modificar tarea</button>
+                    <a class="btn btn-ghost" th:href="@{/usuarios/{id}/tareas(id=${tarea.usuarioId})}">Cancelar</a>
+                </div>
+            </form>
         </div>
     </div>
-</div>
+</main>
 
 <div th:replace="fragments::javascript"/>
 

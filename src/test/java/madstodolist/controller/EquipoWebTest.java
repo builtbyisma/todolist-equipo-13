@@ -543,10 +543,11 @@ public class EquipoWebTest {
                 .andExpect(view().name("listaEquipos"))
                 .andExpect(model().attribute("usuario", usuario))
                 .andExpect(model().attribute("equipos", contains(alfa, zeta)))
-                .andExpect(content().string(matchesPattern("(?s).*<td>" + alfa.getId()
-                        + "</td>\\s*<td>\\s*<a href=\"/equipos/" + alfa.getId()
-                        + "/miembros\">Alfa</a>.*<td>" + zeta.getId()
-                        + "</td>\\s*<td>\\s*<a href=\"/equipos/" + zeta.getId() + "/miembros\">Zeta</a>.*")))
+                .andExpect(content().string(matchesPattern("(?s).*<td>\\s*<a href=\"/equipos/" + alfa.getId()
+                        + "/miembros\">Alfa</a>.*<td>\\s*<a href=\"/equipos/" + zeta.getId()
+                        + "/miembros\">Zeta</a>.*")))
+                .andExpect(content().string(not(containsString("Identificador"))))
+                .andExpect(content().string(not(containsString("<td>" + alfa.getId() + "</td>"))))
                 .andExpect(content().string(containsString("href=\"/equipos\">Equipos</a>")))
                 .andExpect(content().string(containsString("Cerrar sesión Usuario de equipos")))
                 .andExpect(content().string(not(containsString("No hay equipos registrados."))))
@@ -567,10 +568,13 @@ public class EquipoWebTest {
     @Test
     public void administradorPuedeConsultarEquipos() throws Exception {
         UsuarioData administrador = crearUsuario(true);
+        EquipoData equipo = equipoService.crearEquipo("Proyecto admin");
 
         mockMvc.perform(get("/equipos").session(sesion(administrador.getId())))
                 .andExpect(status().isOk())
-                .andExpect(view().name("listaEquipos"));
+                .andExpect(view().name("listaEquipos"))
+                .andExpect(content().string(containsString("Identificador")))
+                .andExpect(content().string(containsString("<td>" + equipo.getId() + "</td>")));
     }
 
     @Test
@@ -614,7 +618,8 @@ public class EquipoWebTest {
                 .andExpect(model().attribute("usuario", visitante))
                 .andExpect(model().attribute("miembros", containsInAnyOrder(miembro, visitante)))
                 .andExpect(content().string(containsString("Desarrollo")))
-                .andExpect(content().string(containsString("<td>" + miembro.getId() + "</td>")))
+                .andExpect(content().string(not(containsString("Identificador"))))
+                .andExpect(content().string(not(containsString("<td>" + miembro.getId() + "</td>"))))
                 .andExpect(content().string(containsString("<td>Ana del equipo</td>")))
                 .andExpect(content().string(containsString("<td>miembro@ua.es</td>")))
                 .andExpect(content().string(not(containsString("ajeno@ua.es"))))

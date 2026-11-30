@@ -4,46 +4,135 @@
 <head th:replace="fragments :: head (titulo='Mi perfil')"></head>
 
 <body>
-
 <nav th:replace="~{fragments :: menuUsuario(${usuario})}"></nav>
 
-<div class="container-fluid">
-    <div class="row mt-3">
-        <div class="col">
+<main class="td-page-narrow" style="max-width: 640px;">
+    <div class="td-card">
+        <div class="td-card-body p-4 p-sm-5">
+            <div class="d-flex align-items-center gap-3 mb-4 pb-3 border-bottom">
+                <div class="d-inline-flex align-items-center justify-content-center rounded-circle flex-shrink-0"
+                     style="width: 52px; height: 52px; background-color: var(--td-primary-soft); color: var(--td-primary);">
+                    <i class="bi bi-person fs-4"></i>
+                </div>
+                <div>
+                    <h1 class="h4 mb-0">Mi perfil</h1>
+                    <p class="text-muted small mb-0" th:text="${perfil.email}"></p>
+                </div>
+            </div>
 
-            <h2>Mi perfil</h2>
+            <dl class="row mb-4 gy-2">
+                <dt class="col-sm-4 text-muted fw-medium small" th:if="${usuario.administrador}">Identificador</dt>
+                <dd class="col-sm-8 mb-2" th:if="${usuario.administrador}" th:text="${perfil.id}"></dd>
 
-            <dl>
-                <dt>Identificador</dt>
-                <dd th:text="${perfil.id}"></dd>
+                <dt class="col-sm-4 text-muted fw-medium small">Correo electrónico</dt>
+                <dd class="col-sm-8 mb-2" th:text="${perfil.email}"></dd>
 
-                <dt>Correo electrónico</dt>
-                <dd th:text="${perfil.email}"></dd>
-
-                <dt>Nombre</dt>
-                <dd th:text="${#strings.isEmpty(perfil.nombre)
+                <dt class="col-sm-4 text-muted fw-medium small">Nombre</dt>
+                <dd class="col-sm-8 mb-2 fw-medium" th:text="${#strings.isEmpty(perfil.nombre)
                     ? 'Sin especificar' : perfil.nombre}"></dd>
 
-                <dt>Fecha de nacimiento</dt>
-                <dd th:text="${perfil.fechaNacimiento != null
+                <dt class="col-sm-4 text-muted fw-medium small">Fecha de nacimiento</dt>
+                <dd class="col-sm-8 mb-0" th:text="${perfil.fechaNacimiento != null
                     ? #dates.format(perfil.fechaNacimiento, 'dd/MM/yyyy')
                     : 'Sin especificar'}"></dd>
             </dl>
 
-            <a class="btn btn-primary" th:href="@{/cuenta/editar}">
-                Editar perfil
-            </a>
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-3 border-top">
+                <a class="btn btn-primary d-inline-flex align-items-center gap-2"
+                   data-bs-toggle="modal" data-bs-target="#modalEditarPerfil"
+                   th:href="@{/cuenta/editar}">
+                    <i class="bi bi-pencil"></i>
+                    <span>Editar perfil</span>
+                </a>
+                <a class="btn btn-outline-danger d-inline-flex align-items-center gap-2"
+                   data-bs-toggle="modal" data-bs-target="#modalEliminarCuenta"
+                   th:href="@{/cuenta/eliminar}">
+                    <i class="bi bi-trash"></i>
+                    <span>Eliminar cuenta</span>
+                </a>
+            </div>
+        </div>
+    </div>
+</main>
 
-            <a class="btn btn-outline-danger ml-2"
-                th:href="@{/cuenta/eliminar}">
-                Eliminar cuenta
-            </a>
+<!-- Modal: Editar perfil -->
+<div class="modal fade" id="modalEditarPerfil" tabindex="-1" aria-labelledby="modalEditarPerfilLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow" style="border-radius: var(--td-radius-lg);">
+            <div class="modal-header border-bottom px-4 py-3">
+                <h2 class="modal-title h5 mb-0" id="modalEditarPerfilLabel">Editar perfil</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <form method="post" th:action="@{/cuenta/editar}">
+                <div class="modal-body px-4 py-3">
+                    <div class="mb-3">
+                        <label class="form-label" for="modalPerfilNombre">Nombre</label>
+                        <input class="form-control" id="modalPerfilNombre" name="nombre"
+                               th:value="${perfil.nombre}" type="text"/>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="modalPerfilEmail">Correo electrónico</label>
+                        <input class="form-control" id="modalPerfilEmail" name="email"
+                               th:value="${perfil.email}" type="email" required/>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label" for="modalPerfilFecha">Fecha de nacimiento</label>
+                        <input class="form-control" id="modalPerfilFecha" name="fechaNacimiento"
+                               th:value="${perfil.fechaNacimiento != null ? #dates.format(perfil.fechaNacimiento, 'yyyy-MM-dd') : ''}"
+                               type="date"/>
+                    </div>
+                </div>
+                <div class="modal-footer border-top px-4 py-3">
+                    <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar cambios</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
 
+<!-- Modal: Eliminar cuenta -->
+<div class="modal fade" id="modalEliminarCuenta" tabindex="-1" aria-labelledby="modalEliminarCuentaLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow" style="border-radius: var(--td-radius-lg);">
+            <div class="modal-body text-center px-4 pt-4 pb-3">
+                <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-3"
+                     style="width: 52px; height: 52px; background-color: var(--td-danger-soft); color: var(--td-danger);">
+                    <i class="bi bi-exclamation-triangle fs-4"></i>
+                </div>
+                <h2 class="h5 mb-2" id="modalEliminarCuentaLabel">Eliminar cuenta</h2>
+                <p class="mb-2">
+                    ¿Seguro que quieres eliminar la cuenta
+                    <strong th:text="${perfil.email}"></strong>?
+                </p>
+                <p class="text-muted small mb-0">
+                    Esta acción es permanente. Se eliminarán tus tareas personales y tu pertenencia
+                    a los equipos. No podrás eliminar tu cuenta mientras seas propietario de un equipo
+                    o tengas tareas de equipo.
+                </p>
+            </div>
+            <form method="post" th:action="@{/cuenta/eliminar}">
+                <div class="modal-footer border-0 justify-content-center gap-2 px-4 pb-4 pt-2">
+                    <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-danger" name="confirmar" value="true">Confirmar eliminación</button>
+                </div>
+            </form>
         </div>
     </div>
 </div>
 
 <div th:replace="fragments :: javascript"></div>
 
+<script type="text/javascript">
+    document.addEventListener('DOMContentLoaded', function () {
+        var modalEditar = document.getElementById('modalEditarPerfil');
+        if (modalEditar) {
+            modalEditar.addEventListener('shown.bs.modal', function () {
+                var input = document.getElementById('modalPerfilNombre');
+                if (input) input.focus();
+            });
+        }
+    });
+</script>
 </body>
 </html>

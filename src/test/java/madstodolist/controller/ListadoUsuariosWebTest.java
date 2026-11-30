@@ -31,7 +31,7 @@ public class ListadoUsuariosWebTest {
 
     private String patronFilaUsuario(Long id, String email) {
         return "(?s).*<tr>\\s*<td>" + id + "</td>\\s*<td>" + Pattern.quote(email)
-                + "</td>\\s*<td>\\s*<a[^>]* href=\"/registrados/" + id
+                + "</td>\\s*<td>(?:(?!</td>).)*</td>\\s*<td>\\s*<a[^>]* href=\"/registrados/" + id
                 + "\">Ver descripción</a>(?:(?!</td>).)*</td>\\s*</tr>.*";
     }
 

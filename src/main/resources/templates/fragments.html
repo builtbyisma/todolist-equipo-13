@@ -3,63 +3,202 @@
 
 <head th:fragment="head (titulo)">
     <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
     <title th:text="${titulo}"></title>
-    <link rel="stylesheet" th:href="@{/css/bootstrap.min.css}">
+    <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}"/>
+    <script type="text/javascript">
+        (function () {
+            var saved = localStorage.getItem('td-theme');
+            var theme = saved || (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+            document.documentElement.setAttribute('data-bs-theme', theme);
+        })();
+    </script>
+    <link rel="stylesheet" th:href="@{/css/bootstrap.min.css}"/>
+    <link rel="stylesheet" th:href="@{/css/bootstrap-icons.min.css}"/>
+    <link rel="stylesheet" th:href="@{/css/custom.css(v=8)}"/>
 </head>
 
-<nav th:fragment="menuVisitante" class="navbar navbar-expand navbar-light bg-light" aria-label="Navegación principal">
-    <a class="navbar-brand" th:href="@{/about}">ToDoList</a>
-    <ul class="navbar-nav ml-auto">
-        <li class="nav-item">
-            <a class="nav-link" th:href="@{/login}">Login</a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link" th:href="@{/registro}">Registro</a>
-        </li>
-    </ul>
+<nav th:fragment="menuVisitante" class="navbar navbar-expand td-navbar" aria-label="Navegación principal">
+    <div class="container-fluid" style="max-width: 1040px;">
+        <a class="navbar-brand" th:href="@{/about}">ToDoList</a>
+        <ul class="navbar-nav ms-auto align-items-center gap-1">
+            <li class="nav-item">
+                <button class="btn td-theme-toggle" type="button" title="Cambiar tema" aria-label="Cambiar tema">
+                    <i class="bi bi-moon-stars td-theme-icon"></i>
+                </button>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" th:href="@{/login}">Login</a>
+            </li>
+            <li class="nav-item td-nav-cta">
+                <a class="nav-link" th:href="@{/registro}">Registro</a>
+            </li>
+        </ul>
+    </div>
 </nav>
 
-<nav th:fragment="menuUsuario(usuario)" class="navbar navbar-expand navbar-light bg-light" aria-label="Navegación principal">
-    <a class="navbar-brand" th:href="@{/about}">ToDoList</a>
-    <ul class="navbar-nav">
-        <li class="nav-item">
-            <a class="nav-link" th:href="@{/usuarios/{id}/tareas(id=${usuario.id})}">Tareas</a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link" th:href="@{/equipos}">Equipos</a>
-        </li>
-    </ul>
-    <ul class="navbar-nav ml-auto">
-        <li class="nav-item dropdown">
-            <button class="nav-link dropdown-toggle btn btn-link" type="button" id="menuUsuario"
-                    data-toggle="dropdown" aria-haspopup="true" aria-expanded="false"
-                    th:text="${usuario.nombre}">Nombre del usuario</button>
-            <div class="dropdown-menu dropdown-menu-right" aria-labelledby="menuUsuario">
-                <a class="dropdown-item" th:href="@{/cuenta}">Cuenta</a>
-                <a class="dropdown-item" th:href="@{/logout}"
-                   th:text="${'Cerrar sesión ' + usuario.nombre}">Cerrar sesión</a>
+<nav th:fragment="menuUsuario(usuario)" class="td-nav-shell" aria-label="Navegación principal">
+    <!-- Barra superior compacta solo en móvil -->
+    <div class="td-mobile-topbar d-md-none">
+        <button class="btn td-mobile-menu-btn" type="button" id="tdSidebarOpen" aria-label="Abrir menú">
+            <i class="bi bi-list fs-4"></i>
+        </button>
+        <span class="td-mobile-brand">ToDoList</span>
+        <button class="btn td-theme-toggle" type="button" title="Cambiar tema" aria-label="Cambiar tema">
+            <i class="bi bi-moon-stars td-theme-icon"></i>
+        </button>
+    </div>
+
+    <div class="td-sidebar-backdrop" id="tdSidebarBackdrop"></div>
+
+    <!-- Sidebar vertical izquierda -->
+    <aside class="td-sidebar" id="tdSidebar">
+        <div class="td-sidebar-header">
+            <a class="navbar-brand" th:href="@{/about}">ToDoList</a>
+            <div class="d-flex align-items-center gap-1">
+                <button class="btn td-theme-toggle d-none d-md-inline-flex" type="button" title="Cambiar tema" aria-label="Cambiar tema">
+                    <i class="bi bi-moon-stars td-theme-icon"></i>
+                </button>
+                <button class="btn td-mobile-menu-btn d-md-none" type="button" id="tdSidebarClose" aria-label="Cerrar menú">
+                    <i class="bi bi-x-lg"></i>
+                </button>
             </div>
-        </li>
-    </ul>
+        </div>
+
+        <div class="td-sidebar-section-label">Navegación</div>
+        <ul class="td-sidebar-nav">
+            <li>
+                <a class="nav-link td-sidebar-link td-nav-ico-tareas" th:href="@{/usuarios/{id}/tareas(id=${usuario.id})}">Tareas</a>
+            </li>
+            <li>
+                <a class="nav-link td-sidebar-link td-nav-ico-equipos" th:href="@{/equipos}">Equipos</a>
+            </li>
+            <li th:if="${usuario.administrador}">
+                <a class="nav-link td-sidebar-link td-nav-ico-usuarios" th:href="@{/registrados}">Usuarios</a>
+            </li>
+        </ul>
+
+        <div class="td-sidebar-footer">
+            <div class="dropup w-100">
+                <button class="btn td-sidebar-user dropdown-toggle" type="button" id="menuUsuario"
+                        data-bs-toggle="dropdown" aria-expanded="false"
+                        th:data-initial="${#strings.isEmpty(usuario.nombre) ? 'U' : #strings.toUpperCase(#strings.substring(usuario.nombre, 0, 1))}"
+                        th:text="${usuario.nombre}">Nombre del usuario</button>
+                <div class="dropdown-menu td-sidebar-dropdown w-100" aria-labelledby="menuUsuario">
+                    <div class="px-3 py-2 border-bottom mb-1">
+                        <div class="fw-semibold small text-truncate" th:text="${usuario.nombre}">Usuario</div>
+                        <div class="text-muted text-truncate" style="font-size: 0.78rem;" th:text="${usuario.email}">email@ejemplo.com</div>
+                        <span class="badge rounded-pill td-estado-progreso mt-1" th:if="${usuario.administrador}">Admin</span>
+                    </div>
+                    <a class="dropdown-item" th:href="@{/cuenta}">Cuenta</a>
+                    <hr class="dropdown-divider my-1"/>
+                    <a class="dropdown-item text-danger" th:href="@{/logout}"
+                       th:text="${'Cerrar sesión ' + usuario.nombre}">Cerrar sesión</a>
+                </div>
+            </div>
+        </div>
+    </aside>
 </nav>
 
 <div th:fragment="javascript">
-    <script th:src="@{/js/jquery.min.js}"></script>
-    <script th:src="@{/js/popper.min.js}"></script>
     <script th:src="@{/js/bootstrap.min.js}"></script>
+    <script type="text/javascript">
+        document.addEventListener('DOMContentLoaded', function () {
+            // Sincronizar iconos y eventos del selector de tema (claro / oscuro)
+            function actualizarIconosTema(tema) {
+                document.querySelectorAll('.td-theme-icon').forEach(function (icon) {
+                    icon.className = tema === 'dark' ? 'bi bi-sun td-theme-icon' : 'bi bi-moon-stars td-theme-icon';
+                });
+            }
+
+            var temaActual = document.documentElement.getAttribute('data-bs-theme') || 'light';
+            actualizarIconosTema(temaActual);
+
+            document.querySelectorAll('.td-theme-toggle').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    var actual = document.documentElement.getAttribute('data-bs-theme') || 'light';
+                    var siguiente = actual === 'dark' ? 'light' : 'dark';
+
+                    btn.classList.remove('td-theme-spin');
+                    void btn.offsetWidth;
+                    btn.classList.add('td-theme-spin');
+
+                    document.documentElement.classList.add('td-theme-transitioning');
+                    document.documentElement.setAttribute('data-bs-theme', siguiente);
+                    localStorage.setItem('td-theme', siguiente);
+                    actualizarIconosTema(siguiente);
+                    setTimeout(function () {
+                        document.documentElement.classList.remove('td-theme-transitioning');
+                    }, 300);
+                });
+            });
+
+            // Marcar pestaña activa en la barra de navegación o sidebar
+            var path = window.location.pathname || '';
+            document.querySelectorAll('.td-navbar .nav-link, .td-sidebar .nav-link').forEach(function (link) {
+                var href = link.getAttribute('href') || '';
+                if (!href) return;
+                if ((href.indexOf('/tareas') !== -1 && path.indexOf('/tareas') !== -1 && path.indexOf('/equipos') === -1) ||
+                    (href === '/equipos' && path.indexOf('/equipos') === 0) ||
+                    (href === '/registrados' && path.indexOf('/registrados') === 0) ||
+                    (href === path)) {
+                    link.classList.add('active');
+                }
+            });
+
+            // Drawer móvil de la sidebar
+            var sidebar = document.getElementById('tdSidebar');
+            var backdrop = document.getElementById('tdSidebarBackdrop');
+            var btnOpen = document.getElementById('tdSidebarOpen');
+            var btnClose = document.getElementById('tdSidebarClose');
+
+            function abrirSidebar() {
+                if (sidebar) sidebar.classList.add('td-sidebar-open');
+                if (backdrop) backdrop.classList.add('td-sidebar-backdrop-open');
+                document.body.style.overflow = 'hidden';
+            }
+
+            function cerrarSidebar() {
+                if (sidebar) sidebar.classList.remove('td-sidebar-open');
+                if (backdrop) backdrop.classList.remove('td-sidebar-backdrop-open');
+                document.body.style.overflow = '';
+            }
+
+            if (btnOpen) btnOpen.addEventListener('click', abrirSidebar);
+            if (btnClose) btnClose.addEventListener('click', cerrarSidebar);
+            if (backdrop) backdrop.addEventListener('click', cerrarSidebar);
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape') cerrarSidebar();
+            });
+
+            // Auto-cerrar toasts flotantes tras 4 segundos
+            document.querySelectorAll('.td-toast').forEach(function (toastEl) {
+                setTimeout(function () {
+                    if (window.bootstrap && bootstrap.Alert) {
+                        bootstrap.Alert.getOrCreateInstance(toastEl).close();
+                    } else {
+                        toastEl.remove();
+                    }
+                }, 4000);
+            });
+        });
+    </script>
 </div>
 
-<!-- Badge fosforescente con el color asociado a cada estado de la tarea -->
-<span th:fragment="badgeEstado(estado)" class="badge badge-pill"
+<!-- Badge con el color asociado a cada estado de la tarea -->
+<span th:fragment="badgeEstado(estado)" class="badge rounded-pill td-badge-estado"
+      th:classappend="${estado == 'Completada' ? 'td-estado-completada' : estado == 'En progreso' ? 'td-estado-progreso' : 'td-estado-pendiente'}"
       th:style="${estado == 'Completada' ? 'background-color:#39ff14;color:#111' : estado == 'En progreso' ? 'background-color:#ff00cc;color:#111' : 'background-color:#ccff00;color:#111'}"
       th:text="${estado}">Pendiente</span>
 
-<!-- Badge fosforescente con el color asociado a cada dificultad de la tarea -->
-<span th:fragment="badgeDificultad(dificultad)" class="badge badge-pill"
+<!-- Badge con el color asociado a cada dificultad de la tarea -->
+<span th:fragment="badgeDificultad(dificultad)" class="badge td-badge-dificultad"
+      th:classappend="${dificultad == 'Crítica' ? 'td-dif-critica' : dificultad == 'Alta' ? 'td-dif-alta' : dificultad == 'Moderada' ? 'td-dif-moderada' : dificultad == 'Baja' ? 'td-dif-baja' : 'td-dif-trivial'}"
       th:style="${dificultad == 'Crítica' ? 'background-color:#ff0033;color:#fff' : dificultad == 'Alta' ? 'background-color:#ff9900;color:#111' : dificultad == 'Moderada' ? 'background-color:#ffff33;color:#111' : dificultad == 'Baja' ? 'background-color:#7fff00;color:#111' : 'background-color:#00ffff;color:#111'}"
       th:text="${dificultad}">Trivial</span>
 
-<span th:fragment="badgePrioridad(prioridad)" class="badge badge-pill"
+<span th:fragment="badgePrioridad(prioridad)" class="badge rounded-pill"
+      th:classappend="${prioridad == 'Critical' ? 'td-prio-critical' : prioridad == 'High' ? 'td-prio-high' : prioridad == 'Medium' ? 'td-prio-medium' : 'td-prio-low'}"
       th:style="${prioridad == 'Critical' ? 'background-color:#ff0033;color:#fff' : prioridad == 'High' ? 'background-color:#ff9900;color:#111' : prioridad == 'Medium' ? 'background-color:#ffff33;color:#111' : 'background-color:#00ffff;color:#111'}"
       th:text="${prioridad}">Low</span>
 
@@ -69,7 +208,7 @@
 <div th:fragment="duracionTarea(duracion)" class="duracion-tarea" style="min-width: 110px;"
      th:title="${duracion != null ? duracion + ' minutos' : ''}">
     <div th:if="${duracion != null and duracion > 0}">
-        <small class="font-weight-bold"
+        <small class="fw-bold"
                th:text="${duracion >= 60 ? #numbers.formatInteger(duracion / 60, 1) + ' h ' + #numbers.formatInteger(duracion % 60, 2) + ' min' : duracion + ' min'}">45 min</small>
         <div class="progress" style="height: 6px; background-color: #eceff1;">
             <div class="progress-bar" role="progressbar"
@@ -83,8 +222,8 @@
 <div th:fragment="duracionTareaAmplia(duracion)" class="duracion-tarea duracion-tarea-amplia">
     <div th:if="${duracion != null and duracion > 0}">
         <div class="d-flex justify-content-between align-items-center mb-1">
-            <small class="text-muted">&#9201; Tiempo estimado</small>
-            <small class="font-weight-bold"
+            <small class="text-muted d-inline-flex align-items-center gap-1"><i class="bi bi-clock"></i><span>Tiempo estimado</span></small>
+            <small class="fw-bold"
                    th:text="${duracion >= 60 ? #numbers.formatInteger(duracion / 60, 1) + ' h ' + #numbers.formatInteger(duracion % 60, 2) + ' min' : duracion + ' min'}">45 min</small>
         </div>
         <div class="progress" style="height: 16px; background-color: #eceff1; border-radius: 8px;">

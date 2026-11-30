@@ -5,49 +5,201 @@
 
 <body>
 <nav th:replace="fragments :: menuUsuario(${usuario})"></nav>
-<div class="container-fluid">
-    <div class="row mt-3">
-        <div class="col">
-            <h2>Listado de equipos</h2>
-            <div class="alert alert-success" role="status" th:if="${mensaje}" th:text="${mensaje}"></div>
-            <div class="alert alert-danger" role="alert" th:if="${error}" th:text="${error}"></div>
-            <a class="btn btn-primary mb-3" th:href="@{/equipos/nuevo}">Nuevo equipo</a>
-            <table class="table table-striped">
+
+<main class="td-page">
+    <div class="td-page-header">
+        <div>
+            <h1 class="td-page-title">Listado de equipos</h1>
+            <p class="td-page-subtitle">Colabora con otros usuarios en equipos y tareas compartidas</p>
+        </div>
+        <a class="btn btn-primary d-inline-flex align-items-center gap-2"
+           data-bs-toggle="modal" data-bs-target="#modalNuevoEquipo"
+           th:href="@{/equipos/nuevo}">Nuevo equipo</a>
+    </div>
+
+    <div class="td-toast-container" th:if="${mensaje != null or error != null}">
+        <div class="alert alert-success alert-dismissible fade show d-flex align-items-center gap-2 td-toast"
+             role="status" th:if="${mensaje}">
+            <i class="bi bi-check-circle-fill"></i>
+            <span th:text="${mensaje}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+        </div>
+
+        <div class="alert alert-danger alert-dismissible fade show d-flex align-items-center gap-2 td-toast"
+             role="alert" th:if="${error}">
+            <i class="bi bi-exclamation-circle-fill"></i>
+            <span th:text="${error}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+        </div>
+    </div>
+
+    <div class="td-card overflow-hidden">
+        <div class="table-responsive" th:if="${!#lists.isEmpty(equipos)}">
+            <table class="table table-hover align-middle td-equipos-table"
+                   th:classappend="${usuario.administrador ? 'td-has-id' : ''}">
                 <thead>
                 <tr>
-                    <th scope="col">Identificador</th>
+                    <th scope="col" style="width: 90px;" th:if="${usuario.administrador}">Identificador</th>
                     <th scope="col">Nombre</th>
-                    <th scope="col">Participación</th>
-                    <th scope="col" th:if="${usuario.administrador}">Gestión</th>
+                    <th scope="col" style="width: 170px;">Participación</th>
+                    <th scope="col" class="text-end" style="width: 240px;" th:if="${usuario.administrador}">Gestión</th>
                 </tr>
                 </thead>
                 <tbody>
-                <tr th:each="equipo : ${equipos}">
-                    <td th:text="${equipo.id}"></td>
+                <tr th:each="equipo : ${equipos}" th:attr="data-nombre=${equipo.nombre}">
+                    <td th:if="${usuario.administrador}" th:text="${equipo.id}"></td>
                     <td>
                         <a th:href="@{/equipos/{id}/miembros(id=${equipo.id})}" th:text="${equipo.nombre}"></a>
                     </td>
                     <td>
                         <form method="post" th:unless="${#lists.contains(equiposUsuario, equipo)}"
                               th:action="@{/equipos/{id}/unirse(id=${equipo.id})}">
-                            <button class="btn btn-primary btn-sm" type="submit">Unirme</button>
+                            <button class="btn btn-outline-primary btn-sm" type="submit">Unirme</button>
                         </form>
                         <form method="post" th:if="${#lists.contains(equiposUsuario, equipo)}"
                               th:action="@{/equipos/{id}/salir(id=${equipo.id})}">
                             <button class="btn btn-outline-danger btn-sm" type="submit">Salir</button>
                         </form>
                     </td>
-                    <td th:if="${usuario.administrador}">
-                        <a class="btn btn-secondary btn-sm" th:href="@{/equipos/{id}/editar(id=${equipo.id})}">Editar equipo</a>
-                        <a class="btn btn-danger btn-sm" th:href="@{/equipos/{id}/eliminar(id=${equipo.id})}">Eliminar equipo</a>
+                    <td class="text-end text-nowrap" th:if="${usuario.administrador}">
+                        <div class="d-inline-flex gap-1">
+                            <a class="btn btn-sm btn-outline-primary"
+                               data-bs-toggle="modal" data-bs-target="#modalEditarEquipo"
+                               th:href="@{/equipos/{id}/editar(id=${equipo.id})}">Editar equipo</a>
+                            <a class="btn btn-sm btn-outline-danger"
+                               data-bs-toggle="modal" data-bs-target="#modalEliminarEquipo"
+                               th:href="@{/equipos/{id}/eliminar(id=${equipo.id})}">Eliminar equipo</a>
+                        </div>
                     </td>
                 </tr>
                 </tbody>
             </table>
-            <p th:if="${#lists.isEmpty(equipos)}">No hay equipos registrados.</p>
+        </div>
+
+        <div class="text-center py-5 px-3" th:if="${#lists.isEmpty(equipos)}">
+            <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-3"
+                 style="width: 48px; height: 48px; background-color: var(--td-primary-soft); color: var(--td-primary);">
+                <i class="bi bi-people fs-4"></i>
+            </div>
+            <p class="text-muted mb-0">No hay equipos registrados.</p>
+        </div>
+    </div>
+</main>
+
+<!-- Modal: Nuevo equipo -->
+<div class="modal fade" id="modalNuevoEquipo" tabindex="-1" aria-labelledby="modalNuevoEquipoLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow" style="border-radius: var(--td-radius-lg);">
+            <div class="modal-header border-bottom px-4 py-3">
+                <h2 class="modal-title h5 mb-0" id="modalNuevoEquipoLabel">Nuevo equipo</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <form method="post" th:action="@{/equipos/nuevo}">
+                <div class="modal-body px-4 py-3">
+                    <div class="mb-2">
+                        <label class="form-label" for="nuevoEquipoNombre">Nombre del equipo</label>
+                        <input class="form-control" id="nuevoEquipoNombre" name="nombre"
+                               placeholder="Ej. Desarrollo Frontend" type="text" required/>
+                    </div>
+                </div>
+                <div class="modal-footer border-top px-4 py-3">
+                    <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Crear equipo</button>
+                </div>
+            </form>
         </div>
     </div>
 </div>
+
+<!--/* Modal de edición de equipo (solo administradores) */-->
+<div class="modal fade" id="modalEditarEquipo" tabindex="-1" aria-labelledby="modalEditarEquipoLabel"
+     aria-hidden="true" th:if="${usuario.administrador}">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow" style="border-radius: var(--td-radius-lg);">
+            <div class="modal-header border-bottom px-4 py-3">
+                <h2 class="modal-title h5 mb-0" id="modalEditarEquipoLabel">Editar equipo</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <form id="formModalEditarEquipo" method="post" action="">
+                <div class="modal-body px-4 py-3">
+                    <div class="mb-2">
+                        <label class="form-label" for="editarEquipoNombre">Nombre del equipo</label>
+                        <input class="form-control" id="editarEquipoNombre" name="nombre" type="text" required/>
+                    </div>
+                </div>
+                <div class="modal-footer border-top px-4 py-3">
+                    <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar cambios</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!--/* Modal de eliminación de equipo (solo administradores) */-->
+<div class="modal fade" id="modalEliminarEquipo" tabindex="-1" aria-labelledby="modalEliminarEquipoLabel"
+     aria-hidden="true" th:if="${usuario.administrador}">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content border-0 shadow" style="border-radius: var(--td-radius-lg);">
+            <div class="modal-body text-center px-4 pt-4 pb-3">
+                <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-3"
+                     style="width: 48px; height: 48px; background-color: var(--td-danger-soft); color: var(--td-danger);">
+                    <i class="bi bi-trash fs-5"></i>
+                </div>
+                <h2 class="h5 mb-2" id="modalEliminarEquipoLabel">Eliminar equipo</h2>
+                <p class="text-muted small mb-0">
+                    ¿Seguro que quieres eliminar <strong class="text-dark" id="eliminarEquipoNombre"></strong>?
+                    Se eliminarán sus pertenencias, pero las cuentas se conservarán.
+                </p>
+            </div>
+            <form id="formModalEliminarEquipo" method="post" action="">
+                <div class="modal-footer border-0 justify-content-center gap-2 px-4 pb-4 pt-1">
+                    <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-danger" name="confirmar" value="true">Eliminar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 <div th:replace="fragments :: javascript"></div>
+
+<script type="text/javascript">
+    document.addEventListener('DOMContentLoaded', function () {
+        var modalNuevo = document.getElementById('modalNuevoEquipo');
+        if (modalNuevo) {
+            modalNuevo.addEventListener('shown.bs.modal', function () {
+                var input = document.getElementById('nuevoEquipoNombre');
+                if (input) input.focus();
+            });
+        }
+
+        var modalEditar = document.getElementById('modalEditarEquipo');
+        if (modalEditar) {
+            modalEditar.addEventListener('show.bs.modal', function (event) {
+                var trigger = event.relatedTarget;
+                if (!trigger) return;
+                var fila = trigger.closest('tr');
+                document.getElementById('formModalEditarEquipo').setAttribute('action', trigger.getAttribute('href'));
+                document.getElementById('editarEquipoNombre').value = (fila && fila.getAttribute('data-nombre')) || '';
+            });
+            modalEditar.addEventListener('shown.bs.modal', function () {
+                var input = document.getElementById('editarEquipoNombre');
+                if (input) input.focus();
+            });
+        }
+
+        var modalEliminar = document.getElementById('modalEliminarEquipo');
+        if (modalEliminar) {
+            modalEliminar.addEventListener('show.bs.modal', function (event) {
+                var trigger = event.relatedTarget;
+                if (!trigger) return;
+                var fila = trigger.closest('tr');
+                document.getElementById('formModalEliminarEquipo').setAttribute('action', trigger.getAttribute('href'));
+                document.getElementById('eliminarEquipoNombre').textContent = (fila && fila.getAttribute('data-nombre')) || 'este equipo';
+            });
+        }
+    });
+</script>
 </body>
 </html>
