@@ -1086,7 +1086,10 @@ public class TareaWebTest {
                         containsString("id=\"contenedorTareas\""),
                         containsString("Lavar coche"),
                         not(containsString("Renovar DNI")),
-                        not(containsString("navbar-brand"))
+                        not(containsString("navbar-brand")),
+                        // el parcial también conserva la columna de duración
+                        containsString("<th>Duración</th>"),
+                        containsString("duracion-tarea")
                 )));
     }
 
@@ -1106,5 +1109,189 @@ public class TareaWebTest {
                         containsString("'X-Requested-With': 'XMLHttpRequest'"),
                         containsString("inputBusqueda.addEventListener('input'")
                 )));
+    }
+
+    // ---------------------------------------------------------------
+    // Pruebas del atributo duración en la capa controller
+    // ---------------------------------------------------------------
+
+    @Test
+    public void getFormNuevaTareaIncluyeCampoDuracion() throws Exception {
+        // GIVEN
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN, THEN
+        // el formulario de nueva tarea contiene el campo numérico de
+        // duración, con su etiqueta y la unidad en minutos
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas/nueva"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Duración estimada")))
+                .andExpect(content().string(containsString("name=\"duracion\"")))
+                .andExpect(content().string(containsString("type=\"number\"")))
+                .andExpect(content().string(containsString("minutos")));
+    }
+
+    @Test
+    public void postNuevaTareaConYSinDuracion() throws Exception {
+        // GIVEN
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN
+        // creamos una tarea indicando una duración de 45 minutos
+        // y otra sin enviar el campo duración,
+
+        this.mockMvc.perform(post("/usuarios/" + usuarioId + "/tareas/nueva")
+                        .param("titulo", "Práctica 7 de MADS")
+                        .param("estado", "Pendiente")
+                        .param("duracion", "45"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/tareas"));
+
+        this.mockMvc.perform(post("/usuarios/" + usuarioId + "/tareas/nueva")
+                        .param("titulo", "Práctica 8 de MADS")
+                        .param("estado", "Pendiente"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/tareas"));
+
+        // THEN
+        // la primera queda con esa duración y la segunda con el valor 0
+
+        TareaData conDuracion = tareaService.buscarTareaPorTitulo(usuarioId, "Práctica 7 de MADS");
+        TareaData sinDuracion = tareaService.buscarTareaPorTitulo(usuarioId, "Práctica 8 de MADS");
+        assertThat(conDuracion).isNotNull();
+        assertThat(conDuracion.getDuracion()).isEqualTo(45);
+        assertThat(sinDuracion).isNotNull();
+        assertThat(sinDuracion.getDuracion()).isEqualTo(0);
+    }
+
+    @Test
+    public void getFormEditarTareaMuestraDuracionActual() throws Exception {
+        // GIVEN
+        // una tarea con una duración estimada de 90 minutos
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Escribir la memoria", "Pendiente", "Alta", "Medium", 90);
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN
+        String html = this.mockMvc.perform(get("/tareas/" + tarea.getId() + "/editar"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        // THEN
+        // el campo de duración aparece precargado con 90
+        // ("value=\"90\"" solo puede estar en el campo de duración)
+        assertThat(html).contains("id=\"duracion\"");
+        assertThat(html).contains("value=\"90\"");
+    }
+
+    @Test
+    public void postEditarTareaModificaYSinDuracion() throws Exception {
+        // GIVEN
+        // una tarea con una duración de 90 minutos
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Comprar regalo", "Pendiente", "Baja", "Low", 90);
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN
+        // modificamos la tarea indicando una duración de 120 minutos,
+
+        this.mockMvc.perform(post("/tareas/" + tarea.getId() + "/editar")
+                        .param("titulo", "Comprar regalo")
+                        .param("estado", "En progreso")
+                        .param("duracion", "120"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/tareas"));
+
+        // THEN
+        // la tarea en la BD tiene la nueva duración
+        assertThat(tareaService.findById(tarea.getId()).getDuracion()).isEqualTo(120);
+
+        // WHEN
+        // y la volvemos a modificar sin enviar el campo duración,
+
+        this.mockMvc.perform(post("/tareas/" + tarea.getId() + "/editar")
+                        .param("titulo", "Comprar regalo")
+                        .param("estado", "En progreso"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/tareas"));
+
+        // THEN
+        // la duración vuelve al valor por defecto 0
+        assertThat(tareaService.findById(tarea.getId()).getDuracion()).isEqualTo(0);
+    }
+
+    @Test
+    public void getDescripcionTareaMuestraDuracion() throws Exception {
+        // GIVEN
+        // una tarea con una duración estimada de 120 minutos
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Estudiar para el examen", "En progreso", "Alta", "High", 120);
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN, THEN
+        // la ficha muestra la duración como tiempo formateado junto a una
+        // barra de progreso, y no como badge:
+        // 120 minutos -> "2 h 00 min" y barra al 50 % (escala 0-240 min)
+
+        this.mockMvc.perform(get("/tareas/" + tarea.getId()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Duración")))
+                .andExpect(content().string(containsString("Tiempo estimado")))
+                .andExpect(content().string(containsString("2 h 00 min")))
+                .andExpect(content().string(containsString("width:50%")));
+    }
+
+    @Test
+    public void getDescripcionTareaMuestraSinDuracion() throws Exception {
+        // GIVEN
+        // una tarea sin duración estimada (0), como las de addUsuarioTareasBD
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN, THEN
+        // la ficha indica "Sin duración estimada" y no dibuja barra alguna
+        // (progress-bar solo aparece en los fragmentos de duración)
+
+        this.mockMvc.perform(get("/tareas/" + tareaId))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Duración")))
+                .andExpect(content().string(containsString("Sin duración estimada")))
+                .andExpect(content().string(not(containsString("progress-bar"))));
+    }
+
+    @Test
+    public void listaTareasMuestraColumnaDuracionConTodasLasRamas() throws Exception {
+        // GIVEN
+        // tareas que cubren todas las ramas del formateador: 45 y 60 minutos,
+        // otra por encima del tope de 240 y las de addUsuarioTareasBD con 0
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        tareaService.nuevaTareaUsuario(usuarioId, "Descansar", "Pendiente", "Trivial", "Low", 45);
+        tareaService.nuevaTareaUsuario(usuarioId, "Lavar la ropa", "Pendiente", "Trivial", "Low", 60);
+        tareaService.nuevaTareaUsuario(usuarioId, "Mudanza", "En progreso", "Alta", "High", 300);
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN, THEN
+        // el listado incluye la columna Duración con la barra de progreso
+        // y, según los minutos, cada rama del formato: 45 -> "45 min" (18 %),
+        // 60 -> "1 h 00 min" (25 %), 300 -> "5 h 00 min" con la barra llena
+        // (tope del 100 %) y "Sin duración" en las tareas con 0
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("<th>Duración</th>")))
+                .andExpect(content().string(containsString("duracion-tarea")))
+                .andExpect(content().string(containsString("45 min")))
+                .andExpect(content().string(containsString("width:18%")))
+                .andExpect(content().string(containsString("1 h 00 min")))
+                .andExpect(content().string(containsString("width:25%")))
+                .andExpect(content().string(containsString("5 h 00 min")))
+                .andExpect(content().string(containsString("width:100%")))
+                .andExpect(content().string(containsString("Sin duración")))
+                .andExpect(content().string(containsString("linear-gradient(90deg,#00e5ff,#39ff14)")));
     }
 }

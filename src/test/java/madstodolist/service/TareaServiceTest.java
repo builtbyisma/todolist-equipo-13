@@ -784,7 +784,7 @@ public class TareaServiceTest {
         // WHEN
         // modificamos la tarea correspondiente al identificador,
 
-        tareaService.modificaTarea(tareaId, "Limpiar los cristales del coche", "Completada", "Alta", "Low");
+        tareaService.modificaTarea(tareaId, "Limpiar los cristales del coche", "Completada", "Alta", "Low", 0);
 
         // THEN
         // al buscar por el identificador en la base de datos se devuelve la tarea modificada
@@ -807,11 +807,11 @@ public class TareaServiceTest {
 
         Map<String, Long> ids = addUsuarioTareasBD();
         Long tareaId = ids.get("tareaId");
-        tareaService.modificaTarea(tareaId, "Lavar la vajilla", "Completada", "Alta", "Low");
+        tareaService.modificaTarea(tareaId, "Lavar la vajilla", "Completada", "Alta", "Low", 0);
 
         // WHEN
         // modificamos solo el título (estado null),
-        tareaService.modificaTarea(tareaId, "Lavar la vajilla", null, "Alta", "Low");
+        tareaService.modificaTarea(tareaId, "Lavar la vajilla", null, "Alta", "Low", 0);
 
         // THEN
         // el estado vuelve al valor por defecto "Pendiente"
@@ -828,11 +828,11 @@ public class TareaServiceTest {
 
         Map<String, Long> ids = addUsuarioTareasBD();
         Long tareaId = ids.get("tareaId");
-        tareaService.modificaTarea(tareaId, "Comprar pan", "Pendiente", "Alta", "Low");
+        tareaService.modificaTarea(tareaId, "Comprar pan", "Pendiente", "Alta", "Low", 0);
 
         // WHEN
         // modificamos la tarea con la dificultad en blanco,
-        tareaService.modificaTarea(tareaId, "Comprar pan", "Pendiente", "   ", "Low");
+        tareaService.modificaTarea(tareaId, "Comprar pan", "Pendiente", "   ", "Low", 0);
 
         // THEN
         // la dificultad vuelve al valor por defecto "Trivial"

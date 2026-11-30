@@ -46,6 +46,17 @@
                                 <option value="Critical">Critical</option>
                             </select>
                         </div>
+                        <div class="form-group">
+                            <label class="font-weight-bold" for="duracion">Duración estimada</label>
+                            <div class="input-group">
+                                <input class="form-control" id="duracion" name="duracion" type="number"
+                                       min="0" step="5" placeholder="Sin duración estimada" th:field="*{duracion}"/>
+                                <div class="input-group-append">
+                                    <span class="input-group-text">minutos</span>
+                                </div>
+                            </div>
+                            <small class="form-text text-muted">Déjalo vacío si la tarea no tiene duración estimada.</small>
+                        </div>
                         <button class="btn btn-primary" type="submit">Crear tarea</button>
                         <a class="btn btn-link" th:href="@{/usuarios/{id}/tareas(id=${usuario.id})}">Cancelar</a>
                     </form>

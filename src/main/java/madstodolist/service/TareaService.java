@@ -193,7 +193,7 @@ public class TareaService {
     }
 
     @Transactional
-    public TareaData modificaTarea(Long idTarea, String nuevoTitulo, String nuevoEstado, String nuevaDificultad, String nuevaPrioridad) {
+    public TareaData modificaTarea(Long idTarea, String nuevoTitulo, String nuevoEstado, String nuevaDificultad, String nuevaPrioridad, Integer nuevaDuracion) {
         logger.debug("Modificando tarea " + idTarea + " - " + nuevoTitulo);
         Tarea tarea = tareaRepository.findById(idTarea).orElse(null);
         if (tarea == null) {
@@ -203,6 +203,7 @@ public class TareaService {
         tarea.setEstado((nuevoEstado == null || nuevoEstado.trim().isEmpty()) ? "Pendiente" : nuevoEstado);
         tarea.setDificultad((nuevaDificultad == null || nuevaDificultad.trim().isEmpty()) ? "Trivial" : nuevaDificultad);
         tarea.setPrioridad((nuevaPrioridad == null || nuevaPrioridad.trim().isEmpty()) ? "Low" : nuevaPrioridad);
+        tarea.setDuracion((nuevaDuracion == null) ? 0 : nuevaDuracion);
         tarea = tareaRepository.save(tarea);
         return modelMapper.map(tarea, TareaData.class);
     }

@@ -36,6 +36,7 @@
                         <th>Estado</th>
                         <th>Dificultad</th>
                         <th>Prioridad</th>
+                        <th>Duración</th>
                         <th>Acción</th>
                     </tr>
                     </thead>
@@ -51,6 +52,9 @@
                         </td>
                         <td>
                             <span th:replace="fragments :: badgePrioridad(${tarea.prioridad})"></span>
+                        </td>
+                        <td>
+                            <div th:replace="fragments :: duracionTarea(${tarea.duracion})"></div>
                         </td>
                         <td>
                             <a class="btn btn-secondary btn-xs"
