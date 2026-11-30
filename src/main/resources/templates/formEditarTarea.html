@@ -19,7 +19,7 @@
         <div class="td-card-body p-4">
             <div class="mb-4 pb-3 border-bottom">
                 <h1 class="h4 mb-1" th:text="'Modificación de la tarea ' + ${tarea.getId()}">Modificar tarea</h1>
-                <p class="text-muted small mb-0">Actualiza el título, estado, dificultad o prioridad</p>
+                <p class="text-muted small mb-0">Actualiza el título, estado, dificultad, prioridad o duración</p>
             </div>
 
             <form method="post" th:action="@{/tareas/{id}/editar(id=${tarea.id})}" th:object="${tareaData}">
@@ -28,7 +28,7 @@
                     <input class="form-control" id="titulo" name="titulo" required th:field="*{titulo}" type="text"/>
                 </div>
 
-                <div class="row g-3 mb-4">
+                <div class="row g-3 mb-3">
                     <div class="col-sm-4">
                         <label class="form-label" for="estado">Estado</label>
                         <select class="form-select" id="estado" name="estado" th:field="*{estado}">
@@ -56,6 +56,16 @@
                             <option value="Critical">Critical</option>
                         </select>
                     </div>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label" for="duracion">Duración estimada</label>
+                    <div class="input-group">
+                        <input class="form-control" id="duracion" name="duracion" type="number"
+                               min="0" step="5" placeholder="Sin duración estimada" th:field="*{duracion}"/>
+                        <span class="input-group-text">minutos</span>
+                    </div>
+                    <div class="form-text">Déjalo vacío si la tarea no tiene duración estimada.</div>
                 </div>
 
                 <div class="d-flex align-items-center gap-2 pt-2 border-top">

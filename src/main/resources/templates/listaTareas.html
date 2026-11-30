@@ -51,6 +51,7 @@
                         <th>Estado</th>
                         <th>Dificultad</th>
                         <th>Prioridad</th>
+                        <th>Duración</th>
                         <th class="text-end" style="width: 140px;">Acción</th>
                     </tr>
                     </thead>
@@ -62,7 +63,7 @@
                             <a class="text-decoration-none text-dark d-inline-flex align-items-center gap-2"
                                th:href="@{/tareas/{id}(id=${tarea.id})}"
                                data-bs-toggle="modal" data-bs-target="#modalDetalleTarea"
-                               th:attr="data-id=${tarea.id},data-titulo=${tarea.titulo},data-estado=${tarea.estado},data-dificultad=${tarea.dificultad},data-prioridad=${tarea.prioridad},data-edit-action=@{/tareas/{id}/editar(id=${tarea.id})}">
+                               th:attr="data-id=${tarea.id},data-titulo=${tarea.titulo},data-estado=${tarea.estado},data-dificultad=${tarea.dificultad},data-prioridad=${tarea.prioridad},data-duracion=${tarea.duracion},data-edit-action=@{/tareas/{id}/editar(id=${tarea.id})}">
                                 <i class="bi bi-check-circle-fill text-success flex-shrink-0"
                                    th:if="${tarea.estado == 'Completada'}"></i>
                                 <span th:text="${tarea.titulo}"></span>
@@ -77,18 +78,21 @@
                         <td>
                             <span th:replace="fragments :: badgePrioridad(${tarea.prioridad})"></span>
                         </td>
+                        <td>
+                            <div th:replace="fragments :: duracionTarea(${tarea.duracion})"></div>
+                        </td>
                         <td class="text-end text-nowrap">
                             <div class="d-inline-flex gap-1">
                                 <a class="btn td-icon-btn td-icon-btn-view" title="Ver detalle" aria-label="Ver detalle"
                                    th:href="@{/tareas/{id}(id=${tarea.id})}"
                                    data-bs-toggle="modal" data-bs-target="#modalDetalleTarea"
-                                   th:attr="data-id=${tarea.id},data-titulo=${tarea.titulo},data-estado=${tarea.estado},data-dificultad=${tarea.dificultad},data-prioridad=${tarea.prioridad},data-edit-action=@{/tareas/{id}/editar(id=${tarea.id})}">
+                                   th:attr="data-id=${tarea.id},data-titulo=${tarea.titulo},data-estado=${tarea.estado},data-dificultad=${tarea.dificultad},data-prioridad=${tarea.prioridad},data-duracion=${tarea.duracion},data-edit-action=@{/tareas/{id}/editar(id=${tarea.id})}">
                                     <i class="bi bi-eye"></i>
                                 </a>
                                 <a class="btn td-icon-btn td-icon-btn-edit" title="Editar tarea" aria-label="Editar tarea"
                                    th:href="@{/tareas/{id}/editar(id=${tarea.id})}"
                                    data-bs-toggle="modal" data-bs-target="#modalEditarTarea"
-                                   th:attr="data-id=${tarea.id},data-titulo=${tarea.titulo},data-estado=${tarea.estado},data-dificultad=${tarea.dificultad},data-prioridad=${tarea.prioridad},data-edit-action=@{/tareas/{id}/editar(id=${tarea.id})}">
+                                   th:attr="data-id=${tarea.id},data-titulo=${tarea.titulo},data-estado=${tarea.estado},data-dificultad=${tarea.dificultad},data-prioridad=${tarea.prioridad},data-duracion=${tarea.duracion},data-edit-action=@{/tareas/{id}/editar(id=${tarea.id})}">
                                     <i class="bi bi-pencil"></i>
                                 </a>
                                 <button class="btn td-icon-btn td-icon-btn-delete" type="button" title="Borrar tarea" aria-label="Borrar tarea"
@@ -131,7 +135,7 @@
                         <input class="form-control" id="nuevaTitulo" name="titulo"
                                placeholder="Ej. Preparar presentación" required type="text"/>
                     </div>
-                    <div class="row g-3">
+                    <div class="row g-3 mb-3">
                         <div class="col-sm-4">
                             <label class="form-label" for="nuevoEstado">Estado</label>
                             <select class="form-select" id="nuevoEstado" name="estado">
@@ -160,6 +164,15 @@
                             </select>
                         </div>
                     </div>
+                    <div>
+                        <label class="form-label" for="nuevaDuracion">Duración estimada</label>
+                        <div class="input-group">
+                            <input class="form-control" id="nuevaDuracion" name="duracion" type="number"
+                                   min="0" step="5" placeholder="Sin duración estimada"/>
+                            <span class="input-group-text">minutos</span>
+                        </div>
+                        <div class="form-text">Déjalo vacío si la tarea no tiene duración estimada.</div>
+                    </div>
                 </div>
                 <div class="modal-footer border-top px-4 py-3">
                     <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cancelar</button>
@@ -184,7 +197,7 @@
                         <label class="form-label" for="editarTitulo">Título de la tarea</label>
                         <input class="form-control" id="editarTitulo" name="titulo" required type="text"/>
                     </div>
-                    <div class="row g-3">
+                    <div class="row g-3 mb-3">
                         <div class="col-sm-4">
                             <label class="form-label" for="editarEstado">Estado</label>
                             <select class="form-select" id="editarEstado" name="estado">
@@ -212,6 +225,15 @@
                                 <option value="Critical">Critical</option>
                             </select>
                         </div>
+                    </div>
+                    <div>
+                        <label class="form-label" for="editarDuracion">Duración estimada</label>
+                        <div class="input-group">
+                            <input class="form-control" id="editarDuracion" name="duracion" type="number"
+                                   min="0" step="5" placeholder="Sin duración estimada"/>
+                            <span class="input-group-text">minutos</span>
+                        </div>
+                        <div class="form-text">Déjalo vacío si la tarea no tiene duración estimada.</div>
                     </div>
                 </div>
                 <div class="modal-footer border-top px-4 py-3">
@@ -249,7 +271,10 @@
                     <dd class="col-8 mb-2"><span id="detalleDificultad" class="badge td-badge-dificultad"></span></dd>
 
                     <dt class="col-4 text-muted fw-medium small">Prioridad</dt>
-                    <dd class="col-8 mb-0"><span id="detallePrioridad" class="badge rounded-pill"></span></dd>
+                    <dd class="col-8 mb-2"><span id="detallePrioridad" class="badge rounded-pill"></span></dd>
+
+                    <dt class="col-4 text-muted fw-medium small">Duración</dt>
+                    <dd class="col-8 mb-0" id="detalleDuracion"></dd>
                 </dl>
             </div>
             <div class="modal-footer border-top px-4 py-3">
@@ -339,6 +364,55 @@
         return 'td-prio-low';
     }
 
+    function renderDetalleDuracion(contenedor, duracionRaw) {
+        contenedor.textContent = '';
+        var duracion = parseInt(duracionRaw, 10);
+        if (!duracion || duracion <= 0) {
+            var sin = document.createElement('span');
+            sin.className = 'text-muted';
+            sin.textContent = 'Sin duración estimada';
+            contenedor.appendChild(sin);
+            return;
+        }
+        var texto = duracion >= 60
+            ? Math.floor(duracion / 60) + ' h ' + String(duracion % 60).padStart(2, '0') + ' min'
+            : duracion + ' min';
+        var porcentaje = duracion >= 240 ? 100 : Math.floor(duracion * 100 / 240);
+
+        var wrapper = document.createElement('div');
+        wrapper.className = 'duracion-tarea duracion-tarea-amplia';
+
+        var header = document.createElement('div');
+        header.className = 'd-flex justify-content-between align-items-center mb-1';
+        var label = document.createElement('small');
+        label.className = 'text-muted';
+        label.textContent = '\u23F1 Tiempo estimado';
+        var valor = document.createElement('small');
+        valor.className = 'fw-bold';
+        valor.textContent = texto;
+        header.appendChild(label);
+        header.appendChild(valor);
+
+        var progress = document.createElement('div');
+        progress.className = 'progress';
+        progress.style.height = '12px';
+        progress.style.backgroundColor = '#eceff1';
+        progress.style.borderRadius = '8px';
+
+        var bar = document.createElement('div');
+        bar.className = 'progress-bar';
+        bar.setAttribute('role', 'progressbar');
+        bar.style.width = porcentaje + '%';
+        bar.style.backgroundImage = 'linear-gradient(90deg,#00e5ff,#39ff14)';
+        bar.style.borderRadius = '8px';
+        bar.style.transition = 'width .6s ease';
+        progress.appendChild(bar);
+
+        wrapper.appendChild(header);
+        wrapper.appendChild(progress);
+        contenedor.appendChild(wrapper);
+    }
+
     document.addEventListener('DOMContentLoaded', function () {
         var inputBusqueda = document.getElementById('busquedaTareas');
         var formBusqueda = document.getElementById('formBusquedaTareas');
@@ -371,6 +445,8 @@
             document.getElementById('editarEstado').value = datos.estado || 'Pendiente';
             document.getElementById('editarDificultad').value = datos.dificultad || 'Trivial';
             document.getElementById('editarPrioridad').value = datos.prioridad || 'Low';
+            var duracion = parseInt(datos.duracion, 10);
+            document.getElementById('editarDuracion').value = (duracion && duracion > 0) ? duracion : '';
         }
 
         if (modalEditar) {
@@ -383,6 +459,7 @@
                     estado: trigger.getAttribute('data-estado'),
                     dificultad: trigger.getAttribute('data-dificultad'),
                     prioridad: trigger.getAttribute('data-prioridad'),
+                    duracion: trigger.getAttribute('data-duracion'),
                     editAction: trigger.getAttribute('data-edit-action')
                 });
             });
@@ -405,6 +482,7 @@
                     estado: trigger.getAttribute('data-estado'),
                     dificultad: trigger.getAttribute('data-dificultad'),
                     prioridad: trigger.getAttribute('data-prioridad'),
+                    duracion: trigger.getAttribute('data-duracion'),
                     editAction: trigger.getAttribute('data-edit-action')
                 };
                 document.getElementById('modalDetalleTareaLabel').textContent = datosDetalleActual.titulo;
@@ -422,6 +500,8 @@
                 var elPrio = document.getElementById('detallePrioridad');
                 elPrio.className = 'badge rounded-pill ' + clasePrioridad(datosDetalleActual.prioridad);
                 elPrio.textContent = datosDetalleActual.prioridad;
+
+                renderDetalleDuracion(document.getElementById('detalleDuracion'), datosDetalleActual.duracion);
             });
         }
 

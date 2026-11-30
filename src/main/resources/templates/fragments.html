@@ -202,4 +202,36 @@
       th:style="${prioridad == 'Critical' ? 'background-color:#ff0033;color:#fff' : prioridad == 'High' ? 'background-color:#ff9900;color:#111' : prioridad == 'Medium' ? 'background-color:#ffff33;color:#111' : 'background-color:#00ffff;color:#111'}"
       th:text="${prioridad}">Low</span>
 
+<!-- Duración de la tarea: en lugar de un badge se muestra el tiempo junto a una
+     barra de progreso (escala 0-240 min = 4 h, a partir de ahí barra completa).
+     El relleno usa un degradado fosforescente para mantener el estilo de la app. -->
+<div th:fragment="duracionTarea(duracion)" class="duracion-tarea" style="min-width: 110px;"
+     th:title="${duracion != null ? duracion + ' minutos' : ''}">
+    <div th:if="${duracion != null and duracion > 0}">
+        <small class="fw-bold"
+               th:text="${duracion >= 60 ? #numbers.formatInteger(duracion / 60, 1) + ' h ' + #numbers.formatInteger(duracion % 60, 2) + ' min' : duracion + ' min'}">45 min</small>
+        <div class="progress" style="height: 6px; background-color: #eceff1;">
+            <div class="progress-bar" role="progressbar"
+                 th:style="'width:' + ${duracion >= 240 ? 100 : duracion * 100 / 240} + '%;background-image:linear-gradient(90deg,#00e5ff,#39ff14);border-radius:4px;transition:width .6s ease;'"></div>
+        </div>
+    </div>
+    <small th:unless="${duracion != null and duracion > 0}" class="text-muted">Sin duración</small>
+</div>
+
+<!-- Versión amplia de la duración para la ficha de la tarea -->
+<div th:fragment="duracionTareaAmplia(duracion)" class="duracion-tarea duracion-tarea-amplia">
+    <div th:if="${duracion != null and duracion > 0}">
+        <div class="d-flex justify-content-between align-items-center mb-1">
+            <small class="text-muted">&#9201; Tiempo estimado</small>
+            <small class="fw-bold"
+                   th:text="${duracion >= 60 ? #numbers.formatInteger(duracion / 60, 1) + ' h ' + #numbers.formatInteger(duracion % 60, 2) + ' min' : duracion + ' min'}">45 min</small>
+        </div>
+        <div class="progress" style="height: 16px; background-color: #eceff1; border-radius: 8px;">
+            <div class="progress-bar" role="progressbar"
+                 th:style="'width:' + ${duracion >= 240 ? 100 : duracion * 100 / 240} + '%;background-image:linear-gradient(90deg,#00e5ff,#39ff14);border-radius:8px;box-shadow:0 0 8px rgba(0,229,255,.6);transition:width .6s ease;'"></div>
+        </div>
+    </div>
+    <span th:unless="${duracion != null and duracion > 0}" class="text-muted">Sin duración estimada</span>
+</div>
+
 </html>

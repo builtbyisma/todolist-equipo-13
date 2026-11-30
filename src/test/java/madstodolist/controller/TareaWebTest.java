@@ -58,8 +58,8 @@ public class TareaWebTest {
         usuario = usuarioService.registrar(usuario);
 
         // Y añadimos dos tareas asociadas a ese usuario
-        TareaData tarea1 = tareaService.nuevaTareaUsuario(usuario.getId(), "Lavar coche", "Pendiente", "Trivial", "Low");
-        tareaService.nuevaTareaUsuario(usuario.getId(), "Renovar DNI", tarea1.getEstado(), "Trivial", "Low");
+        TareaData tarea1 = tareaService.nuevaTareaUsuario(usuario.getId(), "Lavar coche", "Pendiente", "Trivial", "Low", 0);
+        tareaService.nuevaTareaUsuario(usuario.getId(), "Renovar DNI", tarea1.getEstado(), "Trivial", "Low", 0);
 
         // Devolvemos los ids del usuario y de la primera tarea añadida
         Map<String, Long> ids = new HashMap<>();
@@ -134,7 +134,7 @@ public class TareaWebTest {
         EquipoData equipo = equipoService.crearEquipo("Proyecto compartido", propietario.getId());
         equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro.getId());
         TareaData tarea = tareaService.nuevaTareaEquipo(
-                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente", "Baja", "Low");
+                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente", "Baja", "Low", 0);
         when(managerUserSession.usuarioLogeado()).thenReturn(miembro.getId());
 
         mockMvc.perform(get("/equipos/" + equipo.getId() + "/miembros"))
@@ -165,7 +165,7 @@ public class TareaWebTest {
         EquipoData equipo = equipoService.crearEquipo("Proyecto", propietario.getId());
         equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro.getId());
         TareaData tarea = tareaService.nuevaTareaEquipo(
-                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente", "Baja", "Low");
+                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente", "Baja", "Low", 0);
         when(managerUserSession.usuarioLogeado()).thenReturn(propietario.getId());
 
         mockMvc.perform(get("/equipos/" + equipo.getId() + "/tareas"))
@@ -206,7 +206,7 @@ public class TareaWebTest {
         equipoService.añadirUsuarioAEquipo(equipo.getId(), primerMiembro.getId());
         equipoService.añadirUsuarioAEquipo(equipo.getId(), segundoMiembro.getId());
         TareaData tarea = tareaService.nuevaTareaEquipo(
-                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente", "Baja", "Low");
+                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente", "Baja", "Low", 0);
         tareaService.asignarTareaEquipo(
                 equipo.getId(), propietario.getId(), tarea.getId(), primerMiembro.getId());
         when(managerUserSession.usuarioLogeado()).thenReturn(propietario.getId());
@@ -243,7 +243,7 @@ public class TareaWebTest {
         EquipoData equipo = equipoService.crearEquipo("Proyecto", propietario.getId());
         equipoService.añadirUsuarioAEquipo(equipo.getId(), colaborador.getId());
         TareaData tarea = tareaService.nuevaTareaEquipo(
-                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente", "Baja", "Low");
+                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente", "Baja", "Low", 0);
         tareaService.asignarTareaEquipo(equipo.getId(), propietario.getId(), tarea.getId(), null);
         when(managerUserSession.usuarioLogeado()).thenReturn(colaborador.getId());
 
@@ -286,7 +286,7 @@ public class TareaWebTest {
         equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro.getId());
         equipoService.asignarRolCoordinador(equipo.getId(), propietario.getId(), coordinador.getId());
         TareaData tarea = tareaService.nuevaTareaEquipo(
-                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente", "Baja", "Low");
+                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente", "Baja", "Low", 0);
         when(managerUserSession.usuarioLogeado()).thenReturn(coordinador.getId());
 
         mockMvc.perform(get("/equipos/" + equipo.getId() + "/tareas"))
@@ -320,7 +320,7 @@ public class TareaWebTest {
         equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro.getId());
         equipoService.asignarRolCoordinador(equipo.getId(), propietario.getId(), coordinador.getId());
         TareaData tarea = tareaService.nuevaTareaEquipo(
-                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente", "Baja", "Low");
+                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente", "Baja", "Low", 0);
         tareaService.asignarTareaEquipo(equipo.getId(), propietario.getId(), tarea.getId(), miembro.getId());
         when(managerUserSession.usuarioLogeado()).thenReturn(coordinador.getId());
 
@@ -354,7 +354,7 @@ public class TareaWebTest {
         equipoService.añadirUsuarioAEquipo(equipo.getId(), colaborador.getId());
         equipoService.añadirUsuarioAEquipo(equipo.getId(), responsable.getId());
         TareaData tarea = tareaService.nuevaTareaEquipo(
-                equipo.getId(), propietario.getId(), "Tarea de otro miembro", "Pendiente", "Baja", "Low");
+                equipo.getId(), propietario.getId(), "Tarea de otro miembro", "Pendiente", "Baja", "Low", 0);
         tareaService.asignarTareaEquipo(
                 equipo.getId(), propietario.getId(), tarea.getId(), responsable.getId());
         when(managerUserSession.usuarioLogeado()).thenReturn(colaborador.getId());
@@ -379,7 +379,7 @@ public class TareaWebTest {
         ajeno = usuarioService.registrar(ajeno);
         EquipoData equipo = equipoService.crearEquipo("Proyecto", propietario.getId());
         TareaData tarea = tareaService.nuevaTareaEquipo(
-                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente", "Baja", "Low");
+                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente", "Baja", "Low", 0);
         when(managerUserSession.usuarioLogeado()).thenReturn(propietario.getId());
 
         mockMvc.perform(post("/equipos/" + equipo.getId() + "/tareas/" + tarea.getId() + "/asignar")
@@ -403,7 +403,7 @@ public class TareaWebTest {
         EquipoData equipo = equipoService.crearEquipo("Proyecto", propietario.getId());
         equipoService.añadirUsuarioAEquipo(equipo.getId(), colaborador.getId());
         TareaData tarea = tareaService.nuevaTareaEquipo(
-                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente", "Baja", "Low");
+                equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente", "Baja", "Low", 0);
         when(managerUserSession.usuarioLogeado()).thenReturn(colaborador.getId());
 
         mockMvc.perform(post("/equipos/" + equipo.getId() + "/tareas/" + tarea.getId() + "/asignar")
@@ -425,7 +425,7 @@ public class TareaWebTest {
         ajeno.setPassword("456");
         ajeno = usuarioService.registrar(ajeno);
         EquipoData equipo = equipoService.crearEquipo("Proyecto privado", propietario.getId());
-        tareaService.nuevaTareaEquipo(equipo.getId(), propietario.getId(), "Tarea privada", "Pendiente", "Trivial", "Low");
+        tareaService.nuevaTareaEquipo(equipo.getId(), propietario.getId(), "Tarea privada", "Pendiente", "Trivial", "Low", 0);
         when(managerUserSession.usuarioLogeado()).thenReturn(ajeno.getId());
 
         mockMvc.perform(get("/equipos/" + equipo.getId() + "/tareas"))
@@ -504,7 +504,7 @@ public class TareaWebTest {
         equipoService.añadirUsuarioAEquipo(equipo.getId(), coordinador.getId());
         equipoService.asignarRolCoordinador(equipo.getId(), propietario.getId(), coordinador.getId());
         TareaData tarea = tareaService.nuevaTareaEquipo(
-                equipo.getId(), propietario.getId(), "Título original", "Pendiente", "Trivial", "Low");
+                equipo.getId(), propietario.getId(), "Título original", "Pendiente", "Trivial", "Low", 0);
         when(managerUserSession.usuarioLogeado()).thenReturn(coordinador.getId());
 
         mockMvc.perform(get("/equipos/" + equipo.getId() + "/tareas"))
@@ -546,7 +546,7 @@ public class TareaWebTest {
         EquipoData equipo = equipoService.crearEquipo("Proyecto", propietario.getId());
         equipoService.añadirUsuarioAEquipo(equipo.getId(), colaborador.getId());
         TareaData tarea = tareaService.nuevaTareaEquipo(
-                equipo.getId(), propietario.getId(), "Título original", "Pendiente", "Trivial", "Low");
+                equipo.getId(), propietario.getId(), "Título original", "Pendiente", "Trivial", "Low", 0);
         when(managerUserSession.usuarioLogeado()).thenReturn(colaborador.getId());
 
         mockMvc.perform(post("/equipos/" + equipo.getId() + "/tareas/" + tarea.getId() + "/editar")
@@ -569,7 +569,7 @@ public class TareaWebTest {
         ajeno = usuarioService.registrar(ajeno);
         EquipoData equipo = equipoService.crearEquipo("Proyecto", propietario.getId());
         TareaData tarea = tareaService.nuevaTareaEquipo(
-                equipo.getId(), propietario.getId(), "Tarea privada", "Pendiente", "Trivial", "Low");
+                equipo.getId(), propietario.getId(), "Tarea privada", "Pendiente", "Trivial", "Low", 0);
         when(managerUserSession.usuarioLogeado()).thenReturn(ajeno.getId());
 
         mockMvc.perform(get("/equipos/" + equipo.getId() + "/tareas/" + tarea.getId() + "/editar"))
@@ -590,7 +590,7 @@ public class TareaWebTest {
         EquipoData equipoUno = equipoService.crearEquipo("Proyecto uno", propietarioUno.getId());
         EquipoData equipoDos = equipoService.crearEquipo("Proyecto dos", propietarioDos.getId());
         TareaData tareaDos = tareaService.nuevaTareaEquipo(
-                equipoDos.getId(), propietarioDos.getId(), "Tarea de otro equipo", "Pendiente", "Trivial", "Low");
+                equipoDos.getId(), propietarioDos.getId(), "Tarea de otro equipo", "Pendiente", "Trivial", "Low", 0);
         when(managerUserSession.usuarioLogeado()).thenReturn(propietarioUno.getId());
 
         mockMvc.perform(post("/equipos/" + equipoUno.getId() + "/tareas/" + tareaDos.getId() + "/editar")
@@ -838,7 +838,7 @@ public class TareaWebTest {
         // GIVEN
         // una tarea con estado "Completada", dificultad "Alta" y prioridad "Medium"
         Long usuarioId = addUsuarioTareasBD().get("usuarioId");
-        TareaData completada = tareaService.nuevaTareaUsuario(usuarioId, "Entregar informe", "Completada", "Alta", "Medium");
+        TareaData completada = tareaService.nuevaTareaUsuario(usuarioId, "Entregar informe", "Completada", "Alta", "Medium", 0);
         when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
 
         // WHEN
@@ -887,7 +887,7 @@ public class TareaWebTest {
         // GIVEN
         // una tarea con dificultad "Alta"
         Long usuarioId = addUsuarioTareasBD().get("usuarioId");
-        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Tarea difícil", "Pendiente", "Alta", "Low");
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Tarea difícil", "Pendiente", "Alta", "Low", 0);
         when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
 
         // WHEN
@@ -908,7 +908,7 @@ public class TareaWebTest {
     public void postEditarTareaSinPrioridadQuedaLow() throws Exception {
         // GIVEN
         Long usuarioId = addUsuarioTareasBD().get("usuarioId");
-        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Tarea urgente", "Pendiente", "Alta", "Critical");
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Tarea urgente", "Pendiente", "Alta", "Critical", 0);
         when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
 
         // WHEN
@@ -928,7 +928,7 @@ public class TareaWebTest {
         // GIVEN
         // una tarea con estado "En progreso", dificultad "Moderada" y prioridad "High"
         Long usuarioId = addUsuarioTareasBD().get("usuarioId");
-        TareaData enProgreso = tareaService.nuevaTareaUsuario(usuarioId, "Preparar examen", "En progreso", "Moderada", "High");
+        TareaData enProgreso = tareaService.nuevaTareaUsuario(usuarioId, "Preparar examen", "En progreso", "Moderada", "High", 0);
         when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
 
         // WHEN, THEN
@@ -952,8 +952,8 @@ public class TareaWebTest {
         // dos tareas "Pendiente" (addUsuarioTareasBD), una "Completada"
         // y una de dificultad "Baja" con prioridad "Critical"
         Long usuarioId = addUsuarioTareasBD().get("usuarioId");
-        tareaService.nuevaTareaUsuario(usuarioId, "Tarea terminada", "Completada", "Trivial", "Low");
-        tareaService.nuevaTareaUsuario(usuarioId, "Tarea difícil", "Pendiente", "Baja", "Critical");
+        tareaService.nuevaTareaUsuario(usuarioId, "Tarea terminada", "Completada", "Trivial", "Low", 0);
+        tareaService.nuevaTareaUsuario(usuarioId, "Tarea difícil", "Pendiente", "Baja", "Critical", 0);
         when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
 
         // WHEN, THEN
@@ -1086,7 +1086,10 @@ public class TareaWebTest {
                         containsString("id=\"contenedorTareas\""),
                         containsString("Lavar coche"),
                         not(containsString("Renovar DNI")),
-                        not(containsString("navbar-brand"))
+                        not(containsString("navbar-brand")),
+                        // el parcial también conserva la columna de duración
+                        containsString("<th>Duración</th>"),
+                        containsString("duracion-tarea")
                 )));
     }
 
@@ -1106,5 +1109,189 @@ public class TareaWebTest {
                         containsString("'X-Requested-With': 'XMLHttpRequest'"),
                         containsString("inputBusqueda.addEventListener('input'")
                 )));
+    }
+
+    // ---------------------------------------------------------------
+    // Pruebas del atributo duración en la capa controller
+    // ---------------------------------------------------------------
+
+    @Test
+    public void getFormNuevaTareaIncluyeCampoDuracion() throws Exception {
+        // GIVEN
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN, THEN
+        // el formulario de nueva tarea contiene el campo numérico de
+        // duración, con su etiqueta y la unidad en minutos
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas/nueva"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Duración estimada")))
+                .andExpect(content().string(containsString("name=\"duracion\"")))
+                .andExpect(content().string(containsString("type=\"number\"")))
+                .andExpect(content().string(containsString("minutos")));
+    }
+
+    @Test
+    public void postNuevaTareaConYSinDuracion() throws Exception {
+        // GIVEN
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN
+        // creamos una tarea indicando una duración de 45 minutos
+        // y otra sin enviar el campo duración,
+
+        this.mockMvc.perform(post("/usuarios/" + usuarioId + "/tareas/nueva")
+                        .param("titulo", "Práctica 7 de MADS")
+                        .param("estado", "Pendiente")
+                        .param("duracion", "45"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/tareas"));
+
+        this.mockMvc.perform(post("/usuarios/" + usuarioId + "/tareas/nueva")
+                        .param("titulo", "Práctica 8 de MADS")
+                        .param("estado", "Pendiente"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/tareas"));
+
+        // THEN
+        // la primera queda con esa duración y la segunda con el valor 0
+
+        TareaData conDuracion = tareaService.buscarTareaPorTitulo(usuarioId, "Práctica 7 de MADS");
+        TareaData sinDuracion = tareaService.buscarTareaPorTitulo(usuarioId, "Práctica 8 de MADS");
+        assertThat(conDuracion).isNotNull();
+        assertThat(conDuracion.getDuracion()).isEqualTo(45);
+        assertThat(sinDuracion).isNotNull();
+        assertThat(sinDuracion.getDuracion()).isEqualTo(0);
+    }
+
+    @Test
+    public void getFormEditarTareaMuestraDuracionActual() throws Exception {
+        // GIVEN
+        // una tarea con una duración estimada de 90 minutos
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Escribir la memoria", "Pendiente", "Alta", "Medium", 90);
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN
+        String html = this.mockMvc.perform(get("/tareas/" + tarea.getId() + "/editar"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        // THEN
+        // el campo de duración aparece precargado con 90
+        // ("value=\"90\"" solo puede estar en el campo de duración)
+        assertThat(html).contains("id=\"duracion\"");
+        assertThat(html).contains("value=\"90\"");
+    }
+
+    @Test
+    public void postEditarTareaModificaYSinDuracion() throws Exception {
+        // GIVEN
+        // una tarea con una duración de 90 minutos
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Comprar regalo", "Pendiente", "Baja", "Low", 90);
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN
+        // modificamos la tarea indicando una duración de 120 minutos,
+
+        this.mockMvc.perform(post("/tareas/" + tarea.getId() + "/editar")
+                        .param("titulo", "Comprar regalo")
+                        .param("estado", "En progreso")
+                        .param("duracion", "120"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/tareas"));
+
+        // THEN
+        // la tarea en la BD tiene la nueva duración
+        assertThat(tareaService.findById(tarea.getId()).getDuracion()).isEqualTo(120);
+
+        // WHEN
+        // y la volvemos a modificar sin enviar el campo duración,
+
+        this.mockMvc.perform(post("/tareas/" + tarea.getId() + "/editar")
+                        .param("titulo", "Comprar regalo")
+                        .param("estado", "En progreso"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/tareas"));
+
+        // THEN
+        // la duración vuelve al valor por defecto 0
+        assertThat(tareaService.findById(tarea.getId()).getDuracion()).isEqualTo(0);
+    }
+
+    @Test
+    public void getDescripcionTareaMuestraDuracion() throws Exception {
+        // GIVEN
+        // una tarea con una duración estimada de 120 minutos
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Estudiar para el examen", "En progreso", "Alta", "High", 120);
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN, THEN
+        // la ficha muestra la duración como tiempo formateado junto a una
+        // barra de progreso, y no como badge:
+        // 120 minutos -> "2 h 00 min" y barra al 50 % (escala 0-240 min)
+
+        this.mockMvc.perform(get("/tareas/" + tarea.getId()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Duración")))
+                .andExpect(content().string(containsString("Tiempo estimado")))
+                .andExpect(content().string(containsString("2 h 00 min")))
+                .andExpect(content().string(containsString("width:50%")));
+    }
+
+    @Test
+    public void getDescripcionTareaMuestraSinDuracion() throws Exception {
+        // GIVEN
+        // una tarea sin duración estimada (0), como las de addUsuarioTareasBD
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN, THEN
+        // la ficha indica "Sin duración estimada" y no dibuja barra alguna
+        // (progress-bar solo aparece en los fragmentos de duración)
+
+        this.mockMvc.perform(get("/tareas/" + tareaId))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Duración")))
+                .andExpect(content().string(containsString("Sin duración estimada")))
+                .andExpect(content().string(not(containsString("progress-bar"))));
+    }
+
+    @Test
+    public void listaTareasMuestraColumnaDuracionConTodasLasRamas() throws Exception {
+        // GIVEN
+        // tareas que cubren todas las ramas del formateador: 45 y 60 minutos,
+        // otra por encima del tope de 240 y las de addUsuarioTareasBD con 0
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        tareaService.nuevaTareaUsuario(usuarioId, "Descansar", "Pendiente", "Trivial", "Low", 45);
+        tareaService.nuevaTareaUsuario(usuarioId, "Lavar la ropa", "Pendiente", "Trivial", "Low", 60);
+        tareaService.nuevaTareaUsuario(usuarioId, "Mudanza", "En progreso", "Alta", "High", 300);
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN, THEN
+        // el listado incluye la columna Duración con la barra de progreso
+        // y, según los minutos, cada rama del formato: 45 -> "45 min" (18 %),
+        // 60 -> "1 h 00 min" (25 %), 300 -> "5 h 00 min" con la barra llena
+        // (tope del 100 %) y "Sin duración" en las tareas con 0
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("<th>Duración</th>")))
+                .andExpect(content().string(containsString("duracion-tarea")))
+                .andExpect(content().string(containsString("45 min")))
+                .andExpect(content().string(containsString("width:18%")))
+                .andExpect(content().string(containsString("1 h 00 min")))
+                .andExpect(content().string(containsString("width:25%")))
+                .andExpect(content().string(containsString("5 h 00 min")))
+                .andExpect(content().string(containsString("width:100%")))
+                .andExpect(content().string(containsString("Sin duración")))
+                .andExpect(content().string(containsString("linear-gradient(90deg,#00e5ff,#39ff14)")));
     }
 }
