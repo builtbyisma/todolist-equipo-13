@@ -380,8 +380,13 @@
         var header = document.createElement('div');
         header.className = 'd-flex justify-content-between align-items-center mb-1';
         var label = document.createElement('small');
-        label.className = 'text-muted';
-        label.textContent = '\u23F1 Tiempo estimado';
+        label.className = 'text-muted d-inline-flex align-items-center gap-1';
+        var icon = document.createElement('i');
+        icon.className = 'bi bi-clock';
+        var labelText = document.createElement('span');
+        labelText.textContent = 'Tiempo estimado';
+        label.appendChild(icon);
+        label.appendChild(labelText);
         var valor = document.createElement('small');
         valor.className = 'fw-bold';
         valor.textContent = texto;
