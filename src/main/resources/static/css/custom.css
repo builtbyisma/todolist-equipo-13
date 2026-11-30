@@ -526,6 +526,49 @@ h1, h2, h3, h4, h5 {
     color: #b91c1c;
 }
 
+.td-icon-btn-unlock {
+    background-color: #f0fdf4;
+    border-color: #bbf7d0;
+    color: #15803d;
+}
+
+.td-icon-btn-unlock:hover {
+    background-color: #dcfce7;
+    border-color: #86efac;
+    color: #166534;
+}
+
+.td-icon-btn-spacer {
+    display: inline-flex;
+    width: 32px;
+    height: 32px;
+    vertical-align: middle;
+}
+
+/* Botones solo icono mediante pseudo-elemento (mantiene texto accesible y compatibilidad con tests) */
+.td-icon-only {
+    font-size: 0 !important;
+    line-height: 0;
+}
+
+.td-icon-only::before {
+    font-family: "bootstrap-icons";
+    font-size: 0.9rem;
+    line-height: 1;
+}
+
+.td-btn-ico-view::before {
+    content: "\f341";
+}
+
+.td-btn-ico-lock::before {
+    content: "\f47b";
+}
+
+.td-btn-ico-unlock::before {
+    content: "\f600";
+}
+
 .alert {
     border-radius: var(--td-radius);
     font-size: 0.92rem;
@@ -634,6 +677,11 @@ h1, h2, h3, h4, h5 {
         width: 36px;
         height: 36px;
         font-size: 0.95rem;
+    }
+
+    .td-icon-btn-spacer {
+        width: 36px;
+        height: 36px;
     }
 
     /* Listado de equipos en móvil: tarjeta con nombre + botón a la derecha */
@@ -929,6 +977,10 @@ h1, h2, h3, h4, h5 {
 
     .td-usuarios-table tbody td:nth-child(3) {
         flex: 1 0 100%;
+    }
+
+    .td-usuarios-table tbody td:nth-child(4) {
+        flex: 1 0 100%;
         display: flex;
         flex-wrap: wrap;
         justify-content: flex-end;
@@ -939,7 +991,7 @@ h1, h2, h3, h4, h5 {
         white-space: normal;
     }
 
-    .td-usuarios-table tbody td:nth-child(3) .me-1 {
+    .td-usuarios-table tbody td:nth-child(4) .me-1 {
         margin-right: 0 !important;
     }
 
@@ -1164,7 +1216,7 @@ h1, h2, h3, h4, h5 {
 [data-bs-theme="dark"] .td-miembros-table tbody td:nth-child(4),
 [data-bs-theme="dark"] .td-miembros-table.td-has-id tbody td:nth-child(5),
 [data-bs-theme="dark"] .td-team-tasks-table tbody td:nth-child(3),
-[data-bs-theme="dark"] .td-usuarios-table tbody td:nth-child(3) {
+[data-bs-theme="dark"] .td-usuarios-table tbody td:nth-child(4) {
     border-top-color: var(--td-border);
 }
 
@@ -1257,6 +1309,17 @@ h1, h2, h3, h4, h5 {
 [data-bs-theme="dark"] .td-icon-btn-delete:hover {
     background-color: rgba(239, 68, 68, 0.28);
     color: #fee2e2;
+}
+
+[data-bs-theme="dark"] .td-icon-btn-unlock {
+    background-color: rgba(34, 197, 94, 0.16);
+    border-color: rgba(74, 222, 128, 0.32);
+    color: #86efac;
+}
+
+[data-bs-theme="dark"] .td-icon-btn-unlock:hover {
+    background-color: rgba(34, 197, 94, 0.28);
+    color: #dcfce7;
 }
 
 /* Transición suave y discreta al cambiar entre tema claro y oscuro */

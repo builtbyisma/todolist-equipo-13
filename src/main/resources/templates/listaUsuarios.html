@@ -19,6 +19,7 @@
                 <tr>
                     <th scope="col">Identificador</th>
                     <th scope="col">Correo electrónico</th>
+                    <th scope="col">Estado</th>
                     <th scope="col">Acción</th>
                 </tr>
                 </thead>
@@ -27,7 +28,13 @@
                     <td th:text="${usuario.id}"></td>
                     <td th:text="${usuario.email}"></td>
                     <td>
-                        <a class="btn btn-outline-primary btn-sm me-1"
+                        <span class="badge rounded-pill td-badge-estado"
+                              th:classappend="${usuario.bloqueado} ? 'td-prio-critical' : 'td-estado-completada'"
+                              th:text="${usuario.bloqueado} ? 'Bloqueado' : 'Habilitado'">Habilitado</span>
+                    </td>
+                    <td>
+                        <a class="btn td-icon-btn td-icon-btn-view td-icon-only td-btn-ico-view me-1"
+                           title="Ver descripción" aria-label="Ver descripción"
                            data-bs-toggle="modal" data-bs-target="#modalDescripcionUsuario"
                            th:data-id="${usuario.id}"
                            th:data-email="${usuario.email}"
@@ -37,10 +44,15 @@
                         <form class="d-inline" method="post" th:if="${!usuario.administrador}"
                               th:action="@{/registrados/{id}/bloqueo(id=${usuario.id})}">
                             <input type="hidden" name="bloqueado" th:value="${!usuario.bloqueado}"/>
-                            <button type="submit" class="btn btn-sm"
-                                    th:classappend="${usuario.bloqueado} ? 'btn-outline-success' : 'btn-outline-danger'"
+                            <button type="button" class="btn td-icon-btn td-icon-only"
+                                    data-bs-toggle="modal" data-bs-target="#modalConfirmarBloqueo"
+                                    th:title="${usuario.bloqueado} ? 'Habilitar usuario' : 'Bloquear usuario'"
+                                    th:aria-label="${usuario.bloqueado} ? 'Habilitar usuario' : 'Bloquear usuario'"
+                                    th:attr="data-email=${usuario.email},data-bloqueado=${usuario.bloqueado},data-action=@{/registrados/{id}/bloqueo(id=${usuario.id})}"
+                                    th:classappend="${usuario.bloqueado} ? 'td-icon-btn-unlock td-btn-ico-unlock' : 'td-icon-btn-delete td-btn-ico-lock'"
                                     th:text="${usuario.bloqueado} ? 'Habilitar' : 'Bloquear'">Bloquear</button>
                         </form>
+                        <span class="td-icon-btn-spacer" th:if="${usuario.administrador}" aria-hidden="true"></span>
                     </td>
                 </tr>
                 </tbody>
@@ -96,6 +108,30 @@
     </div>
 </div>
 
+<!-- Modal: Confirmar bloqueo / habilitación de usuario -->
+<div class="modal fade" id="modalConfirmarBloqueo" tabindex="-1" aria-labelledby="modalConfirmarBloqueoLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content border-0 shadow" style="border-radius: var(--td-radius-lg);">
+            <form id="formConfirmarBloqueo" method="post" action="">
+                <input type="hidden" id="inputConfirmarBloqueado" name="bloqueado" value="true"/>
+                <div class="modal-body text-center px-4 pt-4 pb-3">
+                    <div id="iconoConfirmarBloqueo"
+                         class="d-inline-flex align-items-center justify-content-center rounded-circle mb-3"
+                         style="width: 48px; height: 48px; background-color: var(--td-danger-soft); color: var(--td-danger);">
+                        <i id="iconoConfirmarBloqueoI" class="bi bi-lock fs-5"></i>
+                    </div>
+                    <h2 class="h5 mb-2" id="modalConfirmarBloqueoLabel">Bloquear usuario</h2>
+                    <p class="text-muted small mb-0" id="textoConfirmarBloqueo"></p>
+                </div>
+                <div class="modal-footer border-0 justify-content-center gap-2 px-4 pb-4 pt-1">
+                    <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-danger" id="btnConfirmarBloqueo">Confirmar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 <div th:replace="fragments :: javascript"></div>
 
 <script type="text/javascript">
@@ -111,6 +147,53 @@
                 document.getElementById('modalUsuarioEmail').textContent = email;
                 document.getElementById('modalUsuarioNombre').textContent = trigger.getAttribute('data-nombre') || 'Sin especificar';
                 document.getElementById('modalUsuarioFecha').textContent = trigger.getAttribute('data-fecha') || 'Sin especificar';
+            });
+        }
+
+        var modalBloqueo = document.getElementById('modalConfirmarBloqueo');
+        if (modalBloqueo) {
+            modalBloqueo.addEventListener('show.bs.modal', function (event) {
+                var trigger = event.relatedTarget;
+                if (!trigger) return;
+                var email = trigger.getAttribute('data-email') || '';
+                var estaBloqueado = trigger.getAttribute('data-bloqueado') === 'true';
+                var action = trigger.getAttribute('data-action') || '';
+
+                document.getElementById('formConfirmarBloqueo').setAttribute('action', action);
+                document.getElementById('inputConfirmarBloqueado').value = estaBloqueado ? 'false' : 'true';
+
+                var iconoWrap = document.getElementById('iconoConfirmarBloqueo');
+                var iconoI = document.getElementById('iconoConfirmarBloqueoI');
+                var titulo = document.getElementById('modalConfirmarBloqueoLabel');
+                var texto = document.getElementById('textoConfirmarBloqueo');
+                var btn = document.getElementById('btnConfirmarBloqueo');
+
+                texto.textContent = '';
+                var strong = document.createElement('strong');
+                strong.className = 'text-dark';
+                strong.textContent = email;
+
+                if (estaBloqueado) {
+                    iconoWrap.style.backgroundColor = 'rgba(22, 163, 74, 0.14)';
+                    iconoWrap.style.color = '#16a34a';
+                    iconoI.className = 'bi bi-unlock fs-5';
+                    titulo.textContent = 'Habilitar usuario';
+                    texto.appendChild(document.createTextNode('¿Seguro que quieres habilitar la cuenta de '));
+                    texto.appendChild(strong);
+                    texto.appendChild(document.createTextNode('? Podrá volver a iniciar sesión.'));
+                    btn.className = 'btn btn-success';
+                    btn.textContent = 'Habilitar';
+                } else {
+                    iconoWrap.style.backgroundColor = 'var(--td-danger-soft)';
+                    iconoWrap.style.color = 'var(--td-danger)';
+                    iconoI.className = 'bi bi-lock fs-5';
+                    titulo.textContent = 'Bloquear usuario';
+                    texto.appendChild(document.createTextNode('¿Seguro que quieres bloquear la cuenta de '));
+                    texto.appendChild(strong);
+                    texto.appendChild(document.createTextNode('? No podrá iniciar sesión hasta que la habilites.'));
+                    btn.className = 'btn btn-danger';
+                    btn.textContent = 'Bloquear';
+                }
             });
         }
     });
