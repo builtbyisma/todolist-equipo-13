@@ -251,13 +251,6 @@ h1, h2, h3, h4, h5 {
     background-color: var(--td-danger-soft);
 }
 
-/* Compatibilidad temporal mientras migramos plantillas con btn-xs */
-.btn-xs {
-    padding: 0.2rem 0.55rem;
-    font-size: 0.8rem;
-    border-radius: 6px;
-}
-
 /* ---------- Formularios ---------- */
 
 .form-label {
@@ -621,12 +614,6 @@ h1, h2, h3, h4, h5 {
 /* ==========================================================================
    Diseño responsive (móvil y tablet)
    ========================================================================== */
-
-@media (min-width: 576px) {
-    .td-nav-user-section {
-        border-top: none !important;
-    }
-}
 
 @media (max-width: 767.98px) {
     /* Tabla de tareas personales como tarjetas limpias en móvil */
@@ -1072,14 +1059,6 @@ h1, h2, h3, h4, h5 {
 
     .td-dl dd:last-child {
         margin-bottom: 0;
-    }
-
-    .td-navbar .navbar-collapse .dropdown-menu {
-        position: static;
-        box-shadow: none;
-        border: none;
-        padding: 0.25rem 0 0.25rem 0.75rem;
-        background-color: transparent;
     }
 
     .td-navbar .td-nav-cta .nav-link {
