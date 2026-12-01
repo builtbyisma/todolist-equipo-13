@@ -1062,4 +1062,24 @@ public class TareaServiceTest {
         assertThatThrownBy(() -> tareaService.tareasUsuarioPorEstado(null))
                 .isInstanceOf(TareaServiceException.class);
     }
+
+    @Test
+    public void crearTareaPersonalConEstadoEspecificoApareceEnSuColumnaDelTablero() {
+        // GIVEN: un usuario existente
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        // WHEN: creamos tareas con estados específicos (En progreso y Cancelada)
+        TareaData enProgreso = tareaService.nuevaTareaUsuario(
+                usuarioId, "Diseñar tablero", "En progreso", "Moderada", "High", 45);
+        TareaData cancelada = tareaService.nuevaTareaUsuario(
+                usuarioId, "Descartar prototipo", "Cancelada", "Baja", "Low", 15);
+
+        // THEN: cada tarea aparece en la columna correspondiente con sus atributos
+        Map<String, List<TareaData>> tablero = tareaService.tareasUsuarioPorEstado(usuarioId);
+        assertThat(tablero.get("En progreso")).containsExactly(enProgreso);
+        assertThat(tablero.get("En progreso").get(0).getDificultad()).isEqualTo("Moderada");
+        assertThat(tablero.get("En progreso").get(0).getPrioridad()).isEqualTo("High");
+        assertThat(tablero.get("En progreso").get(0).getDuracion()).isEqualTo(45);
+        assertThat(tablero.get("Cancelada")).containsExactly(cancelada);
+    }
 }
