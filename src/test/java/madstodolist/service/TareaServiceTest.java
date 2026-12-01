@@ -1196,4 +1196,26 @@ public class TareaServiceTest {
         assertThat(tablero.get("Cancelada")).containsExactly(tCancelada);
         assertThat(tablero.get("Cancelada").get(0).getUsuarioId()).isEqualTo(propietario.getId());
     }
+
+    @Test
+    public void usuarioAjenoNoPuedeConsultarTableroTareasDeEquipo() {
+        // GIVEN: un equipo con propietario y un usuario ajeno al equipo
+        UsuarioData propietario = new UsuarioData();
+        propietario.setEmail("propietario@ua");
+        propietario.setPassword("123");
+        propietario = usuarioService.registrar(propietario);
+
+        UsuarioData ajeno = new UsuarioData();
+        ajeno.setEmail("ajeno@ua");
+        ajeno.setPassword("456");
+        Long ajenoId = usuarioService.registrar(ajeno).getId();
+
+        EquipoData equipo = equipoService.crearEquipo("Equipo Privado", propietario.getId());
+        tareaService.nuevaTareaEquipo(equipo.getId(), propietario.getId(), "Tarea interna", "Pendiente", "Baja", "Low", 0);
+
+        // WHEN / THEN: el usuario ajeno recibe TareaServiceException al consultar el tablero
+        assertThatThrownBy(() -> tareaService.tareasEquipoPorEstado(equipo.getId(), ajenoId))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessage("El usuario no pertenece al equipo");
+    }
 }
