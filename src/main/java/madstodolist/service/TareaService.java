@@ -164,6 +164,9 @@ public class TareaService {
 
     @Transactional(readOnly = true)
     public Map<String, List<TareaData>> tareasUsuarioPorEstado(Long idUsuario) {
+        if (idUsuario == null) {
+            throw new TareaServiceException("El identificador del usuario es obligatorio");
+        }
         return agruparTareasPorEstado(allTareasUsuario(idUsuario));
     }
 

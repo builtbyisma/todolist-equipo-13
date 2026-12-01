@@ -1049,4 +1049,17 @@ public class TareaServiceTest {
         assertThat(tablero.get("Completada")).extracting(TareaData::getTitulo).containsExactly("Renovar DNI");
         assertThat(tablero.get("Cancelada")).isEmpty();
     }
+
+    @Test
+    public void obtenerTableroTareasPersonalesDeUsuarioInexistenteLanzaExcepcion() {
+        // GIVEN: un identificador de usuario que no existe
+        Long usuarioInexistenteId = -1L;
+
+        // WHEN / THEN: consultar su tablero lanza TareaServiceException
+        assertThatThrownBy(() -> tareaService.tareasUsuarioPorEstado(usuarioInexistenteId))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessageContaining("Usuario " + usuarioInexistenteId + " no existe");
+        assertThatThrownBy(() -> tareaService.tareasUsuarioPorEstado(null))
+                .isInstanceOf(TareaServiceException.class);
+    }
 }
