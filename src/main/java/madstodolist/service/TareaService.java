@@ -252,6 +252,15 @@ public class TareaService {
     }
 
     @Transactional
+    public TareaData cambiarEstadoTarea(Long idUsuario, Long idTarea, String nuevoEstado) {
+        Tarea tarea = tareaRepository.findById(idTarea)
+                .orElseThrow(() -> new TareaServiceException("No existe tarea con id " + idTarea));
+        tarea.setEstado(nuevoEstado);
+        tarea = tareaRepository.save(tarea);
+        return tareaData(tarea);
+    }
+
+    @Transactional
     public TareaData modificarTareaEquipo(Long idEquipo, Long idUsuario, Long idTarea, String nuevoTitulo) {
         if (idEquipo == null || idUsuario == null || idTarea == null) {
             throw new TareaServiceException("Los identificadores del equipo, usuario y tarea son obligatorios");

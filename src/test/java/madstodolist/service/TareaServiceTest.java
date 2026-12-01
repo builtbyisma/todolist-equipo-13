@@ -1082,4 +1082,28 @@ public class TareaServiceTest {
         assertThat(tablero.get("En progreso").get(0).getDuracion()).isEqualTo(45);
         assertThat(tablero.get("Cancelada")).containsExactly(cancelada);
     }
+
+    @Test
+    public void cambiarEstadoDeTareaPersonalPersisteYLaMueveDeColumna() {
+        // GIVEN: un usuario con una tarea personal con atributos definidos en estado Pendiente
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        TareaData tarea = tareaService.nuevaTareaUsuario(
+                usuarioId, "Preparar demo", "Pendiente", "Alta", "Critical", 90);
+
+        // WHEN: cambiamos su estado a "En progreso"
+        TareaData actualizada = tareaService.cambiarEstadoTarea(usuarioId, tarea.getId(), "En progreso");
+
+        // THEN: el cambio persiste en BD, se mueve de columna y conserva el resto de atributos
+        TareaData tareaBD = tareaService.findById(tarea.getId());
+        assertThat(actualizada.getEstado()).isEqualTo("En progreso");
+        assertThat(tareaBD.getEstado()).isEqualTo("En progreso");
+        assertThat(tareaBD.getTitulo()).isEqualTo("Preparar demo");
+        assertThat(tareaBD.getDificultad()).isEqualTo("Alta");
+        assertThat(tareaBD.getPrioridad()).isEqualTo("Critical");
+        assertThat(tareaBD.getDuracion()).isEqualTo(90);
+
+        Map<String, List<TareaData>> tablero = tareaService.tareasUsuarioPorEstado(usuarioId);
+        assertThat(tablero.get("Pendiente")).doesNotContain(tareaBD);
+        assertThat(tablero.get("En progreso")).containsExactly(tareaBD);
+    }
 }
