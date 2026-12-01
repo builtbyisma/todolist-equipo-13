@@ -1029,4 +1029,24 @@ public class TareaServiceTest {
         TareaData tareaBD = tareaService.findById(tarea.getId());
         assertThat(tareaBD.getDuracion()).isEqualTo(0);
     }
+
+    @Test
+    public void obtenerTableroTareasPersonalesAgrupadasPorEstado() {
+        // GIVEN: un usuario con tareas personales en distintos estados y una tarea de equipo
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        tareaService.nuevaTareaUsuario(usuarioId, "Estudiar Spring", "En progreso", "Moderada", "High", 60);
+        EquipoData equipo = equipoService.crearEquipo("Proyecto Kanban", usuarioId);
+        tareaService.nuevaTareaEquipo(equipo.getId(), usuarioId, "Tarea de equipo", "Cancelada", "Baja", "Low", 30);
+
+        // WHEN: consultamos el tablero de tareas personales agrupadas por estado
+        Map<String, List<TareaData>> tablero = tareaService.tareasUsuarioPorEstado(usuarioId);
+
+        // THEN: existen las 4 columnas en orden, cada tarea personal está en su columna y no se incluyen tareas de equipo
+        assertThat(tablero.keySet())
+                .containsExactly("Pendiente", "En progreso", "Completada", "Cancelada");
+        assertThat(tablero.get("Pendiente")).extracting(TareaData::getTitulo).containsExactly("Lavar coche");
+        assertThat(tablero.get("En progreso")).extracting(TareaData::getTitulo).containsExactly("Estudiar Spring");
+        assertThat(tablero.get("Completada")).extracting(TareaData::getTitulo).containsExactly("Renovar DNI");
+        assertThat(tablero.get("Cancelada")).isEmpty();
+    }
 }

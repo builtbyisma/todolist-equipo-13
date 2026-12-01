@@ -15,9 +15,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.modelmapper.ModelMapper;
 
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 import java.util.stream.Collectors;
 
@@ -157,6 +160,25 @@ public class TareaService {
         // Ordenamos la lista por id de tarea
         Collections.sort(tareas, (a, b) -> a.getId() < b.getId() ? -1 : a.getId() == b.getId() ? 0 : 1);
         return tareas;
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, List<TareaData>> tareasUsuarioPorEstado(Long idUsuario) {
+        return agruparTareasPorEstado(allTareasUsuario(idUsuario));
+    }
+
+    private Map<String, List<TareaData>> agruparTareasPorEstado(List<TareaData> tareas) {
+        Map<String, List<TareaData>> tablero = new LinkedHashMap<>();
+        for (String estado : Tarea.ESTADOS_TABLERO) {
+            tablero.put(estado, new ArrayList<>());
+        }
+        for (TareaData tarea : tareas) {
+            String estado = Tarea.esEstadoValido(tarea.getEstado())
+                    ? tarea.getEstado()
+                    : Tarea.ESTADO_PENDIENTE;
+            tablero.get(estado).add(tarea);
+        }
+        return tablero;
     }
 
     @Transactional(readOnly = true)
