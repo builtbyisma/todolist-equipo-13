@@ -1126,4 +1126,35 @@ public class TareaServiceTest {
         // y el estado original se mantiene intacto en BD
         assertThat(tareaService.findById(tareaId).getEstado()).isEqualTo("Pendiente");
     }
+
+    @Test
+    public void cambiarEstadoDeTareaInexistenteAjenaODeEquipoLanzaExcepcion() {
+        // GIVEN: dos usuarios, una tarea personal del primero y una tarea de equipo
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaPersonalId = ids.get("tareaId");
+
+        UsuarioData otro = new UsuarioData();
+        otro.setEmail("otro@ua");
+        otro.setPassword("123");
+        Long otroId = usuarioService.registrar(otro).getId();
+
+        EquipoData equipo = equipoService.crearEquipo("Proyecto Kanban", usuarioId);
+        TareaData tareaEquipo = tareaService.nuevaTareaEquipo(
+                equipo.getId(), usuarioId, "Tarea compartida", "Pendiente", "Trivial", "Low", 0);
+
+        // WHEN / THEN: tarea inexistente, ajena o de equipo lanzan TareaServiceException
+        assertThatThrownBy(() -> tareaService.cambiarEstadoTarea(usuarioId, -1L, "Completada"))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessageContaining("No existe tarea");
+        assertThatThrownBy(() -> tareaService.cambiarEstadoTarea(otroId, tareaPersonalId, "Completada"))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessage("La tarea no pertenece al usuario");
+        assertThatThrownBy(() -> tareaService.cambiarEstadoTarea(usuarioId, tareaEquipo.getId(), "Completada"))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessage("La tarea pertenece a un equipo");
+
+        assertThat(tareaService.findById(tareaPersonalId).getEstado()).isEqualTo("Pendiente");
+        assertThat(tareaService.findById(tareaEquipo.getId()).getEstado()).isEqualTo("Pendiente");
+    }
 }

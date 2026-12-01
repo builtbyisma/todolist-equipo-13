@@ -253,11 +253,20 @@ public class TareaService {
 
     @Transactional
     public TareaData cambiarEstadoTarea(Long idUsuario, Long idTarea, String nuevoEstado) {
+        if (idUsuario == null || idTarea == null) {
+            throw new TareaServiceException("Los identificadores del usuario y de la tarea son obligatorios");
+        }
         if (!Tarea.esEstadoValido(nuevoEstado)) {
             throw new TareaServiceException("Estado de tarea no válido: " + nuevoEstado);
         }
         Tarea tarea = tareaRepository.findById(idTarea)
                 .orElseThrow(() -> new TareaServiceException("No existe tarea con id " + idTarea));
+        if (tarea.getEquipo() != null) {
+            throw new TareaServiceException("La tarea pertenece a un equipo");
+        }
+        if (tarea.getUsuario() == null || !idUsuario.equals(tarea.getUsuario().getId())) {
+            throw new TareaServiceException("La tarea no pertenece al usuario");
+        }
         tarea.setEstado(nuevoEstado);
         tarea = tareaRepository.save(tarea);
         return tareaData(tarea);
