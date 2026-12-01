@@ -1157,4 +1157,43 @@ public class TareaServiceTest {
         assertThat(tareaService.findById(tareaPersonalId).getEstado()).isEqualTo("Pendiente");
         assertThat(tareaService.findById(tareaEquipo.getId()).getEstado()).isEqualTo("Pendiente");
     }
+
+    @Test
+    public void obtenerTableroTareasEquipoAgrupadasPorEstadoConResponsables() {
+        // GIVEN: un equipo con propietario, colaborador y tareas en distintos estados y asignaciones
+        UsuarioData propietario = new UsuarioData();
+        propietario.setEmail("propietario@ua");
+        propietario.setPassword("123");
+        propietario = usuarioService.registrar(propietario);
+
+        UsuarioData colaborador = new UsuarioData();
+        colaborador.setEmail("colaborador@ua");
+        colaborador.setPassword("456");
+        colaborador = usuarioService.registrar(colaborador);
+
+        EquipoData equipo = equipoService.crearEquipo("Equipo Kanban", propietario.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), colaborador.getId());
+
+        TareaData tPendiente = tareaService.nuevaTareaEquipo(
+                equipo.getId(), propietario.getId(), "Definir backlog", "Pendiente", "Baja", "Medium", 20, null);
+        TareaData tEnProgreso = tareaService.nuevaTareaEquipo(
+                equipo.getId(), propietario.getId(), "Implementar vista", "En progreso", "Alta", "High", 90, colaborador.getId());
+        TareaData tCancelada = tareaService.nuevaTareaEquipo(
+                equipo.getId(), propietario.getId(), "Descartar módulo", "Cancelada", "Trivial", "Low", 10, propietario.getId());
+
+        // WHEN: consultamos el tablero de tareas del equipo como colaborador
+        Map<String, List<TareaData>> tablero = tareaService.tareasEquipoPorEstado(equipo.getId(), colaborador.getId());
+
+        // THEN: existen las 4 columnas en orden con cada tarea, sus atributos y su responsable asignado
+        assertThat(tablero.keySet())
+                .containsExactly("Pendiente", "En progreso", "Completada", "Cancelada");
+        assertThat(tablero.get("Pendiente")).containsExactly(tPendiente);
+        assertThat(tablero.get("Pendiente").get(0).getUsuarioId()).isNull();
+        assertThat(tablero.get("En progreso")).containsExactly(tEnProgreso);
+        assertThat(tablero.get("En progreso").get(0).getUsuarioId()).isEqualTo(colaborador.getId());
+        assertThat(tablero.get("En progreso").get(0).getPrioridad()).isEqualTo("High");
+        assertThat(tablero.get("Completada")).isEmpty();
+        assertThat(tablero.get("Cancelada")).containsExactly(tCancelada);
+        assertThat(tablero.get("Cancelada").get(0).getUsuarioId()).isEqualTo(propietario.getId());
+    }
 }
