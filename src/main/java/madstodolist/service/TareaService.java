@@ -253,6 +253,9 @@ public class TareaService {
 
     @Transactional
     public TareaData cambiarEstadoTarea(Long idUsuario, Long idTarea, String nuevoEstado) {
+        if (!Tarea.esEstadoValido(nuevoEstado)) {
+            throw new TareaServiceException("Estado de tarea no válido: " + nuevoEstado);
+        }
         Tarea tarea = tareaRepository.findById(idTarea)
                 .orElseThrow(() -> new TareaServiceException("No existe tarea con id " + idTarea));
         tarea.setEstado(nuevoEstado);

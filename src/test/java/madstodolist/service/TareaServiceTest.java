@@ -1106,4 +1106,24 @@ public class TareaServiceTest {
         assertThat(tablero.get("Pendiente")).doesNotContain(tareaBD);
         assertThat(tablero.get("En progreso")).containsExactly(tareaBD);
     }
+
+    @Test
+    public void cambiarEstadoDeTareaPersonalAEstadoInvalidoLanzaExcepcion() {
+        // GIVEN: un usuario con una tarea personal en estado Pendiente
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+
+        // WHEN / THEN: intentar cambiar a un estado inválido, vacío o nulo lanza TareaServiceException
+        assertThatThrownBy(() -> tareaService.cambiarEstadoTarea(usuarioId, tareaId, "Bloqueada"))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessageContaining("Estado de tarea no válido");
+        assertThatThrownBy(() -> tareaService.cambiarEstadoTarea(usuarioId, tareaId, "   "))
+                .isInstanceOf(TareaServiceException.class);
+        assertThatThrownBy(() -> tareaService.cambiarEstadoTarea(usuarioId, tareaId, null))
+                .isInstanceOf(TareaServiceException.class);
+
+        // y el estado original se mantiene intacto en BD
+        assertThat(tareaService.findById(tareaId).getEstado()).isEqualTo("Pendiente");
+    }
 }
