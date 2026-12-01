@@ -3,6 +3,9 @@ package madstodolist.model;
 import javax.persistence.*;
 import javax.validation.constraints.NotNull;
 import java.io.Serializable;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
 import java.util.Objects;
 
 @Entity
@@ -10,6 +13,22 @@ import java.util.Objects;
 public class Tarea implements Serializable {
 
     private static final long serialVersionUID = 1L;
+
+    public static final String ESTADO_PENDIENTE = "Pendiente";
+    public static final String ESTADO_EN_PROGRESO = "En progreso";
+    public static final String ESTADO_COMPLETADA = "Completada";
+    public static final String ESTADO_CANCELADA = "Cancelada";
+
+    public static final List<String> ESTADOS_TABLERO = Collections.unmodifiableList(Arrays.asList(
+            ESTADO_PENDIENTE,
+            ESTADO_EN_PROGRESO,
+            ESTADO_COMPLETADA,
+            ESTADO_CANCELADA
+    ));
+
+    public static boolean esEstadoValido(String estado) {
+        return estado != null && ESTADOS_TABLERO.contains(estado);
+    }
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
