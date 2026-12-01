@@ -79,6 +79,22 @@ public class TareaController {
         return rol == RolEquipo.PROPIETARIO || rol == RolEquipo.COORDINADOR;
     }
 
+    private void comprobarPermisoEliminarTareaEquipo(RolEquipo rol) {
+        if (rol != RolEquipo.PROPIETARIO) {
+            throw new UsuarioSinPermisoTareasEquipoException();
+        }
+    }
+
+    private Map<Long, String> nombresMiembrosEquipo(Long idEquipo) {
+        Map<Long, String> nombresMiembros = new HashMap<>();
+        for (UsuarioData miembro : equipoService.usuariosEquipo(idEquipo)) {
+            String nombreVisible = miembro.getNombre() == null || miembro.getNombre().trim().isEmpty()
+                    ? miembro.getEmail() : miembro.getNombre();
+            nombresMiembros.put(miembro.getId(), nombreVisible);
+        }
+        return nombresMiembros;
+    }
+
     private TareaData tareaDeEquipo(Long idEquipo, Long idTarea) {
         TareaData tarea = tareaService.findById(idTarea);
         if (tarea == null || !idEquipo.equals(tarea.getEquipoId())) {

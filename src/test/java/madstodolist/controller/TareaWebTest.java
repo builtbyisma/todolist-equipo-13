@@ -166,12 +166,16 @@ public class TareaWebTest {
         equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro.getId());
         TareaData tarea = tareaService.nuevaTareaEquipo(
                 equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente", "Baja", "Low", 0);
+        tareaService.asignarTareaEquipo(equipo.getId(), propietario.getId(), tarea.getId(), null);
         when(managerUserSession.usuarioLogeado()).thenReturn(propietario.getId());
 
         mockMvc.perform(get("/equipos/" + equipo.getId() + "/tareas"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Preparar entrega")))
                 .andExpect(content().string(containsString("Sin asignar")))
+                .andExpect(content().string(containsString("bi-person-plus")))
+                .andExpect(content().string(containsString("class=\"td-team-assignee-avatar\">M</span>")))
+                .andExpect(content().string(not(containsString("Guardar asignación"))))
                 .andExpect(content().string(containsString(
                         "action=\"/equipos/" + equipo.getId() + "/tareas/" + tarea.getId() + "/asignar\"")))
                 .andExpect(content().string(containsString("Miembro del equipo")));
@@ -249,7 +253,9 @@ public class TareaWebTest {
 
         mockMvc.perform(get("/equipos/" + equipo.getId() + "/tareas"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Asignarme")));
+                .andExpect(content().string(containsString("Asignarme")))
+                .andExpect(content().string(containsString("td-team-self-assignment-btn")))
+                .andExpect(content().string(containsString("bi-person-plus-fill")));
         mockMvc.perform(post("/equipos/" + equipo.getId() + "/tareas/" + tarea.getId() + "/asignar")
                         .param("idUsuarioAsignado", colaborador.getId().toString()))
                 .andExpect(status().is3xxRedirection())
@@ -258,7 +264,8 @@ public class TareaWebTest {
         assertThat(tareaService.findById(tarea.getId()).getUsuarioId()).isEqualTo(colaborador.getId());
         mockMvc.perform(get("/equipos/" + equipo.getId() + "/tareas"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Desasignarme")));
+                .andExpect(content().string(containsString("Desasignarme")))
+                .andExpect(content().string(containsString("bi-person-dash-fill")));
         mockMvc.perform(post("/equipos/" + equipo.getId() + "/tareas/" + tarea.getId() + "/asignar")
                         .param("idUsuarioAsignado", ""))
                 .andExpect(status().is3xxRedirection())
@@ -361,7 +368,7 @@ public class TareaWebTest {
 
         mockMvc.perform(get("/equipos/" + equipo.getId() + "/tareas"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Otro responsable")))
+                .andExpect(content().string(not(containsString("Otro responsable"))))
                 .andExpect(content().string(not(containsString("Asignarme"))))
                 .andExpect(content().string(not(containsString("Desasignarme"))))
                 .andExpect(content().string(not(containsString("/editar"))));
