@@ -1267,4 +1267,38 @@ public class TareaServiceTest {
         assertThat(tablero.get("En progreso")).isEmpty();
         assertThat(tablero.get("Completada")).containsExactly(tareaBD);
     }
+
+    @Test
+    public void colaboradorPuedeCambiarEstadoDeTareaDeEquipoAsignadaAElMismo() {
+        // GIVEN: un equipo con un propietario, un colaborador y una tarea asignada al colaborador
+        UsuarioData propietario = new UsuarioData();
+        propietario.setEmail("propietario@ua");
+        propietario.setPassword("123");
+        propietario = usuarioService.registrar(propietario);
+
+        UsuarioData colaborador = new UsuarioData();
+        colaborador.setEmail("colaborador@ua");
+        colaborador.setPassword("456");
+        colaborador = usuarioService.registrar(colaborador);
+
+        EquipoData equipo = equipoService.crearEquipo("Equipo Kanban", propietario.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), colaborador.getId());
+
+        TareaData tarea = tareaService.nuevaTareaEquipo(
+                equipo.getId(), propietario.getId(), "Desarrollar endpoint", "Pendiente", "Moderada", "Medium", 60, colaborador.getId());
+
+        // WHEN: el colaborador cambia el estado de su propia tarea a "En progreso"
+        TareaData actualizada = tareaService.cambiarEstadoTareaEquipo(
+                equipo.getId(), colaborador.getId(), tarea.getId(), "En progreso");
+
+        // THEN: el nuevo estado persiste en BD y la tarea aparece en la columna "En progreso"
+        TareaData tareaBD = tareaService.findById(tarea.getId());
+        assertThat(actualizada.getEstado()).isEqualTo("En progreso");
+        assertThat(tareaBD.getEstado()).isEqualTo("En progreso");
+        assertThat(tareaBD.getUsuarioId()).isEqualTo(colaborador.getId());
+
+        Map<String, List<TareaData>> tablero = tareaService.tareasEquipoPorEstado(equipo.getId(), colaborador.getId());
+        assertThat(tablero.get("Pendiente")).isEmpty();
+        assertThat(tablero.get("En progreso")).containsExactly(tareaBD);
+    }
 }
