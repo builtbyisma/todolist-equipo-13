@@ -140,6 +140,7 @@
                                 <option value="Pendiente" selected>Pendiente</option>
                                 <option value="En progreso">En progreso</option>
                                 <option value="Completada">Completada</option>
+                                <option value="Cancelada">Cancelada</option>
                             </select>
                         </div>
                         <div class="col-sm-4">
@@ -202,6 +203,7 @@
                                 <option value="Pendiente">Pendiente</option>
                                 <option value="En progreso">En progreso</option>
                                 <option value="Completada">Completada</option>
+                                <option value="Cancelada">Cancelada</option>
                             </select>
                         </div>
                         <div class="col-sm-4">
@@ -341,6 +343,7 @@
     function claseEstado(estado) {
         if (estado === 'Completada') return 'td-estado-completada';
         if (estado === 'En progreso') return 'td-estado-progreso';
+        if (estado === 'Cancelada') return 'td-estado-cancelada';
         return 'td-estado-pendiente';
     }
 

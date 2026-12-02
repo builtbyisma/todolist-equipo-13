@@ -15,7 +15,7 @@
     </script>
     <link rel="stylesheet" th:href="@{/css/bootstrap.min.css}"/>
     <link rel="stylesheet" th:href="@{/css/bootstrap-icons.min.css}"/>
-    <link rel="stylesheet" th:href="@{/css/custom.css(v=8)}"/>
+    <link rel="stylesheet" th:href="@{/css/custom.css(v=9)}"/>
 </head>
 
 <nav th:fragment="menuVisitante" class="navbar navbar-expand td-navbar" aria-label="Navegación principal">
@@ -187,8 +187,8 @@
 
 <!-- Badge con el color asociado a cada estado de la tarea -->
 <span th:fragment="badgeEstado(estado)" class="badge rounded-pill td-badge-estado"
-      th:classappend="${estado == 'Completada' ? 'td-estado-completada' : estado == 'En progreso' ? 'td-estado-progreso' : 'td-estado-pendiente'}"
-      th:style="${estado == 'Completada' ? 'background-color:#39ff14;color:#111' : estado == 'En progreso' ? 'background-color:#ff00cc;color:#111' : 'background-color:#ccff00;color:#111'}"
+      th:classappend="${estado == 'Completada' ? 'td-estado-completada' : estado == 'En progreso' ? 'td-estado-progreso' : estado == 'Cancelada' ? 'td-estado-cancelada' : 'td-estado-pendiente'}"
+      th:style="${estado == 'Completada' ? 'background-color:#39ff14;color:#111' : estado == 'En progreso' ? 'background-color:#ff00cc;color:#111' : estado == 'Cancelada' ? 'background-color:#ff4d4d;color:#fff' : 'background-color:#ccff00;color:#111'}"
       th:text="${estado}">Pendiente</span>
 
 <!-- Badge con el color asociado a cada dificultad de la tarea -->
