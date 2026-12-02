@@ -1545,4 +1545,57 @@ public class TareaWebTest {
                 .andExpect(status().isOk());
         assertThat(tareaService.findById(tarea.getId())).isNull();
     }
+
+    @Test
+    public void editarTareaEquipoDesdeModalActualizaAsignacionYRedirigeATablero() throws Exception {
+        UsuarioData propietario = new UsuarioData();
+        propietario.setEmail("prop-edit-asig@ua");
+        propietario.setPassword("123");
+        propietario = usuarioService.registrar(propietario);
+
+        UsuarioData colaborador = new UsuarioData();
+        colaborador.setEmail("colab-edit-asig@ua");
+        colaborador.setPassword("456");
+        colaborador = usuarioService.registrar(colaborador);
+
+        EquipoData equipo = equipoService.crearEquipo("Equipo Asignación", propietario.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), colaborador.getId());
+        TareaData tarea = tareaService.nuevaTareaEquipo(
+                equipo.getId(), propietario.getId(), "Tarea inicial", "Pendiente", "Baja", "Low", 20, propietario.getId());
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(propietario.getId());
+
+        // Reasignar al colaborador desde el modal de edición en vista tablero
+        this.mockMvc.perform(post("/equipos/" + equipo.getId() + "/tareas/" + tarea.getId() + "/editar")
+                        .param("titulo", "Tarea reasignada")
+                        .param("estado", "En progreso")
+                        .param("dificultad", "Alta")
+                        .param("prioridad", "High")
+                        .param("duracion", "45")
+                        .param("actualizarAsignacion", "true")
+                        .param("idUsuarioAsignado", colaborador.getId().toString())
+                        .param("vista", "tablero"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/equipos/" + equipo.getId() + "/tareas?vista=tablero"));
+
+        TareaData actualizada = tareaService.findById(tarea.getId());
+        assertThat(actualizada.getTitulo()).isEqualTo("Tarea reasignada");
+        assertThat(actualizada.getEstado()).isEqualTo("En progreso");
+        assertThat(actualizada.getUsuarioId()).isEqualTo(colaborador.getId());
+
+        // Desasignar dejando idUsuarioAsignado vacío
+        this.mockMvc.perform(post("/equipos/" + equipo.getId() + "/tareas/" + tarea.getId() + "/editar")
+                        .param("titulo", "Tarea sin asignar")
+                        .param("estado", "En progreso")
+                        .param("dificultad", "Alta")
+                        .param("prioridad", "High")
+                        .param("duracion", "45")
+                        .param("actualizarAsignacion", "true")
+                        .param("idUsuarioAsignado", "")
+                        .param("vista", "tablero"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/equipos/" + equipo.getId() + "/tareas?vista=tablero"));
+
+        assertThat(tareaService.findById(tarea.getId()).getUsuarioId()).isNull();
+    }
 }

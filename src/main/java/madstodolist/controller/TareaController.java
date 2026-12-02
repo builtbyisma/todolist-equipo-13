@@ -359,11 +359,20 @@ public class TareaController {
         tareaData.setDificultad(tarea.getDificultad());
         tareaData.setPrioridad(tarea.getPrioridad());
         tareaData.setDuracion(tarea.getDuracion());
+        tareaData.setUsuarioId(tarea.getUsuarioId());
+
+        Map<Long, String> nombresMiembros = new HashMap<>();
+        for (UsuarioData miembro : equipoService.usuariosEquipo(idEquipo)) {
+            String nombreVisible = miembro.getNombre() == null || miembro.getNombre().trim().isEmpty()
+                    ? miembro.getEmail() : miembro.getNombre();
+            nombresMiembros.put(miembro.getId(), nombreVisible);
+        }
 
         model.addAttribute("usuario", usuario);
         model.addAttribute("equipo", equipo);
         model.addAttribute("tarea", tarea);
         model.addAttribute("tareaData", tareaData);
+        model.addAttribute("nombresMiembros", nombresMiembros);
         return "formEditarTareaEquipo";
     }
 
@@ -371,6 +380,8 @@ public class TareaController {
     public String editarTareaEquipo(@PathVariable("id") Long idEquipo,
                                     @PathVariable("idTarea") Long idTarea,
                                     @ModelAttribute("tareaData") TareaData tareaData,
+                                    @RequestParam(value = "idUsuarioAsignado", required = false) Long idUsuarioAsignado,
+                                    @RequestParam(value = "actualizarAsignacion", required = false, defaultValue = "false") boolean actualizarAsignacion,
                                     @RequestParam(value = "vista", required = false) String vista,
                                     RedirectAttributes flash) {
         UsuarioData usuario = usuarioActual();
@@ -378,7 +389,13 @@ public class TareaController {
         comprobarPermisoGestionarTareas(rolDelUsuarioEnEquipo(idEquipo, usuario.getId()));
         TareaData tareaActual = tareaDeEquipo(idEquipo, idTarea);
 
-        boolean actualizaAtributos = tareaData.getEstado() != null
+        if (actualizarAsignacion && idUsuarioAsignado != null && equipoService.usuariosEquipo(idEquipo).stream()
+                .noneMatch(miembro -> idUsuarioAsignado.equals(miembro.getId()))) {
+            throw new UsuarioAsignadoNoMiembroEquipoException();
+        }
+
+        boolean actualizaAtributos = actualizarAsignacion
+                || tareaData.getEstado() != null
                 || tareaData.getDificultad() != null
                 || tareaData.getPrioridad() != null
                 || tareaData.getDuracion() != null;
@@ -387,8 +404,9 @@ public class TareaController {
             String dificultadFinal = tareaData.getDificultad() != null ? tareaData.getDificultad() : tareaActual.getDificultad();
             String prioridadFinal = tareaData.getPrioridad() != null ? tareaData.getPrioridad() : tareaActual.getPrioridad();
             Integer duracionFinal = tareaData.getDuracion() != null ? tareaData.getDuracion() : tareaActual.getDuracion();
+            Long responsableFinal = actualizarAsignacion ? idUsuarioAsignado : tareaActual.getUsuarioId();
             tareaService.modificarTareaEquipo(idEquipo, usuario.getId(), idTarea, tareaData.getTitulo(),
-                    estadoFinal, dificultadFinal, prioridadFinal, duracionFinal, tareaActual.getUsuarioId());
+                    estadoFinal, dificultadFinal, prioridadFinal, duracionFinal, responsableFinal);
         } else {
             tareaService.modificarTareaEquipo(idEquipo, usuario.getId(), idTarea, tareaData.getTitulo());
         }

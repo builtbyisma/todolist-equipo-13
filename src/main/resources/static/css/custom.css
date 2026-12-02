@@ -922,7 +922,7 @@ h1, h2, h3, h4, h5 {
     .td-team-tasks-table .td-assign-form {
         flex: 1 1 auto;
         display: flex !important;
-        gap: 0.4rem !important;
+        gap: 0 !important;
     }
 
     .td-team-tasks-table .td-assign-form .form-select {
@@ -1936,4 +1936,137 @@ body.td-auth-body .td-card {
         flex: 0 0 84vw;
         min-width: 265px;
     }
+}
+
+/* Control unificado de asignación de responsable en tareas de equipo */
+.td-assign-form {
+    display: inline-flex;
+    align-items: stretch;
+    gap: 0;
+}
+
+/* Pill desplegable de responsable en tarjetas Kanban de equipo */
+.td-kanban-assignee-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    max-width: 100%;
+    padding: 0.24rem 0.65rem;
+    font-size: 0.78rem;
+    font-weight: 500;
+    border-radius: 999px;
+    border: 1px solid var(--td-primary-border);
+    background-color: var(--td-primary-soft);
+    color: var(--td-primary);
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.td-kanban-assignee-pill:hover,
+.td-kanban-assignee-pill[aria-expanded="true"] {
+    background-color: var(--td-primary);
+    border-color: var(--td-primary);
+    color: #ffffff;
+}
+
+.td-kanban-assignee-pill.td-kanban-assignee-empty {
+    background-color: var(--td-surface-hover);
+    border-color: var(--td-border-strong);
+    color: var(--td-text-muted);
+}
+
+.td-kanban-assignee-pill.td-kanban-assignee-empty:hover,
+.td-kanban-assignee-pill.td-kanban-assignee-empty[aria-expanded="true"] {
+    background-color: var(--td-border);
+    color: var(--td-text);
+}
+
+.td-kanban-assignee-pill::after {
+    margin-left: 0.15rem;
+    font-size: 0.72rem;
+    opacity: 0.8;
+}
+
+.td-kanban-assignee-menu {
+    min-width: 185px;
+    padding: 0.35rem;
+    border-radius: var(--td-radius);
+    border: 1px solid var(--td-border);
+    font-size: 0.84rem;
+}
+
+.td-kanban-assignee-menu .dropdown-item {
+    border-radius: 6px;
+    padding: 0.38rem 0.65rem;
+}
+
+[data-bs-theme="dark"] .td-kanban-assignee-pill {
+    background-color: rgba(59, 130, 246, 0.18);
+    border-color: rgba(96, 165, 250, 0.35);
+    color: #93c5fd;
+}
+
+[data-bs-theme="dark"] .td-kanban-assignee-pill:hover,
+[data-bs-theme="dark"] .td-kanban-assignee-pill[aria-expanded="true"] {
+    background-color: var(--td-primary);
+    border-color: var(--td-primary);
+    color: #ffffff;
+}
+
+[data-bs-theme="dark"] .td-kanban-assignee-pill.td-kanban-assignee-empty {
+    background-color: rgba(148, 163, 184, 0.12);
+    border-color: #334155;
+    color: #94a3b8;
+}
+
+[data-bs-theme="dark"] .td-kanban-assignee-pill.td-kanban-assignee-empty:hover,
+[data-bs-theme="dark"] .td-kanban-assignee-pill.td-kanban-assignee-empty[aria-expanded="true"] {
+    background-color: rgba(148, 163, 184, 0.22);
+    color: #e2e8f0;
+}
+
+.td-assign-select {
+    height: 32px;
+    min-width: 175px;
+    padding: 0 2.15rem 0 0.7rem !important;
+    font-size: 0.84rem;
+    line-height: 30px;
+    border-radius: 8px 0 0 8px !important;
+    border-right: 0 !important;
+}
+
+.td-assign-btn {
+    height: 32px;
+    padding: 0 0.7rem;
+    font-size: 0.82rem;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    border-radius: 0 8px 8px 0 !important;
+    color: var(--td-primary);
+    background-color: var(--td-primary-soft);
+    border: 1px solid var(--td-border-strong);
+    border-left-color: var(--td-border);
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.td-assign-btn:hover,
+.td-assign-btn:focus {
+    background-color: var(--td-primary);
+    border-color: var(--td-primary);
+    color: #ffffff;
+}
+
+[data-bs-theme="dark"] .td-assign-btn {
+    background-color: rgba(37, 99, 235, 0.18);
+    border-color: #334155;
+    color: #93c5fd;
+}
+
+[data-bs-theme="dark"] .td-assign-btn:hover,
+[data-bs-theme="dark"] .td-assign-btn:focus {
+    background-color: var(--td-primary);
+    border-color: var(--td-primary);
+    color: #ffffff;
 }

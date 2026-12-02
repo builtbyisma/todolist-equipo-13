@@ -80,16 +80,20 @@
                     <td class="text-end" th:if="${puedeGestionarTareas or puedeAsignarsePropio}">
                         <div class="d-inline-flex flex-wrap align-items-center justify-content-end gap-2">
                             <form th:if="${puedeGestionarTareas}" method="post"
-                                  class="d-inline-flex align-items-center gap-1 td-assign-form"
+                                  class="d-inline-flex align-items-center td-assign-form"
                                   th:action="@{/equipos/{id}/tareas/{idTarea}/asignar(id=${equipo.id},idTarea=${tarea.id})}">
-                                <select class="form-select form-select-sm" style="min-width: 150px;" name="idUsuarioAsignado">
+                                <select class="form-select form-select-sm td-assign-select" name="idUsuarioAsignado"
+                                        aria-label="Asignar responsable">
                                     <option value="" th:selected="${tarea.usuarioId == null}">Sin asignar</option>
                                     <option th:each="miembro : ${nombresMiembros}"
                                             th:value="${miembro.key}"
                                             th:text="${miembro.value}"
                                             th:selected="${miembro.key == tarea.usuarioId}"></option>
                                 </select>
-                                <button class="btn btn-sm btn-outline-primary text-nowrap" type="submit">Guardar asignación</button>
+                                <button class="btn btn-sm td-assign-btn text-nowrap" type="submit" title="Guardar asignación">
+                                    <i class="bi bi-check2"></i>
+                                    <span>Asignar</span>
+                                </button>
                             </form>
 
                             <form th:if="${!puedeGestionarTareas and puedeAsignarsePropio and tarea.usuarioId == null}"
@@ -108,7 +112,7 @@
                             <a th:if="${puedeGestionarTareas}" class="btn td-icon-btn td-icon-btn-edit"
                                title="Modificar tarea" aria-label="Modificar"
                                data-bs-toggle="modal" data-bs-target="#modalEditarTareaEquipo"
-                               th:attr="data-titulo=${tarea.titulo},data-estado=${tarea.estado},data-dificultad=${tarea.dificultad},data-prioridad=${tarea.prioridad},data-duracion=${tarea.duracion},data-edit-action=@{/equipos/{id}/tareas/{idTarea}/editar(id=${equipo.id},idTarea=${tarea.id})}"
+                               th:attr="data-titulo=${tarea.titulo},data-estado=${tarea.estado},data-dificultad=${tarea.dificultad},data-prioridad=${tarea.prioridad},data-duracion=${tarea.duracion},data-usuario-id=${tarea.usuarioId},data-edit-action=@{/equipos/{id}/tareas/{idTarea}/editar(id=${equipo.id},idTarea=${tarea.id})}"
                                th:href="@{/equipos/{id}/tareas/{idTarea}/editar(id=${equipo.id},idTarea=${tarea.id})}">
                                 <i class="bi bi-pencil"></i>
                             </a>
@@ -180,12 +184,47 @@
                         <div th:replace="fragments :: duracionTarea(${tarea.duracion})"></div>
                     </div>
 
-                    <div class="td-kanban-card-assignee">
+                    <div class="td-kanban-card-assignee" th:if="${!puedeGestionarTareas}">
                         <i class="bi bi-person-circle"></i>
                         <span class="badge rounded-pill td-prio-low" th:if="${tarea.usuarioId == null}">Sin asignar</span>
                         <span class="badge rounded-pill td-estado-progreso"
                               th:if="${tarea.usuarioId != null}"
                               th:text="${nombreResponsable}"></span>
+                    </div>
+
+                    <div class="dropdown td-kanban-assignee-dropdown" th:if="${puedeGestionarTareas}">
+                        <button class="td-kanban-assignee-pill dropdown-toggle" type="button"
+                                data-bs-toggle="dropdown" aria-expanded="false"
+                                th:classappend="${tarea.usuarioId == null} ? 'td-kanban-assignee-empty' : ''"
+                                title="Cambiar responsable">
+                            <i class="bi bi-person-circle"></i>
+                            <span class="text-truncate" th:text="${nombreResponsable}">Sin asignar</span>
+                        </button>
+                        <ul class="dropdown-menu td-kanban-assignee-menu shadow-sm">
+                            <li>
+                                <form method="post" th:action="@{/equipos/{id}/tareas/{idTarea}/asignar(id=${equipo.id},idTarea=${tarea.id})}">
+                                    <input type="hidden" name="vista" value="tablero"/>
+                                    <input type="hidden" name="idUsuarioAsignado" value=""/>
+                                    <button type="submit" class="dropdown-item d-flex align-items-center justify-content-between gap-2"
+                                            th:classappend="${tarea.usuarioId == null} ? 'active' : ''">
+                                        <span>Sin asignar</span>
+                                        <i class="bi bi-check2" th:if="${tarea.usuarioId == null}"></i>
+                                    </button>
+                                </form>
+                            </li>
+                            <li><hr class="dropdown-divider my-1"/></li>
+                            <li th:each="miembro : ${nombresMiembros}">
+                                <form method="post" th:action="@{/equipos/{id}/tareas/{idTarea}/asignar(id=${equipo.id},idTarea=${tarea.id})}">
+                                    <input type="hidden" name="vista" value="tablero"/>
+                                    <input type="hidden" name="idUsuarioAsignado" th:value="${miembro.key}"/>
+                                    <button type="submit" class="dropdown-item d-flex align-items-center justify-content-between gap-2"
+                                            th:classappend="${miembro.key == tarea.usuarioId} ? 'active' : ''">
+                                        <span class="text-truncate" th:text="${miembro.value}"></span>
+                                        <i class="bi bi-check2" th:if="${miembro.key == tarea.usuarioId}"></i>
+                                    </button>
+                                </form>
+                            </li>
+                        </ul>
                     </div>
 
                     <form th:if="${!puedeGestionarTareas and puedeAsignarsePropio and tarea.usuarioId == null}"
@@ -214,7 +253,7 @@
                             <a th:if="${puedeGestionarTareas}" class="btn td-icon-btn td-icon-btn-edit"
                                title="Modificar tarea" aria-label="Modificar"
                                data-bs-toggle="modal" data-bs-target="#modalEditarTareaEquipo"
-                               th:attr="data-titulo=${tarea.titulo},data-estado=${tarea.estado},data-dificultad=${tarea.dificultad},data-prioridad=${tarea.prioridad},data-duracion=${tarea.duracion},data-edit-action=@{/equipos/{id}/tareas/{idTarea}/editar(id=${equipo.id},idTarea=${tarea.id})}"
+                               th:attr="data-titulo=${tarea.titulo},data-estado=${tarea.estado},data-dificultad=${tarea.dificultad},data-prioridad=${tarea.prioridad},data-duracion=${tarea.duracion},data-usuario-id=${tarea.usuarioId},data-edit-action=@{/equipos/{id}/tareas/{idTarea}/editar(id=${equipo.id},idTarea=${tarea.id})}"
                                th:href="@{/equipos/{id}/tareas/{idTarea}/editar(id=${equipo.id},idTarea=${tarea.id})}">
                                 <i class="bi bi-pencil"></i>
                             </a>
@@ -351,10 +390,20 @@
             </div>
             <form id="formModalEditarTareaEquipo" method="post" action="">
                 <input type="hidden" name="vista" th:value="${vista}"/>
+                <input type="hidden" name="actualizarAsignacion" value="true"/>
                 <div class="modal-body px-4 py-3">
                     <div class="mb-3">
                         <label class="form-label" for="editarTareaEquipoTitulo">Título de la tarea</label>
                         <input class="form-control" id="editarTareaEquipoTitulo" name="titulo" required type="text"/>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="editarTareaEquipoAsignado">Responsable asignado</label>
+                        <select class="form-select" id="editarTareaEquipoAsignado" name="idUsuarioAsignado">
+                            <option value="">Sin asignar</option>
+                            <option th:each="miembro : ${nombresMiembros}"
+                                    th:value="${miembro.key}"
+                                    th:text="${miembro.value}"></option>
+                        </select>
                     </div>
                     <div class="row g-3 mb-3">
                         <div class="col-sm-4">
@@ -584,6 +633,7 @@
                 if (!trigger) return;
                 document.getElementById('formModalEditarTareaEquipo').setAttribute('action', trigger.getAttribute('data-edit-action'));
                 document.getElementById('editarTareaEquipoTitulo').value = trigger.getAttribute('data-titulo') || '';
+                document.getElementById('editarTareaEquipoAsignado').value = trigger.getAttribute('data-usuario-id') || '';
                 document.getElementById('editarTareaEquipoEstado').value = trigger.getAttribute('data-estado') || 'Pendiente';
                 document.getElementById('editarTareaEquipoDificultad').value = trigger.getAttribute('data-dificultad') || 'Trivial';
                 document.getElementById('editarTareaEquipoPrioridad').value = trigger.getAttribute('data-prioridad') || 'Low';
