@@ -24,6 +24,7 @@
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 td-toolbar">
         <form class="flex-grow-1" style="max-width: 380px;" id="formBusquedaTareas" method="get"
               th:action="@{/usuarios/{id}/tareas(id=${usuario.id})}">
+            <input type="hidden" id="vistaActual" name="vista" th:value="${vista}"/>
             <div class="input-group">
                 <span class="input-group-text bg-white border-end-0 text-muted">
                     <i class="bi bi-search"></i>
@@ -32,16 +33,34 @@
                        placeholder="Buscar tareas por título..." th:value="${busqueda}" type="search"/>
             </div>
         </form>
-        <a class="btn btn-primary d-inline-flex align-items-center gap-2"
-           th:href="@{/usuarios/{id}/tareas/nueva(id=${usuario.id})}"
-           data-bs-toggle="modal" data-bs-target="#modalNuevaTarea">
-            <i class="bi bi-plus-lg"></i>
-            <span>Nueva tarea</span>
-        </a>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <div class="td-view-switcher" role="group" aria-label="Selector de vista">
+                <a class="td-view-switcher-btn" id="btnVistaLista"
+                   th:classappend="${vista != 'tablero'} ? 'active' : ''"
+                   th:href="@{/usuarios/{id}/tareas(id=${usuario.id},vista='lista',busqueda=${#strings.isEmpty(busqueda) ? null : busqueda})}">
+                    <i class="bi bi-list-ul"></i>
+                    <span>Lista</span>
+                </a>
+                <a class="td-view-switcher-btn" id="btnVistaTablero"
+                   th:classappend="${vista == 'tablero'} ? 'active' : ''"
+                   th:href="@{/usuarios/{id}/tareas(id=${usuario.id},vista='tablero',busqueda=${#strings.isEmpty(busqueda) ? null : busqueda})}">
+                    <i class="bi bi-kanban"></i>
+                    <span>Tablero</span>
+                </a>
+            </div>
+            <a class="btn btn-primary d-inline-flex align-items-center gap-2"
+               th:href="@{/usuarios/{id}/tareas/nueva(id=${usuario.id})}"
+               data-bs-toggle="modal" data-bs-target="#modalNuevaTarea"
+               data-estado-inicial="Pendiente">
+                <i class="bi bi-plus-lg"></i>
+                <span>Nueva tarea</span>
+            </a>
+        </div>
     </div>
 
     <div id="contenedorTareas" th:fragment="contenedorTareas">
-        <div class="td-card overflow-hidden">
+        <!-- Vista tradicional de lista -->
+        <div class="td-card overflow-hidden" th:if="${vista != 'tablero'}">
             <div class="table-responsive" th:if="${!#lists.isEmpty(tareas)}">
                 <table class="table table-hover align-middle td-tasks-table">
                     <thead>
@@ -115,6 +134,80 @@
                 </p>
             </div>
         </div>
+
+        <!-- Vista de tablero Kanban (tipo Trello) -->
+        <div class="td-kanban-board" id="tableroTareas" th:if="${vista == 'tablero'}">
+            <section class="td-kanban-column"
+                     th:each="estadoCol : ${estadosTablero}"
+                     th:classappend="${estadoCol == 'Completada' ? 'td-kanban-col-completada' : estadoCol == 'En progreso' ? 'td-kanban-col-progreso' : estadoCol == 'Cancelada' ? 'td-kanban-col-cancelada' : 'td-kanban-col-pendiente'}"
+                     th:attr="data-estado=${estadoCol}">
+                <div class="td-kanban-column-header">
+                    <h2 class="td-kanban-column-title">
+                        <span class="td-kanban-dot"></span>
+                        <span th:text="${estadoCol}">Pendiente</span>
+                        <span class="td-kanban-count" th:text="${#lists.size(tableroTareas.get(estadoCol))}">0</span>
+                    </h2>
+                    <button type="button" class="td-kanban-add-btn"
+                            th:title="${'Añadir tarea en ' + estadoCol}"
+                            th:attr="aria-label=${'Añadir tarea en ' + estadoCol},data-estado-inicial=${estadoCol}"
+                            data-bs-toggle="modal" data-bs-target="#modalNuevaTarea">
+                        <i class="bi bi-plus-lg"></i>
+                    </button>
+                </div>
+
+                <div class="td-kanban-cards" th:attr="data-estado=${estadoCol}">
+                    <article class="td-kanban-card"
+                             th:each="tarea : ${tableroTareas.get(estadoCol)}"
+                             draggable="true"
+                             th:classappend="${tarea.estado == 'Completada' ? 'td-kanban-card-completada' : tarea.estado == 'Cancelada' ? 'td-kanban-card-cancelada' : ''}"
+                             th:attr="data-tarea-id=${tarea.id},data-estado=${tarea.estado},data-estado-url=@{/tareas/{id}/estado(id=${tarea.id})}">
+                        <a class="td-kanban-card-title d-inline-flex align-items-start gap-2"
+                           th:href="@{/tareas/{id}(id=${tarea.id})}"
+                           data-bs-toggle="modal" data-bs-target="#modalDetalleTarea"
+                           th:attr="data-id=${tarea.id},data-titulo=${tarea.titulo},data-estado=${tarea.estado},data-dificultad=${tarea.dificultad},data-prioridad=${tarea.prioridad},data-duracion=${tarea.duracion},data-edit-action=@{/tareas/{id}/editar(id=${tarea.id})}">
+                            <i class="bi bi-check-circle-fill text-success flex-shrink-0 mt-1"
+                               th:if="${tarea.estado == 'Completada'}"></i>
+                            <span th:text="${tarea.titulo}">Título de tarea</span>
+                        </a>
+
+                        <div class="td-kanban-card-meta">
+                            <span th:replace="fragments :: badgeDificultad(${tarea.dificultad})"></span>
+                            <span th:replace="fragments :: badgePrioridad(${tarea.prioridad})"></span>
+                        </div>
+
+                        <div th:if="${tarea.duracion != null and tarea.duracion > 0}">
+                            <div th:replace="fragments :: duracionTarea(${tarea.duracion})"></div>
+                        </div>
+
+                        <div class="td-kanban-card-footer">
+                            <div class="d-inline-flex gap-1">
+                                <a class="btn td-icon-btn td-icon-btn-view" title="Ver detalle" aria-label="Ver detalle"
+                                   th:href="@{/tareas/{id}(id=${tarea.id})}"
+                                   data-bs-toggle="modal" data-bs-target="#modalDetalleTarea"
+                                   th:attr="data-id=${tarea.id},data-titulo=${tarea.titulo},data-estado=${tarea.estado},data-dificultad=${tarea.dificultad},data-prioridad=${tarea.prioridad},data-duracion=${tarea.duracion},data-edit-action=@{/tareas/{id}/editar(id=${tarea.id})}">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                <a class="btn td-icon-btn td-icon-btn-edit" title="Editar tarea" aria-label="Editar tarea"
+                                   th:href="@{/tareas/{id}/editar(id=${tarea.id})}"
+                                   data-bs-toggle="modal" data-bs-target="#modalEditarTarea"
+                                   th:attr="data-id=${tarea.id},data-titulo=${tarea.titulo},data-estado=${tarea.estado},data-dificultad=${tarea.dificultad},data-prioridad=${tarea.prioridad},data-duracion=${tarea.duracion},data-edit-action=@{/tareas/{id}/editar(id=${tarea.id})}">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <button class="btn td-icon-btn td-icon-btn-delete" type="button" title="Borrar tarea" aria-label="Borrar tarea"
+                                        data-bs-toggle="modal" data-bs-target="#modalEliminarTarea"
+                                        th:attr="data-titulo=${tarea.titulo},data-delete-url=@{/tareas/{id}(id=${tarea.id})}">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </article>
+
+                    <div class="td-kanban-empty" th:if="${#lists.isEmpty(tableroTareas.get(estadoCol))}">
+                        Sin tareas
+                    </div>
+                </div>
+            </section>
+        </div>
     </div>
 </main>
 
@@ -127,6 +220,7 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <form method="post" th:action="@{/usuarios/{id}/tareas/nueva(id=${usuario.id})}">
+                <input type="hidden" name="vista" th:value="${vista}"/>
                 <div class="modal-body px-4 py-3">
                     <div class="mb-3">
                         <label class="form-label" for="nuevaTitulo">Título de la tarea</label>
@@ -140,6 +234,7 @@
                                 <option value="Pendiente" selected>Pendiente</option>
                                 <option value="En progreso">En progreso</option>
                                 <option value="Completada">Completada</option>
+                                <option value="Cancelada">Cancelada</option>
                             </select>
                         </div>
                         <div class="col-sm-4">
@@ -190,6 +285,7 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <form id="formModalEditarTarea" method="post" action="">
+                <input type="hidden" name="vista" th:value="${vista}"/>
                 <div class="modal-body px-4 py-3">
                     <div class="mb-3">
                         <label class="form-label" for="editarTitulo">Título de la tarea</label>
@@ -202,6 +298,7 @@
                                 <option value="Pendiente">Pendiente</option>
                                 <option value="En progreso">En progreso</option>
                                 <option value="Completada">Completada</option>
+                                <option value="Cancelada">Cancelada</option>
                             </select>
                         </div>
                         <div class="col-sm-4">
@@ -318,7 +415,9 @@
     }
 
     function actualizarListadoTareas(urlBase, termino) {
-        var url = urlBase + '?busqueda=' + encodeURIComponent(termino || '');
+        var vistaInput = document.getElementById('vistaActual');
+        var vista = vistaInput ? vistaInput.value : 'lista';
+        var url = urlBase + '?vista=' + encodeURIComponent(vista) + '&busqueda=' + encodeURIComponent(termino || '');
         fetch(url, {
             headers: {
                 'X-Requested-With': 'XMLHttpRequest'
@@ -334,13 +433,91 @@
                 var contenedor = document.getElementById('contenedorTareas');
                 if (contenedor) {
                     contenedor.outerHTML = html;
+                    inicializarTableroKanban();
                 }
             });
+    }
+
+    function cambiarEstadoTarjetaPersonal(urlEstado, nuevoEstado) {
+        var body = new URLSearchParams();
+        body.append('estado', nuevoEstado);
+        fetch(urlEstado, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: body.toString()
+        }).then(function (res) {
+            if (!res.ok) {
+                throw new Error('No se pudo actualizar el estado');
+            }
+            var formBusqueda = document.getElementById('formBusquedaTareas');
+            var inputBusqueda = document.getElementById('busquedaTareas');
+            if (formBusqueda) {
+                actualizarListadoTareas(formBusqueda.getAttribute('action'), inputBusqueda ? inputBusqueda.value : '');
+            } else {
+                location.reload();
+            }
+        }).catch(function () {
+            location.reload();
+        });
+    }
+
+    function inicializarTableroKanban() {
+        var tablero = document.getElementById('tableroTareas');
+        if (!tablero) return;
+
+        var tarjetaArrastrada = null;
+
+        tablero.querySelectorAll('.td-kanban-card[draggable="true"]').forEach(function (card) {
+            card.addEventListener('dragstart', function (event) {
+                tarjetaArrastrada = card;
+                card.classList.add('td-kanban-card-dragging');
+                if (event.dataTransfer) {
+                    event.dataTransfer.effectAllowed = 'move';
+                    event.dataTransfer.setData('text/plain', card.getAttribute('data-tarea-id') || '');
+                }
+            });
+            card.addEventListener('dragend', function () {
+                card.classList.remove('td-kanban-card-dragging');
+                tarjetaArrastrada = null;
+                tablero.querySelectorAll('.td-kanban-column').forEach(function (col) {
+                    col.classList.remove('td-kanban-drop-active');
+                });
+            });
+        });
+
+        tablero.querySelectorAll('.td-kanban-column').forEach(function (col) {
+            col.addEventListener('dragover', function (event) {
+                if (!tarjetaArrastrada) return;
+                event.preventDefault();
+                if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+                col.classList.add('td-kanban-drop-active');
+            });
+            col.addEventListener('dragleave', function (event) {
+                if (!col.contains(event.relatedTarget)) {
+                    col.classList.remove('td-kanban-drop-active');
+                }
+            });
+            col.addEventListener('drop', function (event) {
+                event.preventDefault();
+                col.classList.remove('td-kanban-drop-active');
+                if (!tarjetaArrastrada) return;
+                var nuevoEstado = col.getAttribute('data-estado');
+                var estadoActual = tarjetaArrastrada.getAttribute('data-estado');
+                var urlEstado = tarjetaArrastrada.getAttribute('data-estado-url');
+                if (nuevoEstado && urlEstado && nuevoEstado !== estadoActual) {
+                    cambiarEstadoTarjetaPersonal(urlEstado, nuevoEstado);
+                }
+            });
+        });
     }
 
     function claseEstado(estado) {
         if (estado === 'Completada') return 'td-estado-completada';
         if (estado === 'En progreso') return 'td-estado-progreso';
+        if (estado === 'Cancelada') return 'td-estado-cancelada';
         return 'td-estado-pendiente';
     }
 
@@ -426,9 +603,20 @@
             });
         }
 
-        // Enfocar título al abrir el modal de nueva tarea
+        // Inicializar drag & drop y selectores rápidos del tablero Kanban
+        inicializarTableroKanban();
+
+        // Preseleccionar estado y enfocar título al abrir el modal de nueva tarea
         var modalNueva = document.getElementById('modalNuevaTarea');
         if (modalNueva) {
+            modalNueva.addEventListener('show.bs.modal', function (event) {
+                var trigger = event.relatedTarget;
+                var estadoInicial = trigger ? trigger.getAttribute('data-estado-inicial') : null;
+                var selectEstado = document.getElementById('nuevoEstado');
+                if (selectEstado) {
+                    selectEstado.value = estadoInicial || 'Pendiente';
+                }
+            });
             modalNueva.addEventListener('shown.bs.modal', function () {
                 var input = document.getElementById('nuevaTitulo');
                 if (input) input.focus();
