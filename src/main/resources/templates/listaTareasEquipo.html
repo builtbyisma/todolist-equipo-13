@@ -20,12 +20,29 @@
             <h1 class="td-page-title">Tareas del equipo <span th:text="${equipo.nombre}"></span></h1>
             <p class="td-page-subtitle">Gestiona y asigna tareas compartidas con el equipo</p>
         </div>
-        <a class="btn btn-primary d-inline-flex align-items-center gap-2" th:if="${puedeGestionarTareas}"
-           data-bs-toggle="modal" data-bs-target="#modalNuevaTareaEquipo"
-           th:href="@{/equipos/{id}/tareas/nueva(id=${equipo.id})}">
-            <i class="bi bi-plus-lg"></i>
-            <span>Nueva tarea</span>
-        </a>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <div class="td-view-switcher" role="group" aria-label="Selector de vista">
+                <a class="td-view-switcher-btn" id="btnVistaListaEquipo"
+                   th:classappend="${vista != 'tablero'} ? 'active' : ''"
+                   th:href="@{/equipos/{id}/tareas(id=${equipo.id},vista='lista')}">
+                    <i class="bi bi-list-ul"></i>
+                    <span>Lista</span>
+                </a>
+                <a class="td-view-switcher-btn" id="btnVistaTableroEquipo"
+                   th:classappend="${vista == 'tablero'} ? 'active' : ''"
+                   th:href="@{/equipos/{id}/tareas(id=${equipo.id},vista='tablero')}">
+                    <i class="bi bi-kanban"></i>
+                    <span>Tablero</span>
+                </a>
+            </div>
+            <a class="btn btn-primary d-inline-flex align-items-center gap-2" th:if="${puedeGestionarTareas}"
+               data-bs-toggle="modal" data-bs-target="#modalNuevaTareaEquipo"
+               data-estado-inicial="Pendiente"
+               th:href="@{/equipos/{id}/tareas/nueva(id=${equipo.id})}">
+                <i class="bi bi-plus-lg"></i>
+                <span>Nueva tarea</span>
+            </a>
+        </div>
     </div>
 
     <div class="td-toast-container" th:if="${mensaje}">
@@ -37,7 +54,8 @@
         </div>
     </div>
 
-    <div class="td-card overflow-hidden">
+    <!-- Vista tradicional de lista -->
+    <div class="td-card overflow-hidden" th:if="${vista != 'tablero'}">
         <div class="table-responsive" th:if="${!#lists.isEmpty(tareas)}">
             <table class="table table-hover align-middle td-team-tasks-table">
                 <thead>
@@ -90,10 +108,17 @@
                             <a th:if="${puedeGestionarTareas}" class="btn td-icon-btn td-icon-btn-edit"
                                title="Modificar tarea" aria-label="Modificar"
                                data-bs-toggle="modal" data-bs-target="#modalEditarTareaEquipo"
-                               th:attr="data-titulo=${tarea.titulo},data-edit-action=@{/equipos/{id}/tareas/{idTarea}/editar(id=${equipo.id},idTarea=${tarea.id})}"
+                               th:attr="data-titulo=${tarea.titulo},data-estado=${tarea.estado},data-dificultad=${tarea.dificultad},data-prioridad=${tarea.prioridad},data-duracion=${tarea.duracion},data-edit-action=@{/equipos/{id}/tareas/{idTarea}/editar(id=${equipo.id},idTarea=${tarea.id})}"
                                th:href="@{/equipos/{id}/tareas/{idTarea}/editar(id=${equipo.id},idTarea=${tarea.id})}">
                                 <i class="bi bi-pencil"></i>
                             </a>
+
+                            <button th:if="${puedeEliminarTareas}" class="btn td-icon-btn td-icon-btn-delete"
+                                    type="button" title="Eliminar tarea" aria-label="Eliminar tarea"
+                                    data-bs-toggle="modal" data-bs-target="#modalEliminarTareaEquipo"
+                                    th:attr="data-titulo=${tarea.titulo},data-delete-url=@{/equipos/{id}/tareas/{idTarea}(id=${equipo.id},idTarea=${tarea.id})}">
+                                <i class="bi bi-trash"></i>
+                            </button>
                         </div>
                     </td>
                 </tr>
@@ -109,7 +134,146 @@
             <p class="text-muted mb-0">Este equipo no tiene tareas.</p>
         </div>
     </div>
+
+    <!-- Vista de tablero Kanban (tipo Trello) -->
+    <div class="td-kanban-board" id="tableroTareasEquipo" th:if="${vista == 'tablero'}">
+        <section class="td-kanban-column"
+                 th:each="estadoCol : ${estadosTablero}"
+                 th:classappend="${estadoCol == 'Completada' ? 'td-kanban-col-completada' : estadoCol == 'En progreso' ? 'td-kanban-col-progreso' : estadoCol == 'Cancelada' ? 'td-kanban-col-cancelada' : 'td-kanban-col-pendiente'}"
+                 th:attr="data-estado=${estadoCol}">
+            <div class="td-kanban-column-header">
+                <h2 class="td-kanban-column-title">
+                    <span class="td-kanban-dot"></span>
+                    <span th:text="${estadoCol}">Pendiente</span>
+                    <span class="td-kanban-count" th:text="${#lists.size(tableroTareas.get(estadoCol))}">0</span>
+                </h2>
+                <button th:if="${puedeGestionarTareas}" type="button" class="td-kanban-add-btn"
+                        th:title="${'Añadir tarea en ' + estadoCol}"
+                        th:attr="aria-label=${'Añadir tarea en ' + estadoCol},data-estado-inicial=${estadoCol}"
+                        data-bs-toggle="modal" data-bs-target="#modalNuevaTareaEquipo">
+                    <i class="bi bi-plus-lg"></i>
+                </button>
+            </div>
+
+            <div class="td-kanban-cards" th:attr="data-estado=${estadoCol}">
+                <article class="td-kanban-card"
+                         th:each="tarea : ${tableroTareas.get(estadoCol)}"
+                         th:with="puedeMover=${puedeGestionarTareas or (puedeAsignarsePropio and tarea.usuarioId == usuario.id)},nombreResponsable=${tarea.usuarioId == null ? 'Sin asignar' : (nombresMiembros.containsKey(tarea.usuarioId) ? nombresMiembros[tarea.usuarioId] : 'Usuario #' + tarea.usuarioId)}"
+                         th:classappend="${tarea.estado == 'Completada' ? 'td-kanban-card-completada' : tarea.estado == 'Cancelada' ? 'td-kanban-card-cancelada' : ''}"
+                         th:attr="draggable=${puedeMover},data-tarea-id=${tarea.id},data-estado=${tarea.estado},data-estado-url=@{/equipos/{id}/tareas/{idTarea}/estado(id=${equipo.id},idTarea=${tarea.id})}">
+
+                    <a class="td-kanban-card-title d-inline-flex align-items-start gap-2"
+                       href="#"
+                       data-bs-toggle="modal" data-bs-target="#modalDetalleTareaEquipo"
+                       th:attr="data-titulo=${tarea.titulo},data-estado=${tarea.estado},data-dificultad=${tarea.dificultad},data-prioridad=${tarea.prioridad},data-duracion=${tarea.duracion},data-responsable=${nombreResponsable}">
+                        <i class="bi bi-check-circle-fill text-success flex-shrink-0 mt-1"
+                           th:if="${tarea.estado == 'Completada'}"></i>
+                        <span th:text="${tarea.titulo}">Título de tarea</span>
+                    </a>
+
+                    <div class="td-kanban-card-meta">
+                        <span th:replace="fragments :: badgeDificultad(${tarea.dificultad})"></span>
+                        <span th:replace="fragments :: badgePrioridad(${tarea.prioridad})"></span>
+                    </div>
+
+                    <div th:if="${tarea.duracion != null and tarea.duracion > 0}">
+                        <div th:replace="fragments :: duracionTarea(${tarea.duracion})"></div>
+                    </div>
+
+                    <div class="td-kanban-card-assignee">
+                        <i class="bi bi-person-circle"></i>
+                        <span class="badge rounded-pill td-prio-low" th:if="${tarea.usuarioId == null}">Sin asignar</span>
+                        <span class="badge rounded-pill td-estado-progreso"
+                              th:if="${tarea.usuarioId != null}"
+                              th:text="${nombreResponsable}"></span>
+                    </div>
+
+                    <form th:if="${!puedeGestionarTareas and puedeAsignarsePropio and tarea.usuarioId == null}"
+                          method="post" class="d-inline"
+                          th:action="@{/equipos/{id}/tareas/{idTarea}/asignar(id=${equipo.id},idTarea=${tarea.id})}">
+                        <input type="hidden" name="vista" value="tablero"/>
+                        <input type="hidden" name="idUsuarioAsignado" th:value="${usuario.id}"/>
+                        <button class="btn btn-sm btn-outline-primary w-100" type="submit">Asignarme</button>
+                    </form>
+
+                    <form th:if="${!puedeGestionarTareas and puedeAsignarsePropio and tarea.usuarioId == usuario.id}"
+                          method="post" class="d-inline"
+                          th:action="@{/equipos/{id}/tareas/{idTarea}/asignar(id=${equipo.id},idTarea=${tarea.id})}">
+                        <input type="hidden" name="vista" value="tablero"/>
+                        <button class="btn btn-sm btn-outline-secondary w-100" type="submit">Desasignarme</button>
+                    </form>
+
+                    <div class="td-kanban-card-footer">
+                        <div class="d-inline-flex gap-1">
+                            <button class="btn td-icon-btn td-icon-btn-view" type="button"
+                                    title="Ver detalle" aria-label="Ver detalle"
+                                    data-bs-toggle="modal" data-bs-target="#modalDetalleTareaEquipo"
+                                    th:attr="data-titulo=${tarea.titulo},data-estado=${tarea.estado},data-dificultad=${tarea.dificultad},data-prioridad=${tarea.prioridad},data-duracion=${tarea.duracion},data-responsable=${nombreResponsable}">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                            <a th:if="${puedeGestionarTareas}" class="btn td-icon-btn td-icon-btn-edit"
+                               title="Modificar tarea" aria-label="Modificar"
+                               data-bs-toggle="modal" data-bs-target="#modalEditarTareaEquipo"
+                               th:attr="data-titulo=${tarea.titulo},data-estado=${tarea.estado},data-dificultad=${tarea.dificultad},data-prioridad=${tarea.prioridad},data-duracion=${tarea.duracion},data-edit-action=@{/equipos/{id}/tareas/{idTarea}/editar(id=${equipo.id},idTarea=${tarea.id})}"
+                               th:href="@{/equipos/{id}/tareas/{idTarea}/editar(id=${equipo.id},idTarea=${tarea.id})}">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            <button th:if="${puedeEliminarTareas}" class="btn td-icon-btn td-icon-btn-delete"
+                                    type="button" title="Eliminar tarea" aria-label="Eliminar tarea"
+                                    data-bs-toggle="modal" data-bs-target="#modalEliminarTareaEquipo"
+                                    th:attr="data-titulo=${tarea.titulo},data-delete-url=@{/equipos/{id}/tareas/{idTarea}(id=${equipo.id},idTarea=${tarea.id})}">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                </article>
+
+                <div class="td-kanban-empty" th:if="${#lists.isEmpty(tableroTareas.get(estadoCol))}">
+                    Sin tareas
+                </div>
+            </div>
+        </section>
+    </div>
 </main>
+
+<!-- Modal: Detalle de tarea de equipo -->
+<div class="modal fade" id="modalDetalleTareaEquipo" tabindex="-1" aria-labelledby="modalDetalleTareaEquipoLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow" style="border-radius: var(--td-radius-lg);">
+            <div class="modal-header border-bottom px-4 py-3">
+                <div>
+                    <div class="small text-muted">Detalle de tarea del equipo</div>
+                    <h2 class="modal-title h5 mb-0" id="modalDetalleTareaEquipoLabel"></h2>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body px-4 py-3">
+                <dl class="row mb-0 gy-2">
+                    <dt class="col-4 text-muted fw-medium small">Título</dt>
+                    <dd class="col-8 mb-2 fw-medium" id="detalleEquipoTitulo"></dd>
+
+                    <dt class="col-4 text-muted fw-medium small">Responsable</dt>
+                    <dd class="col-8 mb-2" id="detalleEquipoResponsable"></dd>
+
+                    <dt class="col-4 text-muted fw-medium small">Estado</dt>
+                    <dd class="col-8 mb-2"><span id="detalleEquipoEstado" class="badge rounded-pill td-badge-estado"></span></dd>
+
+                    <dt class="col-4 text-muted fw-medium small">Dificultad</dt>
+                    <dd class="col-8 mb-2"><span id="detalleEquipoDificultad" class="badge td-badge-dificultad"></span></dd>
+
+                    <dt class="col-4 text-muted fw-medium small">Prioridad</dt>
+                    <dd class="col-8 mb-2"><span id="detalleEquipoPrioridad" class="badge rounded-pill"></span></dd>
+
+                    <dt class="col-4 text-muted fw-medium small">Duración</dt>
+                    <dd class="col-8 mb-0" id="detalleEquipoDuracion"></dd>
+                </dl>
+            </div>
+            <div class="modal-footer border-top px-4 py-3">
+                <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cerrar</button>
+            </div>
+        </div>
+    </div>
+</div>
 
 <!-- Modal: Nueva tarea de equipo -->
 <div class="modal fade" id="modalNuevaTareaEquipo" tabindex="-1" aria-labelledby="modalNuevaTareaEquipoLabel"
@@ -121,11 +285,50 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <form method="post" th:action="@{/equipos/{id}/tareas/nueva(id=${equipo.id})}">
+                <input type="hidden" name="vista" th:value="${vista}"/>
                 <div class="modal-body px-4 py-3">
-                    <div class="mb-2">
+                    <div class="mb-3">
                         <label class="form-label" for="nuevaTareaEquipoTitulo">Título de la tarea</label>
                         <input class="form-control" id="nuevaTareaEquipoTitulo" name="titulo"
                                placeholder="Ej. Revisar entrega" required type="text"/>
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-sm-4">
+                            <label class="form-label" for="nuevaTareaEquipoEstado">Estado</label>
+                            <select class="form-select" id="nuevaTareaEquipoEstado" name="estado">
+                                <option value="Pendiente" selected>Pendiente</option>
+                                <option value="En progreso">En progreso</option>
+                                <option value="Completada">Completada</option>
+                                <option value="Cancelada">Cancelada</option>
+                            </select>
+                        </div>
+                        <div class="col-sm-4">
+                            <label class="form-label" for="nuevaTareaEquipoDificultad">Dificultad</label>
+                            <select class="form-select" id="nuevaTareaEquipoDificultad" name="dificultad">
+                                <option value="Trivial" selected>Trivial</option>
+                                <option value="Baja">Baja</option>
+                                <option value="Moderada">Moderada</option>
+                                <option value="Alta">Alta</option>
+                                <option value="Crítica">Crítica</option>
+                            </select>
+                        </div>
+                        <div class="col-sm-4">
+                            <label class="form-label" for="nuevaTareaEquipoPrioridad">Prioridad</label>
+                            <select class="form-select" id="nuevaTareaEquipoPrioridad" name="prioridad">
+                                <option value="Low" selected>Low</option>
+                                <option value="Medium">Medium</option>
+                                <option value="High">High</option>
+                                <option value="Critical">Critical</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="form-label" for="nuevaTareaEquipoDuracion">Duración estimada</label>
+                        <div class="input-group">
+                            <input class="form-control" id="nuevaTareaEquipoDuracion" name="duracion" type="number"
+                                   min="0" step="5" placeholder="Sin duración estimada"/>
+                            <span class="input-group-text">minutos</span>
+                        </div>
                     </div>
                 </div>
                 <div class="modal-footer border-top px-4 py-3">
@@ -147,10 +350,49 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <form id="formModalEditarTareaEquipo" method="post" action="">
+                <input type="hidden" name="vista" th:value="${vista}"/>
                 <div class="modal-body px-4 py-3">
-                    <div class="mb-2">
+                    <div class="mb-3">
                         <label class="form-label" for="editarTareaEquipoTitulo">Título de la tarea</label>
                         <input class="form-control" id="editarTareaEquipoTitulo" name="titulo" required type="text"/>
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-sm-4">
+                            <label class="form-label" for="editarTareaEquipoEstado">Estado</label>
+                            <select class="form-select" id="editarTareaEquipoEstado" name="estado">
+                                <option value="Pendiente">Pendiente</option>
+                                <option value="En progreso">En progreso</option>
+                                <option value="Completada">Completada</option>
+                                <option value="Cancelada">Cancelada</option>
+                            </select>
+                        </div>
+                        <div class="col-sm-4">
+                            <label class="form-label" for="editarTareaEquipoDificultad">Dificultad</label>
+                            <select class="form-select" id="editarTareaEquipoDificultad" name="dificultad">
+                                <option value="Trivial">Trivial</option>
+                                <option value="Baja">Baja</option>
+                                <option value="Moderada">Moderada</option>
+                                <option value="Alta">Alta</option>
+                                <option value="Crítica">Crítica</option>
+                            </select>
+                        </div>
+                        <div class="col-sm-4">
+                            <label class="form-label" for="editarTareaEquipoPrioridad">Prioridad</label>
+                            <select class="form-select" id="editarTareaEquipoPrioridad" name="prioridad">
+                                <option value="Low">Low</option>
+                                <option value="Medium">Medium</option>
+                                <option value="High">High</option>
+                                <option value="Critical">Critical</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="form-label" for="editarTareaEquipoDuracion">Duración estimada</label>
+                        <div class="input-group">
+                            <input class="form-control" id="editarTareaEquipoDuracion" name="duracion" type="number"
+                                   min="0" step="5" placeholder="Sin duración estimada"/>
+                            <span class="input-group-text">minutos</span>
+                        </div>
                     </div>
                 </div>
                 <div class="modal-footer border-top px-4 py-3">
@@ -162,18 +404,179 @@
     </div>
 </div>
 
+<!-- Modal: Confirmar eliminación de tarea de equipo -->
+<div class="modal fade" id="modalEliminarTareaEquipo" tabindex="-1" aria-labelledby="modalEliminarTareaEquipoLabel"
+     aria-hidden="true" th:if="${puedeEliminarTareas}">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content border-0 shadow" style="border-radius: var(--td-radius-lg);">
+            <div class="modal-body text-center px-4 pt-4 pb-3">
+                <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-3"
+                     style="width: 48px; height: 48px; background-color: var(--td-danger-soft); color: var(--td-danger);">
+                    <i class="bi bi-trash fs-5"></i>
+                </div>
+                <h2 class="h5 mb-2" id="modalEliminarTareaEquipoLabel">Eliminar tarea</h2>
+                <p class="text-muted small mb-0">
+                    ¿Seguro que quieres eliminar <strong class="text-dark" id="eliminarTareaEquipoTitulo"></strong>? Esta acción no se puede deshacer.
+                </p>
+            </div>
+            <div class="modal-footer border-0 justify-content-center gap-2 px-4 pb-4 pt-1">
+                <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-danger" id="btnConfirmarEliminarTareaEquipo">Eliminar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <div th:replace="fragments :: javascript"></div>
 
-<script type="text/javascript" th:if="${puedeGestionarTareas}">
+<script type="text/javascript">
+    function claseEstadoEquipo(estado) {
+        if (estado === 'Completada') return 'td-estado-completada';
+        if (estado === 'En progreso') return 'td-estado-progreso';
+        if (estado === 'Cancelada') return 'td-estado-cancelada';
+        return 'td-estado-pendiente';
+    }
+
+    function claseDificultadEquipo(dificultad) {
+        if (dificultad === 'Crítica') return 'td-dif-critica';
+        if (dificultad === 'Alta') return 'td-dif-alta';
+        if (dificultad === 'Moderada') return 'td-dif-moderada';
+        if (dificultad === 'Baja') return 'td-dif-baja';
+        return 'td-dif-trivial';
+    }
+
+    function clasePrioridadEquipo(prioridad) {
+        if (prioridad === 'Critical') return 'td-prio-critical';
+        if (prioridad === 'High') return 'td-prio-high';
+        if (prioridad === 'Medium') return 'td-prio-medium';
+        return 'td-prio-low';
+    }
+
+    function cambiarEstadoTarjetaEquipo(urlEstado, nuevoEstado) {
+        var body = new URLSearchParams();
+        body.append('estado', nuevoEstado);
+        fetch(urlEstado, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: body.toString()
+        }).then(function () {
+            location.reload();
+        }).catch(function () {
+            location.reload();
+        });
+    }
+
     document.addEventListener('DOMContentLoaded', function () {
+        // Tablero Kanban de equipo: drag & drop y selectores rápidos
+        var tablero = document.getElementById('tableroTareasEquipo');
+        if (tablero) {
+            var tarjetaArrastrada = null;
+
+            tablero.querySelectorAll('.td-kanban-card[draggable="true"]').forEach(function (card) {
+                card.addEventListener('dragstart', function (event) {
+                    tarjetaArrastrada = card;
+                    card.classList.add('td-kanban-card-dragging');
+                    if (event.dataTransfer) {
+                        event.dataTransfer.effectAllowed = 'move';
+                        event.dataTransfer.setData('text/plain', card.getAttribute('data-tarea-id') || '');
+                    }
+                });
+                card.addEventListener('dragend', function () {
+                    card.classList.remove('td-kanban-card-dragging');
+                    tarjetaArrastrada = null;
+                    tablero.querySelectorAll('.td-kanban-column').forEach(function (col) {
+                        col.classList.remove('td-kanban-drop-active');
+                    });
+                });
+            });
+
+            tablero.querySelectorAll('.td-kanban-column').forEach(function (col) {
+                col.addEventListener('dragover', function (event) {
+                    if (!tarjetaArrastrada) return;
+                    event.preventDefault();
+                    if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+                    col.classList.add('td-kanban-drop-active');
+                });
+                col.addEventListener('dragleave', function (event) {
+                    if (!col.contains(event.relatedTarget)) {
+                        col.classList.remove('td-kanban-drop-active');
+                    }
+                });
+                col.addEventListener('drop', function (event) {
+                    event.preventDefault();
+                    col.classList.remove('td-kanban-drop-active');
+                    if (!tarjetaArrastrada) return;
+                    var nuevoEstado = col.getAttribute('data-estado');
+                    var estadoActual = tarjetaArrastrada.getAttribute('data-estado');
+                    var urlEstado = tarjetaArrastrada.getAttribute('data-estado-url');
+                    if (nuevoEstado && urlEstado && nuevoEstado !== estadoActual) {
+                        cambiarEstadoTarjetaEquipo(urlEstado, nuevoEstado);
+                    }
+                });
+            });
+        }
+
+        // Modal de detalle de tarea de equipo
+        var modalDetalle = document.getElementById('modalDetalleTareaEquipo');
+        if (modalDetalle) {
+            modalDetalle.addEventListener('show.bs.modal', function (event) {
+                var trigger = event.relatedTarget;
+                if (!trigger) return;
+                var titulo = trigger.getAttribute('data-titulo') || '';
+                var estado = trigger.getAttribute('data-estado') || 'Pendiente';
+                var dificultad = trigger.getAttribute('data-dificultad') || 'Trivial';
+                var prioridad = trigger.getAttribute('data-prioridad') || 'Low';
+                var duracion = parseInt(trigger.getAttribute('data-duracion'), 10);
+                var responsable = trigger.getAttribute('data-responsable') || 'Sin asignar';
+
+                document.getElementById('modalDetalleTareaEquipoLabel').textContent = titulo;
+                document.getElementById('detalleEquipoTitulo').textContent = titulo;
+                document.getElementById('detalleEquipoResponsable').textContent = responsable;
+
+                var elEstado = document.getElementById('detalleEquipoEstado');
+                elEstado.className = 'badge rounded-pill td-badge-estado ' + claseEstadoEquipo(estado);
+                elEstado.textContent = estado;
+
+                var elDif = document.getElementById('detalleEquipoDificultad');
+                elDif.className = 'badge td-badge-dificultad ' + claseDificultadEquipo(dificultad);
+                elDif.textContent = dificultad;
+
+                var elPrio = document.getElementById('detalleEquipoPrioridad');
+                elPrio.className = 'badge rounded-pill ' + clasePrioridadEquipo(prioridad);
+                elPrio.textContent = prioridad;
+
+                var elDuracion = document.getElementById('detalleEquipoDuracion');
+                if (duracion && duracion > 0) {
+                    elDuracion.textContent = duracion >= 60
+                        ? Math.floor(duracion / 60) + ' h ' + String(duracion % 60).padStart(2, '0') + ' min'
+                        : duracion + ' min';
+                } else {
+                    elDuracion.textContent = 'Sin duración estimada';
+                }
+            });
+        }
+
+        // Modal de nueva tarea de equipo
         var modalNueva = document.getElementById('modalNuevaTareaEquipo');
         if (modalNueva) {
+            modalNueva.addEventListener('show.bs.modal', function (event) {
+                var trigger = event.relatedTarget;
+                var estadoInicial = trigger ? trigger.getAttribute('data-estado-inicial') : null;
+                var selectEstado = document.getElementById('nuevaTareaEquipoEstado');
+                if (selectEstado) {
+                    selectEstado.value = estadoInicial || 'Pendiente';
+                }
+            });
             modalNueva.addEventListener('shown.bs.modal', function () {
                 var input = document.getElementById('nuevaTareaEquipoTitulo');
                 if (input) input.focus();
             });
         }
 
+        // Modal de edición de tarea de equipo
         var modalEditar = document.getElementById('modalEditarTareaEquipo');
         if (modalEditar) {
             modalEditar.addEventListener('show.bs.modal', function (event) {
@@ -181,10 +584,38 @@
                 if (!trigger) return;
                 document.getElementById('formModalEditarTareaEquipo').setAttribute('action', trigger.getAttribute('data-edit-action'));
                 document.getElementById('editarTareaEquipoTitulo').value = trigger.getAttribute('data-titulo') || '';
+                document.getElementById('editarTareaEquipoEstado').value = trigger.getAttribute('data-estado') || 'Pendiente';
+                document.getElementById('editarTareaEquipoDificultad').value = trigger.getAttribute('data-dificultad') || 'Trivial';
+                document.getElementById('editarTareaEquipoPrioridad').value = trigger.getAttribute('data-prioridad') || 'Low';
+                var duracion = parseInt(trigger.getAttribute('data-duracion'), 10);
+                document.getElementById('editarTareaEquipoDuracion').value = (duracion && duracion > 0) ? duracion : '';
             });
             modalEditar.addEventListener('shown.bs.modal', function () {
                 var input = document.getElementById('editarTareaEquipoTitulo');
                 if (input) input.focus();
+            });
+        }
+
+        // Modal de eliminación de tarea de equipo (solo propietario)
+        var modalEliminar = document.getElementById('modalEliminarTareaEquipo');
+        var urlEliminarActual = null;
+        if (modalEliminar) {
+            modalEliminar.addEventListener('show.bs.modal', function (event) {
+                var trigger = event.relatedTarget;
+                if (!trigger) return;
+                urlEliminarActual = trigger.getAttribute('data-delete-url');
+                document.getElementById('eliminarTareaEquipoTitulo').textContent = trigger.getAttribute('data-titulo') || 'esta tarea';
+            });
+        }
+
+        var btnConfirmarEliminar = document.getElementById('btnConfirmarEliminarTareaEquipo');
+        if (btnConfirmarEliminar) {
+            btnConfirmarEliminar.addEventListener('click', function () {
+                if (urlEliminarActual) {
+                    fetch(urlEliminarActual, { method: 'DELETE' }).then(function () {
+                        location.reload();
+                    });
+                }
             });
         }
     });

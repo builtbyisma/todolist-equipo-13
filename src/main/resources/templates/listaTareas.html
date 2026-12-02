@@ -145,11 +145,11 @@
                     <h2 class="td-kanban-column-title">
                         <span class="td-kanban-dot"></span>
                         <span th:text="${estadoCol}">Pendiente</span>
-                        <span class="td-kanban-count" th:text="${#lists.size(tableroTareas[estadoCol])}">0</span>
+                        <span class="td-kanban-count" th:text="${#lists.size(tableroTareas.get(estadoCol))}">0</span>
                     </h2>
                     <button type="button" class="td-kanban-add-btn"
-                            th:title="'Añadir tarea en ' + ${estadoCol}"
-                            th:attr="aria-label='Añadir tarea en ' + ${estadoCol},data-estado-inicial=${estadoCol}"
+                            th:title="${'Añadir tarea en ' + estadoCol}"
+                            th:attr="aria-label=${'Añadir tarea en ' + estadoCol},data-estado-inicial=${estadoCol}"
                             data-bs-toggle="modal" data-bs-target="#modalNuevaTarea">
                         <i class="bi bi-plus-lg"></i>
                     </button>
@@ -157,7 +157,7 @@
 
                 <div class="td-kanban-cards" th:attr="data-estado=${estadoCol}">
                     <article class="td-kanban-card"
-                             th:each="tarea : ${tableroTareas[estadoCol]}"
+                             th:each="tarea : ${tableroTareas.get(estadoCol)}"
                              draggable="true"
                              th:classappend="${tarea.estado == 'Completada' ? 'td-kanban-card-completada' : tarea.estado == 'Cancelada' ? 'td-kanban-card-cancelada' : ''}"
                              th:attr="data-tarea-id=${tarea.id},data-estado=${tarea.estado},data-estado-url=@{/tareas/{id}/estado(id=${tarea.id})}">
@@ -180,15 +180,6 @@
                         </div>
 
                         <div class="td-kanban-card-footer">
-                            <select class="form-select form-select-sm td-kanban-status-select"
-                                    aria-label="Cambiar estado"
-                                    th:attr="data-estado-url=@{/tareas/{id}/estado(id=${tarea.id})}">
-                                <option th:each="optEstado : ${estadosTablero}"
-                                        th:value="${optEstado}"
-                                        th:text="${optEstado}"
-                                        th:selected="${optEstado == tarea.estado}"></option>
-                            </select>
-
                             <div class="d-inline-flex gap-1">
                                 <a class="btn td-icon-btn td-icon-btn-view" title="Ver detalle" aria-label="Ver detalle"
                                    th:href="@{/tareas/{id}(id=${tarea.id})}"
@@ -211,7 +202,7 @@
                         </div>
                     </article>
 
-                    <div class="td-kanban-empty" th:if="${#lists.isEmpty(tableroTareas[estadoCol])}">
+                    <div class="td-kanban-empty" th:if="${#lists.isEmpty(tableroTareas.get(estadoCol))}">
                         Sin tareas
                     </div>
                 </div>
@@ -518,15 +509,6 @@
                 var urlEstado = tarjetaArrastrada.getAttribute('data-estado-url');
                 if (nuevoEstado && urlEstado && nuevoEstado !== estadoActual) {
                     cambiarEstadoTarjetaPersonal(urlEstado, nuevoEstado);
-                }
-            });
-        });
-
-        tablero.querySelectorAll('.td-kanban-status-select').forEach(function (select) {
-            select.addEventListener('change', function () {
-                var urlEstado = select.getAttribute('data-estado-url');
-                if (urlEstado && select.value) {
-                    cambiarEstadoTarjetaPersonal(urlEstado, select.value);
                 }
             });
         });
