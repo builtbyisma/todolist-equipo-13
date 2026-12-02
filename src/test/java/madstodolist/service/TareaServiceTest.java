@@ -1218,4 +1218,53 @@ public class TareaServiceTest {
                 .isInstanceOf(TareaServiceException.class)
                 .hasMessage("El usuario no pertenece al equipo");
     }
+
+    @Test
+    public void propietarioYCoordinadorPuedenCambiarEstadoDeCualquierTareaDelEquipo() {
+        // GIVEN: un equipo con propietario, coordinador, colaborador y una tarea asignada al colaborador
+        UsuarioData propietario = new UsuarioData();
+        propietario.setEmail("propietario@ua");
+        propietario.setPassword("123");
+        propietario = usuarioService.registrar(propietario);
+
+        UsuarioData coordinador = new UsuarioData();
+        coordinador.setEmail("coordinador@ua");
+        coordinador.setPassword("456");
+        coordinador = usuarioService.registrar(coordinador);
+
+        UsuarioData colaborador = new UsuarioData();
+        colaborador.setEmail("colaborador@ua");
+        colaborador.setPassword("789");
+        colaborador = usuarioService.registrar(colaborador);
+
+        EquipoData equipo = equipoService.crearEquipo("Equipo Kanban", propietario.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), coordinador.getId());
+        equipoService.asignarRolCoordinador(equipo.getId(), propietario.getId(), coordinador.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), colaborador.getId());
+
+        TareaData tarea = tareaService.nuevaTareaEquipo(
+                equipo.getId(), propietario.getId(), "Revisar PR", "Pendiente", "Alta", "High", 40, colaborador.getId());
+
+        // WHEN: el propietario la mueve a "En progreso" y luego el coordinador la mueve a "Completada"
+        tareaService.cambiarEstadoTareaEquipo(equipo.getId(), propietario.getId(), tarea.getId(), "En progreso");
+        assertThat(tareaService.findById(tarea.getId()).getEstado()).isEqualTo("En progreso");
+
+        TareaData completada = tareaService.cambiarEstadoTareaEquipo(
+                equipo.getId(), coordinador.getId(), tarea.getId(), "Completada");
+
+        // THEN: el cambio persiste, se refleja en el tablero y conserva título, atributos y responsable
+        TareaData tareaBD = tareaService.findById(tarea.getId());
+        assertThat(completada.getEstado()).isEqualTo("Completada");
+        assertThat(tareaBD.getEstado()).isEqualTo("Completada");
+        assertThat(tareaBD.getTitulo()).isEqualTo("Revisar PR");
+        assertThat(tareaBD.getDificultad()).isEqualTo("Alta");
+        assertThat(tareaBD.getPrioridad()).isEqualTo("High");
+        assertThat(tareaBD.getDuracion()).isEqualTo(40);
+        assertThat(tareaBD.getUsuarioId()).isEqualTo(colaborador.getId());
+
+        Map<String, List<TareaData>> tablero = tareaService.tareasEquipoPorEstado(equipo.getId(), propietario.getId());
+        assertThat(tablero.get("Pendiente")).isEmpty();
+        assertThat(tablero.get("En progreso")).isEmpty();
+        assertThat(tablero.get("Completada")).containsExactly(tareaBD);
+    }
 }

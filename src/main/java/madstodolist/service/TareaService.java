@@ -278,6 +278,26 @@ public class TareaService {
     }
 
     @Transactional
+    public TareaData cambiarEstadoTareaEquipo(Long idEquipo, Long idUsuario, Long idTarea, String nuevoEstado) {
+        if (idEquipo == null || idUsuario == null || idTarea == null) {
+            throw new TareaServiceException("Los identificadores del equipo, usuario y tarea son obligatorios");
+        }
+        Equipo equipo = equipoRepository.findById(idEquipo)
+                .orElseThrow(() -> new TareaServiceException("No existe equipo con id " + idEquipo));
+        Usuario usuario = usuarioRepository.findById(idUsuario)
+                .orElseThrow(() -> new TareaServiceException("No existe usuario con id " + idUsuario));
+        RolEquipo rol = equipo.getRolUsuario(usuario);
+        if (rol == null) {
+            throw new TareaServiceException("El usuario no pertenece al equipo");
+        }
+        Tarea tarea = tareaRepository.findById(idTarea)
+                .orElseThrow(() -> new TareaServiceException("No existe tarea con id " + idTarea));
+        tarea.setEstado(nuevoEstado);
+        tarea = tareaRepository.save(tarea);
+        return tareaData(tarea);
+    }
+
+    @Transactional
     public TareaData modificarTareaEquipo(Long idEquipo, Long idUsuario, Long idTarea, String nuevoTitulo) {
         if (idEquipo == null || idUsuario == null || idTarea == null) {
             throw new TareaServiceException("Los identificadores del equipo, usuario y tarea son obligatorios");
