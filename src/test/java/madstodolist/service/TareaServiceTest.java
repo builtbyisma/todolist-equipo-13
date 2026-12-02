@@ -1301,4 +1301,39 @@ public class TareaServiceTest {
         assertThat(tablero.get("Pendiente")).isEmpty();
         assertThat(tablero.get("En progreso")).containsExactly(tareaBD);
     }
+
+    @Test
+    public void colaboradorNoPuedeCambiarEstadoDeTareasAjenasOSinAsignar() {
+        // GIVEN: un equipo con propietario, colaborador, una tarea del propietario y una tarea sin asignar
+        UsuarioData propietario = new UsuarioData();
+        propietario.setEmail("propietario@ua");
+        propietario.setPassword("123");
+        propietario = usuarioService.registrar(propietario);
+
+        UsuarioData colaborador = new UsuarioData();
+        colaborador.setEmail("colaborador@ua");
+        colaborador.setPassword("456");
+        Long colaboradorId = usuarioService.registrar(colaborador).getId();
+
+        EquipoData equipo = equipoService.crearEquipo("Equipo Kanban", propietario.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), colaboradorId);
+
+        TareaData tareaAjena = tareaService.nuevaTareaEquipo(
+                equipo.getId(), propietario.getId(), "Tarea del propietario", "Pendiente", "Baja", "Low", 0, propietario.getId());
+        TareaData tareaSinAsignar = tareaService.nuevaTareaEquipo(
+                equipo.getId(), propietario.getId(), "Tarea libre", "Pendiente", "Baja", "Low", 0, null);
+
+        // WHEN / THEN: el colaborador no puede cambiar el estado de ninguna de las dos
+        assertThatThrownBy(() -> tareaService.cambiarEstadoTareaEquipo(
+                equipo.getId(), colaboradorId, tareaAjena.getId(), "Completada"))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessage("Solo puedes cambiar el estado de tus propias tareas de equipo");
+        assertThatThrownBy(() -> tareaService.cambiarEstadoTareaEquipo(
+                equipo.getId(), colaboradorId, tareaSinAsignar.getId(), "En progreso"))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessage("Solo puedes cambiar el estado de tus propias tareas de equipo");
+
+        assertThat(tareaService.findById(tareaAjena.getId()).getEstado()).isEqualTo("Pendiente");
+        assertThat(tareaService.findById(tareaSinAsignar.getId()).getEstado()).isEqualTo("Pendiente");
+    }
 }

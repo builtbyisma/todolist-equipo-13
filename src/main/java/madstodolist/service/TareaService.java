@@ -292,6 +292,13 @@ public class TareaService {
         }
         Tarea tarea = tareaRepository.findById(idTarea)
                 .orElseThrow(() -> new TareaServiceException("No existe tarea con id " + idTarea));
+        boolean puedeGestionar = rol == RolEquipo.PROPIETARIO || rol == RolEquipo.COORDINADOR;
+        boolean esTareaPropia = rol == RolEquipo.COLABORADOR
+                && tarea.getUsuario() != null
+                && idUsuario.equals(tarea.getUsuario().getId());
+        if (!puedeGestionar && !esTareaPropia) {
+            throw new TareaServiceException("Solo puedes cambiar el estado de tus propias tareas de equipo");
+        }
         tarea.setEstado(nuevoEstado);
         tarea = tareaRepository.save(tarea);
         return tareaData(tarea);
