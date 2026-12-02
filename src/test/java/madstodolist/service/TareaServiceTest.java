@@ -1407,4 +1407,27 @@ public class TareaServiceTest {
                 .extracting(TareaData::getEstado)
                 .containsExactly("Completada");
     }
+
+    @Test
+    public void buscarTareasPersonalesPorEstadoFiltraYConservaLasCuatroColumnas() {
+        // GIVEN: un usuario con tareas en distintos estados, algunas coincidentes con el término "coche"
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        tareaService.nuevaTareaUsuario(usuarioId, "Revisar coche en taller", "En progreso", "Moderada", "High", 60);
+        tareaService.nuevaTareaUsuario(usuarioId, "Vender coche viejo", "Cancelada", "Alta", "Low", 30);
+
+        // WHEN: buscamos "  COCHE  " en el tablero personal
+        Map<String, List<TareaData>> tablero = tareaService.buscarTareasUsuarioPorEstado(usuarioId, "  COCHE  ");
+
+        // THEN: se conservan las 4 columnas en orden y solo aparecen las tareas coincidentes
+        assertThat(tablero.keySet())
+                .containsExactly("Pendiente", "En progreso", "Completada", "Cancelada");
+        assertThat(tablero.get("Pendiente")).extracting(TareaData::getTitulo).containsExactly("Lavar coche");
+        assertThat(tablero.get("En progreso")).extracting(TareaData::getTitulo).containsExactly("Revisar coche en taller");
+        assertThat(tablero.get("Completada")).isEmpty();
+        assertThat(tablero.get("Cancelada")).extracting(TareaData::getTitulo).containsExactly("Vender coche viejo");
+
+        assertThatThrownBy(() -> tareaService.buscarTareasUsuarioPorEstado(usuarioId, null))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessageContaining("consulta");
+    }
 }

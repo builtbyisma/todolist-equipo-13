@@ -220,6 +220,14 @@ public class TareaService {
     }
 
     @Transactional(readOnly = true)
+    public Map<String, List<TareaData>> buscarTareasUsuarioPorEstado(Long idUsuario, String termino) {
+        if (idUsuario == null) {
+            throw new TareaServiceException("El identificador del usuario es obligatorio");
+        }
+        return agruparTareasPorEstado(buscarTareasUsuario(idUsuario, termino));
+    }
+
+    @Transactional(readOnly = true)
     public TareaData findById(Long tareaId) {
         logger.debug("Buscando tarea " + tareaId);
         Tarea tarea = tareaRepository.findById(tareaId).orElse(null);
