@@ -11,17 +11,23 @@ import madstodolist.dto.TareaData;
 import madstodolist.dto.EquipoData;
 import madstodolist.dto.UsuarioData;
 import madstodolist.model.RolEquipo;
+import madstodolist.model.Tarea;
 import madstodolist.service.EquipoService;
 import madstodolist.service.EquipoServiceException;
 import madstodolist.service.TareaService;
+import madstodolist.service.TareaServiceException;
 import madstodolist.service.UsuarioService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import javax.servlet.http.HttpSession;
+import java.net.URI;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -79,6 +85,14 @@ public class TareaController {
         return rol == RolEquipo.PROPIETARIO || rol == RolEquipo.COORDINADOR;
     }
 
+    private String normalizarVista(String vista) {
+        return "tablero".equalsIgnoreCase(vista) ? "tablero" : "lista";
+    }
+
+    private String redireccionVista(String rutaBase, String vista) {
+        return "redirect:" + rutaBase + ("tablero".equalsIgnoreCase(vista) ? "?vista=tablero" : "");
+    }
+
     private TareaData tareaDeEquipo(Long idEquipo, Long idTarea) {
         TareaData tarea = tareaService.findById(idTarea);
         if (tarea == null || !idEquipo.equals(tarea.getEquipoId())) {
@@ -123,6 +137,7 @@ public class TareaController {
 
     @PostMapping("/usuarios/{id}/tareas/nueva")
     public String nuevaTarea(@PathVariable(value="id") Long idUsuario, @ModelAttribute TareaData tareaData,
+                             @RequestParam(value="vista", required=false) String vista,
                              Model model, RedirectAttributes flash,
                              HttpSession session) {
 
@@ -130,7 +145,7 @@ public class TareaController {
 
         tareaService.nuevaTareaUsuario(idUsuario, tareaData.getTitulo(), tareaData.getEstado(), tareaData.getDificultad(), tareaData.getPrioridad(), tareaData.getDuracion());
         flash.addFlashAttribute("mensaje", "Tarea creada correctamente");
-        return "redirect:/usuarios/" + idUsuario + "/tareas";
+        return redireccionVista("/usuarios/" + idUsuario + "/tareas", vista);
      }
 
     @GetMapping("/tareas/{id}")
@@ -153,17 +168,25 @@ public class TareaController {
     @GetMapping("/usuarios/{id}/tareas")
     public String listadoTareas(@PathVariable(value="id") Long idUsuario,
                                 @RequestParam(value="busqueda", required=false) String busqueda,
+                                @RequestParam(value="vista", required=false) String vista,
                                 @RequestHeader(value="X-Requested-With", required=false) String requestedWith,
                                 Model model, HttpSession session) {
 
         comprobarUsuarioLogeado(idUsuario);
 
         UsuarioData usuario = usuarioService.findById(idUsuario);
+        String vistaActual = normalizarVista(vista);
         List<TareaData> tareas = (busqueda == null)
                 ? tareaService.allTareasUsuario(idUsuario)
                 : tareaService.buscarTareasUsuario(idUsuario, busqueda);
+        Map<String, List<TareaData>> tableroTareas = (busqueda == null)
+                ? tareaService.tareasUsuarioPorEstado(idUsuario)
+                : tareaService.buscarTareasUsuarioPorEstado(idUsuario, busqueda);
         model.addAttribute("usuario", usuario);
         model.addAttribute("tareas", tareas);
+        model.addAttribute("tableroTareas", tableroTareas);
+        model.addAttribute("estadosTablero", Tarea.ESTADOS_TABLERO);
+        model.addAttribute("vista", vistaActual);
         model.addAttribute("busqueda", busqueda != null ? busqueda : "");
         if ("XMLHttpRequest".equals(requestedWith)) {
             return "listaTareas :: contenedorTareas";
@@ -171,12 +194,42 @@ public class TareaController {
         return "listaTareas";
     }
 
+    @PostMapping("/tareas/{id}/estado")
+    public ResponseEntity<?> cambiarEstadoTarea(@PathVariable("id") Long idTarea,
+                                                @RequestParam("estado") String nuevoEstado,
+                                                @RequestParam(value = "vista", required = false) String vista,
+                                                @RequestHeader(value = "X-Requested-With", required = false) String requestedWith) {
+        TareaData tarea = tareaService.findById(idTarea);
+        if (tarea == null || tarea.getEquipoId() != null) {
+            throw new TareaNotFoundException();
+        }
+        comprobarUsuarioLogeado(tarea.getUsuarioId());
+
+        TareaData actualizada;
+        try {
+            actualizada = tareaService.cambiarEstadoTarea(tarea.getUsuarioId(), idTarea, nuevoEstado);
+        } catch (TareaServiceException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage());
+        }
+
+        if ("XMLHttpRequest".equals(requestedWith)) {
+            return ResponseEntity.ok(actualizada);
+        }
+        String destino = "/usuarios/" + tarea.getUsuarioId() + "/tareas"
+                + ("tablero".equalsIgnoreCase(vista) ? "?vista=tablero" : "");
+        return ResponseEntity.status(HttpStatus.FOUND).location(URI.create(destino)).build();
+    }
+
     @GetMapping("/equipos/{id}/tareas")
-    public String listadoTareasEquipo(@PathVariable("id") Long idEquipo, Model model) {
+    public String listadoTareasEquipo(@PathVariable("id") Long idEquipo,
+                                      @RequestParam(value = "vista", required = false) String vista,
+                                      Model model) {
         UsuarioData usuario = usuarioActual();
         EquipoData equipo = equipoExistente(idEquipo);
         RolEquipo rol = rolDelUsuarioEnEquipo(idEquipo, usuario.getId());
+        String vistaActual = normalizarVista(vista);
         List<TareaData> tareas = tareaService.tareasEquipo(idEquipo, usuario.getId());
+        Map<String, List<TareaData>> tableroTareas = tareaService.tareasEquipoPorEstado(idEquipo, usuario.getId());
         Map<Long, String> nombresMiembros = new HashMap<>();
         for (UsuarioData miembro : equipoService.usuariosEquipo(idEquipo)) {
             String nombreVisible = miembro.getNombre() == null || miembro.getNombre().trim().isEmpty()
@@ -186,10 +239,61 @@ public class TareaController {
         model.addAttribute("usuario", usuario);
         model.addAttribute("equipo", equipo);
         model.addAttribute("tareas", tareas);
+        model.addAttribute("tableroTareas", tableroTareas);
+        model.addAttribute("estadosTablero", Tarea.ESTADOS_TABLERO);
+        model.addAttribute("vista", vistaActual);
         model.addAttribute("puedeGestionarTareas", puedeGestionarTareas(rol));
+        model.addAttribute("puedeEliminarTareas", rol == RolEquipo.PROPIETARIO);
         model.addAttribute("puedeAsignarsePropio", rol == RolEquipo.COLABORADOR);
         model.addAttribute("nombresMiembros", nombresMiembros);
         return "listaTareasEquipo";
+    }
+
+    @PostMapping("/equipos/{id}/tareas/{idTarea}/estado")
+    public ResponseEntity<?> cambiarEstadoTareaEquipo(@PathVariable("id") Long idEquipo,
+                                                      @PathVariable("idTarea") Long idTarea,
+                                                      @RequestParam("estado") String nuevoEstado,
+                                                      @RequestParam(value = "vista", required = false) String vista,
+                                                      @RequestHeader(value = "X-Requested-With", required = false) String requestedWith) {
+        UsuarioData usuario = usuarioActual();
+        equipoExistente(idEquipo);
+        RolEquipo rol = rolDelUsuarioEnEquipo(idEquipo, usuario.getId());
+        TareaData tarea = tareaDeEquipo(idEquipo, idTarea);
+
+        boolean puedeCambiarEstado = puedeGestionarTareas(rol)
+                || (rol == RolEquipo.COLABORADOR && usuario.getId().equals(tarea.getUsuarioId()));
+        if (!puedeCambiarEstado) {
+            throw new UsuarioSinPermisoTareasEquipoException();
+        }
+
+        TareaData actualizada;
+        try {
+            actualizada = tareaService.cambiarEstadoTareaEquipo(idEquipo, usuario.getId(), idTarea, nuevoEstado);
+        } catch (TareaServiceException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage());
+        }
+
+        if ("XMLHttpRequest".equals(requestedWith)) {
+            return ResponseEntity.ok(actualizada);
+        }
+        String destino = "/equipos/" + idEquipo + "/tareas"
+                + ("tablero".equalsIgnoreCase(vista) ? "?vista=tablero" : "");
+        return ResponseEntity.status(HttpStatus.FOUND).location(URI.create(destino)).build();
+    }
+
+    @DeleteMapping("/equipos/{id}/tareas/{idTarea}")
+    @ResponseBody
+    public String eliminarTareaEquipo(@PathVariable("id") Long idEquipo,
+                                      @PathVariable("idTarea") Long idTarea) {
+        UsuarioData usuario = usuarioActual();
+        equipoExistente(idEquipo);
+        RolEquipo rol = rolDelUsuarioEnEquipo(idEquipo, usuario.getId());
+        if (rol != RolEquipo.PROPIETARIO) {
+            throw new UsuarioSinPermisoTareasEquipoException();
+        }
+        tareaDeEquipo(idEquipo, idTarea);
+        tareaService.eliminarTareaEquipo(idEquipo, usuario.getId(), idTarea);
+        return "";
     }
 
     @PostMapping("/equipos/{id}/tareas/{idTarea}/asignar")
@@ -197,6 +301,7 @@ public class TareaController {
                                      @PathVariable("idTarea") Long idTarea,
                                      @RequestParam(value = "idUsuarioAsignado", required = false)
                                              Long idUsuarioAsignado,
+                                     @RequestParam(value = "vista", required = false) String vista,
                                      RedirectAttributes flash) {
         UsuarioData usuario = usuarioActual();
         equipoExistente(idEquipo);
@@ -211,7 +316,7 @@ public class TareaController {
         tareaService.asignarTareaEquipo(idEquipo, usuario.getId(), idTarea, idUsuarioAsignado);
         flash.addFlashAttribute("mensaje", idUsuarioAsignado == null
                 ? "Tarea desasignada correctamente" : "Tarea asignada correctamente");
-        return "redirect:/equipos/" + idEquipo + "/tareas";
+        return redireccionVista("/equipos/" + idEquipo + "/tareas", vista);
     }
 
     @GetMapping("/equipos/{id}/tareas/nueva")
@@ -229,6 +334,7 @@ public class TareaController {
     @PostMapping("/equipos/{id}/tareas/nueva")
     public String nuevaTareaEquipo(@PathVariable("id") Long idEquipo,
                                    @ModelAttribute("tareaData") TareaData tareaData,
+                                   @RequestParam(value = "vista", required = false) String vista,
                                    RedirectAttributes flash) {
         UsuarioData usuario = usuarioActual();
         equipoExistente(idEquipo);
@@ -236,7 +342,7 @@ public class TareaController {
 
         tareaService.nuevaTareaEquipo(idEquipo, usuario.getId(), tareaData.getTitulo(), tareaData.getEstado(), tareaData.getDificultad(), tareaData.getPrioridad(), tareaData.getDuracion());
         flash.addFlashAttribute("mensaje", "Tarea creada correctamente");
-        return "redirect:/equipos/" + idEquipo + "/tareas";
+        return redireccionVista("/equipos/" + idEquipo + "/tareas", vista);
     }
 
     @GetMapping("/equipos/{id}/tareas/{idTarea}/editar")
@@ -249,6 +355,10 @@ public class TareaController {
         TareaData tarea = tareaDeEquipo(idEquipo, idTarea);
         TareaData tareaData = new TareaData();
         tareaData.setTitulo(tarea.getTitulo());
+        tareaData.setEstado(tarea.getEstado());
+        tareaData.setDificultad(tarea.getDificultad());
+        tareaData.setPrioridad(tarea.getPrioridad());
+        tareaData.setDuracion(tarea.getDuracion());
 
         model.addAttribute("usuario", usuario);
         model.addAttribute("equipo", equipo);
@@ -261,15 +371,29 @@ public class TareaController {
     public String editarTareaEquipo(@PathVariable("id") Long idEquipo,
                                     @PathVariable("idTarea") Long idTarea,
                                     @ModelAttribute("tareaData") TareaData tareaData,
+                                    @RequestParam(value = "vista", required = false) String vista,
                                     RedirectAttributes flash) {
         UsuarioData usuario = usuarioActual();
         equipoExistente(idEquipo);
         comprobarPermisoGestionarTareas(rolDelUsuarioEnEquipo(idEquipo, usuario.getId()));
-        tareaDeEquipo(idEquipo, idTarea);
+        TareaData tareaActual = tareaDeEquipo(idEquipo, idTarea);
 
-        tareaService.modificarTareaEquipo(idEquipo, usuario.getId(), idTarea, tareaData.getTitulo());
+        boolean actualizaAtributos = tareaData.getEstado() != null
+                || tareaData.getDificultad() != null
+                || tareaData.getPrioridad() != null
+                || tareaData.getDuracion() != null;
+        if (actualizaAtributos) {
+            String estadoFinal = tareaData.getEstado() != null ? tareaData.getEstado() : tareaActual.getEstado();
+            String dificultadFinal = tareaData.getDificultad() != null ? tareaData.getDificultad() : tareaActual.getDificultad();
+            String prioridadFinal = tareaData.getPrioridad() != null ? tareaData.getPrioridad() : tareaActual.getPrioridad();
+            Integer duracionFinal = tareaData.getDuracion() != null ? tareaData.getDuracion() : tareaActual.getDuracion();
+            tareaService.modificarTareaEquipo(idEquipo, usuario.getId(), idTarea, tareaData.getTitulo(),
+                    estadoFinal, dificultadFinal, prioridadFinal, duracionFinal, tareaActual.getUsuarioId());
+        } else {
+            tareaService.modificarTareaEquipo(idEquipo, usuario.getId(), idTarea, tareaData.getTitulo());
+        }
         flash.addFlashAttribute("mensaje", "Tarea modificada correctamente");
-        return "redirect:/equipos/" + idEquipo + "/tareas";
+        return redireccionVista("/equipos/" + idEquipo + "/tareas", vista);
     }
 
     @GetMapping("/tareas/{id}/editar")
@@ -296,6 +420,7 @@ public class TareaController {
 
     @PostMapping("/tareas/{id}/editar")
     public String grabaTareaModificada(@PathVariable(value="id") Long idTarea, @ModelAttribute TareaData tareaData,
+                                       @RequestParam(value="vista", required=false) String vista,
                                        Model model, RedirectAttributes flash, HttpSession session) {
         TareaData tarea = tareaService.findById(idTarea);
         if (tarea == null) {
@@ -308,7 +433,7 @@ public class TareaController {
 
         tareaService.modificaTarea(idTarea, tareaData.getTitulo(), tareaData.getEstado(), tareaData.getDificultad(), tareaData.getPrioridad(), tareaData.getDuracion());
         flash.addFlashAttribute("mensaje", "Tarea modificada correctamente");
-        return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
+        return redireccionVista("/usuarios/" + tarea.getUsuarioId() + "/tareas", vista);
     }
 
     @DeleteMapping("/tareas/{id}")
