@@ -1029,4 +1029,405 @@ public class TareaServiceTest {
         TareaData tareaBD = tareaService.findById(tarea.getId());
         assertThat(tareaBD.getDuracion()).isEqualTo(0);
     }
+
+    @Test
+    public void obtenerTableroTareasPersonalesAgrupadasPorEstado() {
+        // GIVEN: un usuario con tareas personales en distintos estados y una tarea de equipo
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        tareaService.nuevaTareaUsuario(usuarioId, "Estudiar Spring", "En progreso", "Moderada", "High", 60);
+        EquipoData equipo = equipoService.crearEquipo("Proyecto Kanban", usuarioId);
+        tareaService.nuevaTareaEquipo(equipo.getId(), usuarioId, "Tarea de equipo", "Cancelada", "Baja", "Low", 30);
+
+        // WHEN: consultamos el tablero de tareas personales agrupadas por estado
+        Map<String, List<TareaData>> tablero = tareaService.tareasUsuarioPorEstado(usuarioId);
+
+        // THEN: existen las 4 columnas en orden, cada tarea personal está en su columna y no se incluyen tareas de equipo
+        assertThat(tablero.keySet())
+                .containsExactly("Pendiente", "En progreso", "Completada", "Cancelada");
+        assertThat(tablero.get("Pendiente")).extracting(TareaData::getTitulo).containsExactly("Lavar coche");
+        assertThat(tablero.get("En progreso")).extracting(TareaData::getTitulo).containsExactly("Estudiar Spring");
+        assertThat(tablero.get("Completada")).extracting(TareaData::getTitulo).containsExactly("Renovar DNI");
+        assertThat(tablero.get("Cancelada")).isEmpty();
+    }
+
+    @Test
+    public void obtenerTableroTareasPersonalesDeUsuarioInexistenteLanzaExcepcion() {
+        // GIVEN: un identificador de usuario que no existe
+        Long usuarioInexistenteId = -1L;
+
+        // WHEN / THEN: consultar su tablero lanza TareaServiceException
+        assertThatThrownBy(() -> tareaService.tareasUsuarioPorEstado(usuarioInexistenteId))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessageContaining("Usuario " + usuarioInexistenteId + " no existe");
+        assertThatThrownBy(() -> tareaService.tareasUsuarioPorEstado(null))
+                .isInstanceOf(TareaServiceException.class);
+    }
+
+    @Test
+    public void crearTareaPersonalConEstadoEspecificoApareceEnSuColumnaDelTablero() {
+        // GIVEN: un usuario existente
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        // WHEN: creamos tareas con estados específicos (En progreso y Cancelada)
+        TareaData enProgreso = tareaService.nuevaTareaUsuario(
+                usuarioId, "Diseñar tablero", "En progreso", "Moderada", "High", 45);
+        TareaData cancelada = tareaService.nuevaTareaUsuario(
+                usuarioId, "Descartar prototipo", "Cancelada", "Baja", "Low", 15);
+
+        // THEN: cada tarea aparece en la columna correspondiente con sus atributos
+        Map<String, List<TareaData>> tablero = tareaService.tareasUsuarioPorEstado(usuarioId);
+        assertThat(tablero.get("En progreso")).containsExactly(enProgreso);
+        assertThat(tablero.get("En progreso").get(0).getDificultad()).isEqualTo("Moderada");
+        assertThat(tablero.get("En progreso").get(0).getPrioridad()).isEqualTo("High");
+        assertThat(tablero.get("En progreso").get(0).getDuracion()).isEqualTo(45);
+        assertThat(tablero.get("Cancelada")).containsExactly(cancelada);
+    }
+
+    @Test
+    public void cambiarEstadoDeTareaPersonalPersisteYLaMueveDeColumna() {
+        // GIVEN: un usuario con una tarea personal con atributos definidos en estado Pendiente
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        TareaData tarea = tareaService.nuevaTareaUsuario(
+                usuarioId, "Preparar demo", "Pendiente", "Alta", "Critical", 90);
+
+        // WHEN: cambiamos su estado a "En progreso"
+        TareaData actualizada = tareaService.cambiarEstadoTarea(usuarioId, tarea.getId(), "En progreso");
+
+        // THEN: el cambio persiste en BD, se mueve de columna y conserva el resto de atributos
+        TareaData tareaBD = tareaService.findById(tarea.getId());
+        assertThat(actualizada.getEstado()).isEqualTo("En progreso");
+        assertThat(tareaBD.getEstado()).isEqualTo("En progreso");
+        assertThat(tareaBD.getTitulo()).isEqualTo("Preparar demo");
+        assertThat(tareaBD.getDificultad()).isEqualTo("Alta");
+        assertThat(tareaBD.getPrioridad()).isEqualTo("Critical");
+        assertThat(tareaBD.getDuracion()).isEqualTo(90);
+
+        Map<String, List<TareaData>> tablero = tareaService.tareasUsuarioPorEstado(usuarioId);
+        assertThat(tablero.get("Pendiente")).doesNotContain(tareaBD);
+        assertThat(tablero.get("En progreso")).containsExactly(tareaBD);
+    }
+
+    @Test
+    public void cambiarEstadoDeTareaPersonalAEstadoInvalidoLanzaExcepcion() {
+        // GIVEN: un usuario con una tarea personal en estado Pendiente
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+
+        // WHEN / THEN: intentar cambiar a un estado inválido, vacío o nulo lanza TareaServiceException
+        assertThatThrownBy(() -> tareaService.cambiarEstadoTarea(usuarioId, tareaId, "Bloqueada"))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessageContaining("Estado de tarea no válido");
+        assertThatThrownBy(() -> tareaService.cambiarEstadoTarea(usuarioId, tareaId, "   "))
+                .isInstanceOf(TareaServiceException.class);
+        assertThatThrownBy(() -> tareaService.cambiarEstadoTarea(usuarioId, tareaId, null))
+                .isInstanceOf(TareaServiceException.class);
+
+        // y el estado original se mantiene intacto en BD
+        assertThat(tareaService.findById(tareaId).getEstado()).isEqualTo("Pendiente");
+    }
+
+    @Test
+    public void cambiarEstadoDeTareaInexistenteAjenaODeEquipoLanzaExcepcion() {
+        // GIVEN: dos usuarios, una tarea personal del primero y una tarea de equipo
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaPersonalId = ids.get("tareaId");
+
+        UsuarioData otro = new UsuarioData();
+        otro.setEmail("otro@ua");
+        otro.setPassword("123");
+        Long otroId = usuarioService.registrar(otro).getId();
+
+        EquipoData equipo = equipoService.crearEquipo("Proyecto Kanban", usuarioId);
+        TareaData tareaEquipo = tareaService.nuevaTareaEquipo(
+                equipo.getId(), usuarioId, "Tarea compartida", "Pendiente", "Trivial", "Low", 0);
+
+        // WHEN / THEN: tarea inexistente, ajena o de equipo lanzan TareaServiceException
+        assertThatThrownBy(() -> tareaService.cambiarEstadoTarea(usuarioId, -1L, "Completada"))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessageContaining("No existe tarea");
+        assertThatThrownBy(() -> tareaService.cambiarEstadoTarea(otroId, tareaPersonalId, "Completada"))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessage("La tarea no pertenece al usuario");
+        assertThatThrownBy(() -> tareaService.cambiarEstadoTarea(usuarioId, tareaEquipo.getId(), "Completada"))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessage("La tarea pertenece a un equipo");
+
+        assertThat(tareaService.findById(tareaPersonalId).getEstado()).isEqualTo("Pendiente");
+        assertThat(tareaService.findById(tareaEquipo.getId()).getEstado()).isEqualTo("Pendiente");
+    }
+
+    @Test
+    public void obtenerTableroTareasEquipoAgrupadasPorEstadoConResponsables() {
+        // GIVEN: un equipo con propietario, colaborador y tareas en distintos estados y asignaciones
+        UsuarioData propietario = new UsuarioData();
+        propietario.setEmail("propietario@ua");
+        propietario.setPassword("123");
+        propietario = usuarioService.registrar(propietario);
+
+        UsuarioData colaborador = new UsuarioData();
+        colaborador.setEmail("colaborador@ua");
+        colaborador.setPassword("456");
+        colaborador = usuarioService.registrar(colaborador);
+
+        EquipoData equipo = equipoService.crearEquipo("Equipo Kanban", propietario.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), colaborador.getId());
+
+        TareaData tPendiente = tareaService.nuevaTareaEquipo(
+                equipo.getId(), propietario.getId(), "Definir backlog", "Pendiente", "Baja", "Medium", 20, null);
+        TareaData tEnProgreso = tareaService.nuevaTareaEquipo(
+                equipo.getId(), propietario.getId(), "Implementar vista", "En progreso", "Alta", "High", 90, colaborador.getId());
+        TareaData tCancelada = tareaService.nuevaTareaEquipo(
+                equipo.getId(), propietario.getId(), "Descartar módulo", "Cancelada", "Trivial", "Low", 10, propietario.getId());
+
+        // WHEN: consultamos el tablero de tareas del equipo como colaborador
+        Map<String, List<TareaData>> tablero = tareaService.tareasEquipoPorEstado(equipo.getId(), colaborador.getId());
+
+        // THEN: existen las 4 columnas en orden con cada tarea, sus atributos y su responsable asignado
+        assertThat(tablero.keySet())
+                .containsExactly("Pendiente", "En progreso", "Completada", "Cancelada");
+        assertThat(tablero.get("Pendiente")).containsExactly(tPendiente);
+        assertThat(tablero.get("Pendiente").get(0).getUsuarioId()).isNull();
+        assertThat(tablero.get("En progreso")).containsExactly(tEnProgreso);
+        assertThat(tablero.get("En progreso").get(0).getUsuarioId()).isEqualTo(colaborador.getId());
+        assertThat(tablero.get("En progreso").get(0).getPrioridad()).isEqualTo("High");
+        assertThat(tablero.get("Completada")).isEmpty();
+        assertThat(tablero.get("Cancelada")).containsExactly(tCancelada);
+        assertThat(tablero.get("Cancelada").get(0).getUsuarioId()).isEqualTo(propietario.getId());
+    }
+
+    @Test
+    public void usuarioAjenoNoPuedeConsultarTableroTareasDeEquipo() {
+        // GIVEN: un equipo con propietario y un usuario ajeno al equipo
+        UsuarioData propietario = new UsuarioData();
+        propietario.setEmail("propietario@ua");
+        propietario.setPassword("123");
+        propietario = usuarioService.registrar(propietario);
+
+        UsuarioData ajeno = new UsuarioData();
+        ajeno.setEmail("ajeno@ua");
+        ajeno.setPassword("456");
+        Long ajenoId = usuarioService.registrar(ajeno).getId();
+
+        EquipoData equipo = equipoService.crearEquipo("Equipo Privado", propietario.getId());
+        tareaService.nuevaTareaEquipo(equipo.getId(), propietario.getId(), "Tarea interna", "Pendiente", "Baja", "Low", 0);
+
+        // WHEN / THEN: el usuario ajeno recibe TareaServiceException al consultar el tablero
+        assertThatThrownBy(() -> tareaService.tareasEquipoPorEstado(equipo.getId(), ajenoId))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessage("El usuario no pertenece al equipo");
+    }
+
+    @Test
+    public void propietarioYCoordinadorPuedenCambiarEstadoDeCualquierTareaDelEquipo() {
+        // GIVEN: un equipo con propietario, coordinador, colaborador y una tarea asignada al colaborador
+        UsuarioData propietario = new UsuarioData();
+        propietario.setEmail("propietario@ua");
+        propietario.setPassword("123");
+        propietario = usuarioService.registrar(propietario);
+
+        UsuarioData coordinador = new UsuarioData();
+        coordinador.setEmail("coordinador@ua");
+        coordinador.setPassword("456");
+        coordinador = usuarioService.registrar(coordinador);
+
+        UsuarioData colaborador = new UsuarioData();
+        colaborador.setEmail("colaborador@ua");
+        colaborador.setPassword("789");
+        colaborador = usuarioService.registrar(colaborador);
+
+        EquipoData equipo = equipoService.crearEquipo("Equipo Kanban", propietario.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), coordinador.getId());
+        equipoService.asignarRolCoordinador(equipo.getId(), propietario.getId(), coordinador.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), colaborador.getId());
+
+        TareaData tarea = tareaService.nuevaTareaEquipo(
+                equipo.getId(), propietario.getId(), "Revisar PR", "Pendiente", "Alta", "High", 40, colaborador.getId());
+
+        // WHEN: el propietario la mueve a "En progreso" y luego el coordinador la mueve a "Completada"
+        tareaService.cambiarEstadoTareaEquipo(equipo.getId(), propietario.getId(), tarea.getId(), "En progreso");
+        assertThat(tareaService.findById(tarea.getId()).getEstado()).isEqualTo("En progreso");
+
+        TareaData completada = tareaService.cambiarEstadoTareaEquipo(
+                equipo.getId(), coordinador.getId(), tarea.getId(), "Completada");
+
+        // THEN: el cambio persiste, se refleja en el tablero y conserva título, atributos y responsable
+        TareaData tareaBD = tareaService.findById(tarea.getId());
+        assertThat(completada.getEstado()).isEqualTo("Completada");
+        assertThat(tareaBD.getEstado()).isEqualTo("Completada");
+        assertThat(tareaBD.getTitulo()).isEqualTo("Revisar PR");
+        assertThat(tareaBD.getDificultad()).isEqualTo("Alta");
+        assertThat(tareaBD.getPrioridad()).isEqualTo("High");
+        assertThat(tareaBD.getDuracion()).isEqualTo(40);
+        assertThat(tareaBD.getUsuarioId()).isEqualTo(colaborador.getId());
+
+        Map<String, List<TareaData>> tablero = tareaService.tareasEquipoPorEstado(equipo.getId(), propietario.getId());
+        assertThat(tablero.get("Pendiente")).isEmpty();
+        assertThat(tablero.get("En progreso")).isEmpty();
+        assertThat(tablero.get("Completada")).containsExactly(tareaBD);
+    }
+
+    @Test
+    public void colaboradorPuedeCambiarEstadoDeTareaDeEquipoAsignadaAElMismo() {
+        // GIVEN: un equipo con un propietario, un colaborador y una tarea asignada al colaborador
+        UsuarioData propietario = new UsuarioData();
+        propietario.setEmail("propietario@ua");
+        propietario.setPassword("123");
+        propietario = usuarioService.registrar(propietario);
+
+        UsuarioData colaborador = new UsuarioData();
+        colaborador.setEmail("colaborador@ua");
+        colaborador.setPassword("456");
+        colaborador = usuarioService.registrar(colaborador);
+
+        EquipoData equipo = equipoService.crearEquipo("Equipo Kanban", propietario.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), colaborador.getId());
+
+        TareaData tarea = tareaService.nuevaTareaEquipo(
+                equipo.getId(), propietario.getId(), "Desarrollar endpoint", "Pendiente", "Moderada", "Medium", 60, colaborador.getId());
+
+        // WHEN: el colaborador cambia el estado de su propia tarea a "En progreso"
+        TareaData actualizada = tareaService.cambiarEstadoTareaEquipo(
+                equipo.getId(), colaborador.getId(), tarea.getId(), "En progreso");
+
+        // THEN: el nuevo estado persiste en BD y la tarea aparece en la columna "En progreso"
+        TareaData tareaBD = tareaService.findById(tarea.getId());
+        assertThat(actualizada.getEstado()).isEqualTo("En progreso");
+        assertThat(tareaBD.getEstado()).isEqualTo("En progreso");
+        assertThat(tareaBD.getUsuarioId()).isEqualTo(colaborador.getId());
+
+        Map<String, List<TareaData>> tablero = tareaService.tareasEquipoPorEstado(equipo.getId(), colaborador.getId());
+        assertThat(tablero.get("Pendiente")).isEmpty();
+        assertThat(tablero.get("En progreso")).containsExactly(tareaBD);
+    }
+
+    @Test
+    public void colaboradorNoPuedeCambiarEstadoDeTareasAjenasOSinAsignar() {
+        // GIVEN: un equipo con propietario, colaborador, una tarea del propietario y una tarea sin asignar
+        UsuarioData propietario = new UsuarioData();
+        propietario.setEmail("propietario@ua");
+        propietario.setPassword("123");
+        propietario = usuarioService.registrar(propietario);
+
+        UsuarioData colaborador = new UsuarioData();
+        colaborador.setEmail("colaborador@ua");
+        colaborador.setPassword("456");
+        Long colaboradorId = usuarioService.registrar(colaborador).getId();
+
+        EquipoData equipo = equipoService.crearEquipo("Equipo Kanban", propietario.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), colaboradorId);
+
+        TareaData tareaAjena = tareaService.nuevaTareaEquipo(
+                equipo.getId(), propietario.getId(), "Tarea del propietario", "Pendiente", "Baja", "Low", 0, propietario.getId());
+        TareaData tareaSinAsignar = tareaService.nuevaTareaEquipo(
+                equipo.getId(), propietario.getId(), "Tarea libre", "Pendiente", "Baja", "Low", 0, null);
+
+        // WHEN / THEN: el colaborador no puede cambiar el estado de ninguna de las dos
+        assertThatThrownBy(() -> tareaService.cambiarEstadoTareaEquipo(
+                equipo.getId(), colaboradorId, tareaAjena.getId(), "Completada"))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessage("Solo puedes cambiar el estado de tus propias tareas de equipo");
+        assertThatThrownBy(() -> tareaService.cambiarEstadoTareaEquipo(
+                equipo.getId(), colaboradorId, tareaSinAsignar.getId(), "En progreso"))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessage("Solo puedes cambiar el estado de tus propias tareas de equipo");
+
+        assertThat(tareaService.findById(tareaAjena.getId()).getEstado()).isEqualTo("Pendiente");
+        assertThat(tareaService.findById(tareaSinAsignar.getId()).getEstado()).isEqualTo("Pendiente");
+    }
+
+    @Test
+    public void cambiarEstadoTareaEquipoConEstadoInvalidoODeOtroEquipoLanzaExcepcion() {
+        // GIVEN: dos equipos distintos con sus respectivos propietarios y tareas
+        UsuarioData propietarioUno = new UsuarioData();
+        propietarioUno.setEmail("propietario-uno@ua");
+        propietarioUno.setPassword("123");
+        Long propietarioUnoId = usuarioService.registrar(propietarioUno).getId();
+
+        UsuarioData propietarioDos = new UsuarioData();
+        propietarioDos.setEmail("propietario-dos@ua");
+        propietarioDos.setPassword("456");
+        Long propietarioDosId = usuarioService.registrar(propietarioDos).getId();
+
+        EquipoData equipoUno = equipoService.crearEquipo("Equipo Uno", propietarioUnoId);
+        EquipoData equipoDos = equipoService.crearEquipo("Equipo Dos", propietarioDosId);
+
+        TareaData tareaUno = tareaService.nuevaTareaEquipo(
+                equipoUno.getId(), propietarioUnoId, "Tarea Uno", "Pendiente", "Baja", "Low", 0);
+        TareaData tareaDos = tareaService.nuevaTareaEquipo(
+                equipoDos.getId(), propietarioDosId, "Tarea Dos", "Pendiente", "Baja", "Low", 0);
+
+        // WHEN / THEN: un estado inválido o una tarea de otro equipo lanzan TareaServiceException
+        assertThatThrownBy(() -> tareaService.cambiarEstadoTareaEquipo(
+                equipoUno.getId(), propietarioUnoId, tareaUno.getId(), "En revisión"))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessageContaining("Estado de tarea no válido");
+        assertThatThrownBy(() -> tareaService.cambiarEstadoTareaEquipo(
+                equipoUno.getId(), propietarioUnoId, tareaUno.getId(), null))
+                .isInstanceOf(TareaServiceException.class);
+        assertThatThrownBy(() -> tareaService.cambiarEstadoTareaEquipo(
+                equipoUno.getId(), propietarioUnoId, tareaDos.getId(), "Completada"))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessage("La tarea no pertenece al equipo");
+
+        assertThat(tareaService.findById(tareaUno.getId()).getEstado()).isEqualTo("Pendiente");
+        assertThat(tareaService.findById(tareaDos.getId()).getEstado()).isEqualTo("Pendiente");
+    }
+
+    @Test
+    public void tableroMantieneOrdenEnColumnasYCoherenciaConListadoTrasCambiarEstado() {
+        // GIVEN: un usuario con varias tareas en la misma columna (addUsuarioTareasBD crea "Lavar coche" [Pendiente] y "Renovar DNI" [Completada])
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long lavarCocheId = ids.get("tareaId");
+        TareaData tarea2 = tareaService.nuevaTareaUsuario(usuarioId, "Comprar pan", "Pendiente", "Trivial", "Low", 10);
+        TareaData tarea3 = tareaService.nuevaTareaUsuario(usuarioId, "Hacer deporte", "Pendiente", "Baja", "Medium", 45);
+
+        // WHEN: movemos "Lavar coche" de Pendiente a Completada
+        tareaService.cambiarEstadoTarea(usuarioId, lavarCocheId, "Completada");
+
+        // THEN: las columnas con múltiples tareas mantienen el orden por ID y coinciden con el listado
+        Map<String, List<TareaData>> tablero = tareaService.tareasUsuarioPorEstado(usuarioId);
+        List<TareaData> listado = tareaService.allTareasUsuario(usuarioId);
+
+        assertThat(tablero.get("Pendiente"))
+                .extracting(TareaData::getTitulo)
+                .containsExactly("Comprar pan", "Hacer deporte");
+        assertThat(tablero.get("Completada"))
+                .extracting(TareaData::getTitulo)
+                .containsExactly("Lavar coche", "Renovar DNI");
+
+        List<TareaData> todasEnTablero = tablero.values().stream()
+                .flatMap(List::stream)
+                .collect(java.util.stream.Collectors.toList());
+        assertThat(todasEnTablero).containsExactlyInAnyOrderElementsOf(listado);
+        assertThat(listado)
+                .filteredOn(t -> t.getId().equals(lavarCocheId))
+                .extracting(TareaData::getEstado)
+                .containsExactly("Completada");
+    }
+
+    @Test
+    public void buscarTareasPersonalesPorEstadoFiltraYConservaLasCuatroColumnas() {
+        // GIVEN: un usuario con tareas en distintos estados, algunas coincidentes con el término "coche"
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        tareaService.nuevaTareaUsuario(usuarioId, "Revisar coche en taller", "En progreso", "Moderada", "High", 60);
+        tareaService.nuevaTareaUsuario(usuarioId, "Vender coche viejo", "Cancelada", "Alta", "Low", 30);
+
+        // WHEN: buscamos "  COCHE  " en el tablero personal
+        Map<String, List<TareaData>> tablero = tareaService.buscarTareasUsuarioPorEstado(usuarioId, "  COCHE  ");
+
+        // THEN: se conservan las 4 columnas en orden y solo aparecen las tareas coincidentes
+        assertThat(tablero.keySet())
+                .containsExactly("Pendiente", "En progreso", "Completada", "Cancelada");
+        assertThat(tablero.get("Pendiente")).extracting(TareaData::getTitulo).containsExactly("Lavar coche");
+        assertThat(tablero.get("En progreso")).extracting(TareaData::getTitulo).containsExactly("Revisar coche en taller");
+        assertThat(tablero.get("Completada")).isEmpty();
+        assertThat(tablero.get("Cancelada")).extracting(TareaData::getTitulo).containsExactly("Vender coche viejo");
+
+        assertThatThrownBy(() -> tareaService.buscarTareasUsuarioPorEstado(usuarioId, null))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessageContaining("consulta");
+    }
 }

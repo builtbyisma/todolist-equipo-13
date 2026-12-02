@@ -29,6 +29,22 @@ public class TareaTest {
     //
 
     @Test
+    public void comprobarEstadosValidosYOrdenDelTablero() {
+        assertThat(Tarea.ESTADOS_TABLERO)
+                .containsExactly("Pendiente", "En progreso", "Completada", "Cancelada");
+
+        assertThat(Tarea.esEstadoValido("Pendiente")).isTrue();
+        assertThat(Tarea.esEstadoValido("En progreso")).isTrue();
+        assertThat(Tarea.esEstadoValido("Completada")).isTrue();
+        assertThat(Tarea.esEstadoValido("Cancelada")).isTrue();
+
+        assertThat(Tarea.esEstadoValido("En revisión")).isFalse();
+        assertThat(Tarea.esEstadoValido("")).isFalse();
+        assertThat(Tarea.esEstadoValido("   ")).isFalse();
+        assertThat(Tarea.esEstadoValido(null)).isFalse();
+    }
+
+    @Test
     public void crearTarea() {
         // GIVEN
         // Un usuario nuevo creado en memoria, sin conexión con la BD,

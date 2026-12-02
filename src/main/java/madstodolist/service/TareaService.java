@@ -15,9 +15,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.modelmapper.ModelMapper;
 
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 import java.util.stream.Collectors;
 
@@ -160,6 +163,28 @@ public class TareaService {
     }
 
     @Transactional(readOnly = true)
+    public Map<String, List<TareaData>> tareasUsuarioPorEstado(Long idUsuario) {
+        if (idUsuario == null) {
+            throw new TareaServiceException("El identificador del usuario es obligatorio");
+        }
+        return agruparTareasPorEstado(allTareasUsuario(idUsuario));
+    }
+
+    private Map<String, List<TareaData>> agruparTareasPorEstado(List<TareaData> tareas) {
+        Map<String, List<TareaData>> tablero = new LinkedHashMap<>();
+        for (String estado : Tarea.ESTADOS_TABLERO) {
+            tablero.put(estado, new ArrayList<>());
+        }
+        for (TareaData tarea : tareas) {
+            String estado = Tarea.esEstadoValido(tarea.getEstado())
+                    ? tarea.getEstado()
+                    : Tarea.ESTADO_PENDIENTE;
+            tablero.get(estado).add(tarea);
+        }
+        return tablero;
+    }
+
+    @Transactional(readOnly = true)
     public List<TareaData> tareasEquipo(Long idEquipo, Long idUsuario) {
         if (idEquipo == null || idUsuario == null) {
             throw new TareaServiceException("Los identificadores del equipo y del usuario son obligatorios");
@@ -179,6 +204,11 @@ public class TareaService {
     }
 
     @Transactional(readOnly = true)
+    public Map<String, List<TareaData>> tareasEquipoPorEstado(Long idEquipo, Long idUsuario) {
+        return agruparTareasPorEstado(tareasEquipo(idEquipo, idUsuario));
+    }
+
+    @Transactional(readOnly = true)
     public List<TareaData> buscarTareasUsuario(Long idUsuario, String termino) {
         if (termino == null) {
             throw new TareaServiceException("La consulta no puede ser nula");
@@ -187,6 +217,14 @@ public class TareaService {
         return allTareasUsuario(idUsuario).stream()
                 .filter(tarea -> tarea.getTitulo().toLowerCase(Locale.ROOT).contains(terminoNormalizado))
                 .collect(Collectors.toList());
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, List<TareaData>> buscarTareasUsuarioPorEstado(Long idUsuario, String termino) {
+        if (idUsuario == null) {
+            throw new TareaServiceException("El identificador del usuario es obligatorio");
+        }
+        return agruparTareasPorEstado(buscarTareasUsuario(idUsuario, termino));
     }
 
     @Transactional(readOnly = true)
@@ -224,6 +262,60 @@ public class TareaService {
         tarea.setDuracion((nuevaDuracion == null) ? 0 : nuevaDuracion);
         tarea = tareaRepository.save(tarea);
         return modelMapper.map(tarea, TareaData.class);
+    }
+
+    @Transactional
+    public TareaData cambiarEstadoTarea(Long idUsuario, Long idTarea, String nuevoEstado) {
+        if (idUsuario == null || idTarea == null) {
+            throw new TareaServiceException("Los identificadores del usuario y de la tarea son obligatorios");
+        }
+        if (!Tarea.esEstadoValido(nuevoEstado)) {
+            throw new TareaServiceException("Estado de tarea no válido: " + nuevoEstado);
+        }
+        Tarea tarea = tareaRepository.findById(idTarea)
+                .orElseThrow(() -> new TareaServiceException("No existe tarea con id " + idTarea));
+        if (tarea.getEquipo() != null) {
+            throw new TareaServiceException("La tarea pertenece a un equipo");
+        }
+        if (tarea.getUsuario() == null || !idUsuario.equals(tarea.getUsuario().getId())) {
+            throw new TareaServiceException("La tarea no pertenece al usuario");
+        }
+        tarea.setEstado(nuevoEstado);
+        tarea = tareaRepository.save(tarea);
+        return tareaData(tarea);
+    }
+
+    @Transactional
+    public TareaData cambiarEstadoTareaEquipo(Long idEquipo, Long idUsuario, Long idTarea, String nuevoEstado) {
+        if (idEquipo == null || idUsuario == null || idTarea == null) {
+            throw new TareaServiceException("Los identificadores del equipo, usuario y tarea son obligatorios");
+        }
+        if (!Tarea.esEstadoValido(nuevoEstado)) {
+            throw new TareaServiceException("Estado de tarea no válido: " + nuevoEstado);
+        }
+        Equipo equipo = equipoRepository.findById(idEquipo)
+                .orElseThrow(() -> new TareaServiceException("No existe equipo con id " + idEquipo));
+        Usuario usuario = usuarioRepository.findById(idUsuario)
+                .orElseThrow(() -> new TareaServiceException("No existe usuario con id " + idUsuario));
+        RolEquipo rol = equipo.getRolUsuario(usuario);
+        if (rol == null) {
+            throw new TareaServiceException("El usuario no pertenece al equipo");
+        }
+        Tarea tarea = tareaRepository.findById(idTarea)
+                .orElseThrow(() -> new TareaServiceException("No existe tarea con id " + idTarea));
+        if (tarea.getEquipo() == null || !idEquipo.equals(tarea.getEquipo().getId())) {
+            throw new TareaServiceException("La tarea no pertenece al equipo");
+        }
+        boolean puedeGestionar = rol == RolEquipo.PROPIETARIO || rol == RolEquipo.COORDINADOR;
+        boolean esTareaPropia = rol == RolEquipo.COLABORADOR
+                && tarea.getUsuario() != null
+                && idUsuario.equals(tarea.getUsuario().getId());
+        if (!puedeGestionar && !esTareaPropia) {
+            throw new TareaServiceException("Solo puedes cambiar el estado de tus propias tareas de equipo");
+        }
+        tarea.setEstado(nuevoEstado);
+        tarea = tareaRepository.save(tarea);
+        return tareaData(tarea);
     }
 
     @Transactional
