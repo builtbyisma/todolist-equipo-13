@@ -1336,4 +1336,42 @@ public class TareaServiceTest {
         assertThat(tareaService.findById(tareaAjena.getId()).getEstado()).isEqualTo("Pendiente");
         assertThat(tareaService.findById(tareaSinAsignar.getId()).getEstado()).isEqualTo("Pendiente");
     }
+
+    @Test
+    public void cambiarEstadoTareaEquipoConEstadoInvalidoODeOtroEquipoLanzaExcepcion() {
+        // GIVEN: dos equipos distintos con sus respectivos propietarios y tareas
+        UsuarioData propietarioUno = new UsuarioData();
+        propietarioUno.setEmail("propietario-uno@ua");
+        propietarioUno.setPassword("123");
+        Long propietarioUnoId = usuarioService.registrar(propietarioUno).getId();
+
+        UsuarioData propietarioDos = new UsuarioData();
+        propietarioDos.setEmail("propietario-dos@ua");
+        propietarioDos.setPassword("456");
+        Long propietarioDosId = usuarioService.registrar(propietarioDos).getId();
+
+        EquipoData equipoUno = equipoService.crearEquipo("Equipo Uno", propietarioUnoId);
+        EquipoData equipoDos = equipoService.crearEquipo("Equipo Dos", propietarioDosId);
+
+        TareaData tareaUno = tareaService.nuevaTareaEquipo(
+                equipoUno.getId(), propietarioUnoId, "Tarea Uno", "Pendiente", "Baja", "Low", 0);
+        TareaData tareaDos = tareaService.nuevaTareaEquipo(
+                equipoDos.getId(), propietarioDosId, "Tarea Dos", "Pendiente", "Baja", "Low", 0);
+
+        // WHEN / THEN: un estado inválido o una tarea de otro equipo lanzan TareaServiceException
+        assertThatThrownBy(() -> tareaService.cambiarEstadoTareaEquipo(
+                equipoUno.getId(), propietarioUnoId, tareaUno.getId(), "En revisión"))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessageContaining("Estado de tarea no válido");
+        assertThatThrownBy(() -> tareaService.cambiarEstadoTareaEquipo(
+                equipoUno.getId(), propietarioUnoId, tareaUno.getId(), null))
+                .isInstanceOf(TareaServiceException.class);
+        assertThatThrownBy(() -> tareaService.cambiarEstadoTareaEquipo(
+                equipoUno.getId(), propietarioUnoId, tareaDos.getId(), "Completada"))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessage("La tarea no pertenece al equipo");
+
+        assertThat(tareaService.findById(tareaUno.getId()).getEstado()).isEqualTo("Pendiente");
+        assertThat(tareaService.findById(tareaDos.getId()).getEstado()).isEqualTo("Pendiente");
+    }
 }

@@ -282,6 +282,9 @@ public class TareaService {
         if (idEquipo == null || idUsuario == null || idTarea == null) {
             throw new TareaServiceException("Los identificadores del equipo, usuario y tarea son obligatorios");
         }
+        if (!Tarea.esEstadoValido(nuevoEstado)) {
+            throw new TareaServiceException("Estado de tarea no válido: " + nuevoEstado);
+        }
         Equipo equipo = equipoRepository.findById(idEquipo)
                 .orElseThrow(() -> new TareaServiceException("No existe equipo con id " + idEquipo));
         Usuario usuario = usuarioRepository.findById(idUsuario)
@@ -292,6 +295,9 @@ public class TareaService {
         }
         Tarea tarea = tareaRepository.findById(idTarea)
                 .orElseThrow(() -> new TareaServiceException("No existe tarea con id " + idTarea));
+        if (tarea.getEquipo() == null || !idEquipo.equals(tarea.getEquipo().getId())) {
+            throw new TareaServiceException("La tarea no pertenece al equipo");
+        }
         boolean puedeGestionar = rol == RolEquipo.PROPIETARIO || rol == RolEquipo.COORDINADOR;
         boolean esTareaPropia = rol == RolEquipo.COLABORADOR
                 && tarea.getUsuario() != null
