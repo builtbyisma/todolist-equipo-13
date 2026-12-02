@@ -1374,4 +1374,37 @@ public class TareaServiceTest {
         assertThat(tareaService.findById(tareaUno.getId()).getEstado()).isEqualTo("Pendiente");
         assertThat(tareaService.findById(tareaDos.getId()).getEstado()).isEqualTo("Pendiente");
     }
+
+    @Test
+    public void tableroMantieneOrdenEnColumnasYCoherenciaConListadoTrasCambiarEstado() {
+        // GIVEN: un usuario con varias tareas en la misma columna (addUsuarioTareasBD crea "Lavar coche" [Pendiente] y "Renovar DNI" [Completada])
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long lavarCocheId = ids.get("tareaId");
+        TareaData tarea2 = tareaService.nuevaTareaUsuario(usuarioId, "Comprar pan", "Pendiente", "Trivial", "Low", 10);
+        TareaData tarea3 = tareaService.nuevaTareaUsuario(usuarioId, "Hacer deporte", "Pendiente", "Baja", "Medium", 45);
+
+        // WHEN: movemos "Lavar coche" de Pendiente a Completada
+        tareaService.cambiarEstadoTarea(usuarioId, lavarCocheId, "Completada");
+
+        // THEN: las columnas con múltiples tareas mantienen el orden por ID y coinciden con el listado
+        Map<String, List<TareaData>> tablero = tareaService.tareasUsuarioPorEstado(usuarioId);
+        List<TareaData> listado = tareaService.allTareasUsuario(usuarioId);
+
+        assertThat(tablero.get("Pendiente"))
+                .extracting(TareaData::getTitulo)
+                .containsExactly("Comprar pan", "Hacer deporte");
+        assertThat(tablero.get("Completada"))
+                .extracting(TareaData::getTitulo)
+                .containsExactly("Lavar coche", "Renovar DNI");
+
+        List<TareaData> todasEnTablero = tablero.values().stream()
+                .flatMap(List::stream)
+                .collect(java.util.stream.Collectors.toList());
+        assertThat(todasEnTablero).containsExactlyInAnyOrderElementsOf(listado);
+        assertThat(listado)
+                .filteredOn(t -> t.getId().equals(lavarCocheId))
+                .extracting(TareaData::getEstado)
+                .containsExactly("Completada");
+    }
 }
