@@ -1479,4 +1479,27 @@ public class TareaServiceTest {
                 .extracting(TareaData::getTitulo)
                 .containsExactly("Entregar práctica");
     }
+
+    @Test
+    public void calendarioMensualSoloMuestraTareasDelMesConsultado() {
+        // GIVEN: un usuario con una tarea en diciembre de 2026 y otra en enero de 2027
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        tareaService.nuevaTareaUsuario(usuarioId, "Entregar práctica",
+                "Pendiente", "Alta", "High", 120, LocalDate.of(2026, 12, 15));
+        tareaService.nuevaTareaUsuario(usuarioId, "Preparar examen",
+                "Pendiente", "Moderada", "Medium", 60, LocalDate.of(2027, 1, 10));
+
+        // WHEN: consultamos los calendarios de diciembre, enero y noviembre
+        Map<LocalDate, List<TareaData>> diciembre =
+                tareaService.tareasCalendarioUsuario(usuarioId, YearMonth.of(2026, 12));
+        Map<LocalDate, List<TareaData>> enero =
+                tareaService.tareasCalendarioUsuario(usuarioId, YearMonth.of(2027, 1));
+        Map<LocalDate, List<TareaData>> noviembre =
+                tareaService.tareasCalendarioUsuario(usuarioId, YearMonth.of(2026, 11));
+
+        // THEN: cada mes solo contiene sus tareas y un mes sin tareas está vacío
+        assertThat(diciembre.keySet()).containsExactly(LocalDate.of(2026, 12, 15));
+        assertThat(enero.keySet()).containsExactly(LocalDate.of(2027, 1, 10));
+        assertThat(noviembre).isEmpty();
+    }
 }
