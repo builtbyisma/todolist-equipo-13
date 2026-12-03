@@ -249,6 +249,12 @@ public class TareaService {
     // Tareas personales del usuario y de sus equipos con fecha límite en el mes indicado, agrupadas por día
     @Transactional(readOnly = true)
     public Map<LocalDate, List<TareaData>> tareasCalendarioUsuario(Long idUsuario, YearMonth mes) {
+        if (idUsuario == null) {
+            throw new TareaServiceException("El identificador del usuario es obligatorio");
+        }
+        if (mes == null) {
+            throw new TareaServiceException("El mes del calendario es obligatorio");
+        }
         List<TareaData> tareas = new ArrayList<>(allTareasUsuario(idUsuario));
         Usuario usuario = usuarioRepository.findById(idUsuario).orElse(null);
         for (Equipo equipo : usuario.getEquipos()) {

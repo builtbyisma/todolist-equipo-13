@@ -1538,4 +1538,25 @@ public class TareaServiceTest {
         assertThat(tareaService.findById(tarea.getId()).getFechaLimite())
                 .isEqualTo(LocalDate.of(2027, 1, 5));
     }
+
+    @Test
+    public void consultarCalendarioConMesNuloOUsuarioNuloOInexistenteLanzaExcepcion() {
+        // GIVEN: un usuario registrado
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        // WHEN / THEN: un mes nulo se rechaza
+        assertThatThrownBy(() -> tareaService.tareasCalendarioUsuario(usuarioId, null))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessageContaining("mes");
+
+        // WHEN / THEN: un usuario nulo se rechaza
+        assertThatThrownBy(() -> tareaService.tareasCalendarioUsuario(null, YearMonth.of(2026, 12)))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessageContaining("usuario");
+
+        // WHEN / THEN: un usuario inexistente se rechaza
+        assertThatThrownBy(() -> tareaService.tareasCalendarioUsuario(usuarioId + 1000, YearMonth.of(2026, 12)))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessageContaining("no existe");
+    }
 }
