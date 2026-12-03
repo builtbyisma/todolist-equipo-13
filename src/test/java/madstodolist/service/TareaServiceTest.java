@@ -1559,4 +1559,19 @@ public class TareaServiceTest {
                 .isInstanceOf(TareaServiceException.class)
                 .hasMessageContaining("no existe");
     }
+
+    @Test
+    public void obtenerTareasPersonalesSinFechaLimite() {
+        // GIVEN: un usuario con dos tareas sin fecha y una tarea personal con fecha límite
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        tareaService.nuevaTareaUsuario(usuarioId, "Entregar práctica",
+                "Pendiente", "Alta", "High", 120, LocalDate.of(2026, 12, 15));
+
+        // WHEN: consultamos las tareas sin fecha del usuario
+        List<TareaData> sinFecha = tareaService.tareasSinFechaUsuario(usuarioId);
+
+        // THEN: solo aparecen las tareas sin fecha límite
+        assertThat(sinFecha).extracting(TareaData::getTitulo)
+                .containsExactly("Lavar coche", "Renovar DNI");
+    }
 }

@@ -271,6 +271,14 @@ public class TareaService {
         return calendario;
     }
 
+    // Tareas personales del usuario sin fecha límite, para mostrarlas aparte del calendario
+    @Transactional(readOnly = true)
+    public List<TareaData> tareasSinFechaUsuario(Long idUsuario) {
+        return allTareasUsuario(idUsuario).stream()
+                .filter(tarea -> tarea.getFechaLimite() == null)
+                .collect(Collectors.toList());
+    }
+
     @Transactional(readOnly = true)
     public TareaData findById(Long tareaId) {
         logger.debug("Buscando tarea " + tareaId);
