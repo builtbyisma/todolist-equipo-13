@@ -1445,4 +1445,20 @@ public class TareaServiceTest {
         assertThat(tareaService.findById(tarea.getId()).getFechaLimite())
                 .isEqualTo(LocalDate.of(2026, 12, 15));
     }
+
+    @Test
+    public void modificarFechaLimiteDeTareaPersonalLaActualizaEnBD() {
+        // GIVEN: un usuario con una tarea personal con fecha límite
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Entregar práctica",
+                "Pendiente", "Alta", "High", 120, LocalDate.of(2026, 12, 15));
+
+        // WHEN: modificamos la tarea indicando una nueva fecha límite
+        tareaService.modificaTarea(tarea.getId(), "Entregar práctica",
+                "Pendiente", "Alta", "High", 120, LocalDate.of(2027, 1, 10));
+
+        // THEN: la nueva fecha límite se guarda en la BD
+        assertThat(tareaService.findById(tarea.getId()).getFechaLimite())
+                .isEqualTo(LocalDate.of(2027, 1, 10));
+    }
 }

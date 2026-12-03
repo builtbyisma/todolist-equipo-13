@@ -258,11 +258,22 @@ public class TareaService {
 
     @Transactional
     public TareaData modificaTarea(Long idTarea, String nuevoTitulo, String nuevoEstado, String nuevaDificultad, String nuevaPrioridad, Integer nuevaDuracion) {
+        // Sin fecha límite nueva, se conserva la que ya tuviera la tarea
+        Tarea tareaActual = tareaRepository.findById(idTarea).orElse(null);
+        LocalDate fechaLimiteActual = tareaActual == null ? null : tareaActual.getFechaLimite();
+        return modificaTarea(idTarea, nuevoTitulo, nuevoEstado, nuevaDificultad, nuevaPrioridad, nuevaDuracion,
+                fechaLimiteActual);
+    }
+
+    @Transactional
+    public TareaData modificaTarea(Long idTarea, String nuevoTitulo, String nuevoEstado, String nuevaDificultad,
+                                   String nuevaPrioridad, Integer nuevaDuracion, LocalDate nuevaFechaLimite) {
         logger.debug("Modificando tarea " + idTarea + " - " + nuevoTitulo);
         Tarea tarea = tareaRepository.findById(idTarea).orElse(null);
         if (tarea == null) {
             throw new TareaServiceException("No existe tarea con id " + idTarea);
         }
+        tarea.setFechaLimite(nuevaFechaLimite);
         tarea.setTitulo(nuevoTitulo);
         tarea.setEstado((nuevoEstado == null || nuevoEstado.trim().isEmpty()) ? "Pendiente" : nuevoEstado);
         tarea.setDificultad((nuevaDificultad == null || nuevaDificultad.trim().isEmpty()) ? "Trivial" : nuevaDificultad);
