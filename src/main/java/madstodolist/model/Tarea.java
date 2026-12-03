@@ -3,6 +3,7 @@ package madstodolist.model;
 import javax.persistence.*;
 import javax.validation.constraints.NotNull;
 import java.io.Serializable;
+import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -43,6 +44,7 @@ public class Tarea implements Serializable {
     private String prioridad; // Nuevo atributo para la prioridad de la tarea {Low, Medium, High, Critical}
     @NotNull
     private Integer duracion; // Nuevo atributo para la duración de la tarea en minutos
+    private LocalDate fechaLimite; // Fecha límite opcional de la tarea
 
     // Relación muchos-a-uno entre tareas y usuario
     @ManyToOne
@@ -147,6 +149,9 @@ public class Tarea implements Serializable {
 
     public Integer getDuracion() { return duracion; }
     public void setDuracion(Integer duracion) { this.duracion = duracion;}
+
+    public LocalDate getFechaLimite() { return fechaLimite; }
+    public void setFechaLimite(LocalDate fechaLimite) { this.fechaLimite = fechaLimite; }
 
     @Override
     public boolean equals(Object o) {

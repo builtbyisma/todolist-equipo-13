@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.jdbc.Sql;
 
+import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -1429,5 +1430,19 @@ public class TareaServiceTest {
         assertThatThrownBy(() -> tareaService.buscarTareasUsuarioPorEstado(usuarioId, null))
                 .isInstanceOf(TareaServiceException.class)
                 .hasMessageContaining("consulta");
+    }
+
+    @Test
+    public void crearTareaPersonalConFechaLimiteLaGuardaEnBD() {
+        // GIVEN: un usuario registrado
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        // WHEN: creamos una tarea personal indicando una fecha límite
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Entregar práctica",
+                "Pendiente", "Alta", "High", 120, LocalDate.of(2026, 12, 15));
+
+        // THEN: la fecha límite se guarda en la BD y se recupera en el DTO
+        assertThat(tareaService.findById(tarea.getId()).getFechaLimite())
+                .isEqualTo(LocalDate.of(2026, 12, 15));
     }
 }
