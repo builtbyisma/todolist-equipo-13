@@ -392,6 +392,18 @@ public class TareaService {
     public TareaData modificarTareaEquipo(Long idEquipo, Long idUsuario, Long idTarea, String nuevoTitulo,
                                           String nuevoEstado, String nuevaDificultad, String nuevaPrioridad,
                                           Integer nuevaDuracion, Long idUsuarioAsignado) {
+        // Sin fecha límite nueva, se conserva la que ya tuviera la tarea
+        Tarea tareaActual = idTarea == null ? null : tareaRepository.findById(idTarea).orElse(null);
+        LocalDate fechaLimiteActual = tareaActual == null ? null : tareaActual.getFechaLimite();
+        return modificarTareaEquipo(idEquipo, idUsuario, idTarea, nuevoTitulo, nuevoEstado, nuevaDificultad,
+                nuevaPrioridad, nuevaDuracion, idUsuarioAsignado, fechaLimiteActual);
+    }
+
+    @Transactional
+    public TareaData modificarTareaEquipo(Long idEquipo, Long idUsuario, Long idTarea, String nuevoTitulo,
+                                          String nuevoEstado, String nuevaDificultad, String nuevaPrioridad,
+                                          Integer nuevaDuracion, Long idUsuarioAsignado,
+                                          LocalDate nuevaFechaLimite) {
         if (idEquipo == null || idUsuario == null || idTarea == null) {
             throw new TareaServiceException("Los identificadores del equipo, usuario y tarea son obligatorios");
         }
@@ -425,6 +437,7 @@ public class TareaService {
                 ? "Low" : nuevaPrioridad);
         tarea.setDuracion(nuevaDuracion == null || nuevaDuracion < 0 ? 0 : nuevaDuracion);
         tarea.setUsuario(responsable);
+        tarea.setFechaLimite(nuevaFechaLimite);
         tareaRepository.save(tarea);
         return tareaData(tarea);
     }

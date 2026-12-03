@@ -1521,4 +1521,21 @@ public class TareaServiceTest {
                 .extracting(TareaData::getTitulo, TareaData::getEquipoId)
                 .containsExactly(tuple("Reunión de equipo", equipo.getId()));
     }
+
+    @Test
+    public void modificarFechaLimiteDeTareaDeEquipoLaActualizaEnBD() {
+        // GIVEN: un usuario propietario de un equipo con una tarea de equipo con fecha límite
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        EquipoData equipo = equipoService.crearEquipo("Equipo calendario", usuarioId);
+        TareaData tarea = tareaService.nuevaTareaEquipo(equipo.getId(), usuarioId, "Reunión de equipo",
+                "En progreso", "Baja", "Medium", 60, usuarioId, LocalDate.of(2026, 12, 20));
+
+        // WHEN: el propietario modifica la tarea indicando una nueva fecha límite
+        tareaService.modificarTareaEquipo(equipo.getId(), usuarioId, tarea.getId(), "Reunión de equipo",
+                "En progreso", "Baja", "Medium", 60, usuarioId, LocalDate.of(2027, 1, 5));
+
+        // THEN: la nueva fecha límite se guarda en la BD
+        assertThat(tareaService.findById(tarea.getId()).getFechaLimite())
+                .isEqualTo(LocalDate.of(2027, 1, 5));
+    }
 }
