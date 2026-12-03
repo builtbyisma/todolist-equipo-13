@@ -11,6 +11,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.jdbc.Sql;
 
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -1460,5 +1461,22 @@ public class TareaServiceTest {
         // THEN: la nueva fecha límite se guarda en la BD
         assertThat(tareaService.findById(tarea.getId()).getFechaLimite())
                 .isEqualTo(LocalDate.of(2027, 1, 10));
+    }
+
+    @Test
+    public void calendarioMensualMuestraTareaPersonalEnElDiaDeSuFechaLimite() {
+        // GIVEN: un usuario con dos tareas sin fecha y una tarea personal con fecha límite
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        tareaService.nuevaTareaUsuario(usuarioId, "Entregar práctica",
+                "Pendiente", "Alta", "High", 120, LocalDate.of(2026, 12, 15));
+
+        // WHEN: consultamos el calendario de diciembre de 2026
+        Map<LocalDate, List<TareaData>> calendario =
+                tareaService.tareasCalendarioUsuario(usuarioId, YearMonth.of(2026, 12));
+
+        // THEN: la tarea aparece en el día de su fecha límite
+        assertThat(calendario.get(LocalDate.of(2026, 12, 15)))
+                .extracting(TareaData::getTitulo)
+                .containsExactly("Entregar práctica");
     }
 }

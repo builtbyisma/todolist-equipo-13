@@ -16,12 +16,14 @@ import org.springframework.transaction.annotation.Transactional;
 import org.modelmapper.ModelMapper;
 
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.TreeMap;
 
 import java.util.stream.Collectors;
 
@@ -233,6 +235,18 @@ public class TareaService {
             throw new TareaServiceException("El identificador del usuario es obligatorio");
         }
         return agruparTareasPorEstado(buscarTareasUsuario(idUsuario, termino));
+    }
+
+    // Tareas personales del usuario con fecha límite en el mes indicado, agrupadas por día
+    @Transactional(readOnly = true)
+    public Map<LocalDate, List<TareaData>> tareasCalendarioUsuario(Long idUsuario, YearMonth mes) {
+        Map<LocalDate, List<TareaData>> calendario = new TreeMap<>();
+        for (TareaData tarea : allTareasUsuario(idUsuario)) {
+            if (tarea.getFechaLimite() != null && YearMonth.from(tarea.getFechaLimite()).equals(mes)) {
+                calendario.computeIfAbsent(tarea.getFechaLimite(), dia -> new ArrayList<>()).add(tarea);
+            }
+        }
+        return calendario;
     }
 
     @Transactional(readOnly = true)
