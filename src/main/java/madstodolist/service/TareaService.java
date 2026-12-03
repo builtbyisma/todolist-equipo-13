@@ -75,6 +75,14 @@ public class TareaService {
     public TareaData nuevaTareaEquipo(Long idEquipo, Long idUsuarioCreador, String tituloTarea, String estado,
                                       String dificultad, String prioridad, Integer duracion,
                                       Long idUsuarioAsignado) {
+        return nuevaTareaEquipo(idEquipo, idUsuarioCreador, tituloTarea, estado, dificultad, prioridad,
+                duracion, idUsuarioAsignado, null);
+    }
+
+    @Transactional
+    public TareaData nuevaTareaEquipo(Long idEquipo, Long idUsuarioCreador, String tituloTarea, String estado,
+                                      String dificultad, String prioridad, Integer duracion,
+                                      Long idUsuarioAsignado, LocalDate fechaLimite) {
         if (idEquipo == null || idUsuarioCreador == null) {
             throw new TareaServiceException("Los identificadores del equipo y del creador son obligatorios");
         }
@@ -99,6 +107,7 @@ public class TareaService {
         String prioridadTarea = (prioridad == null || prioridad.trim().isEmpty()) ? "Low" : prioridad;
         Integer duracionTarea = (duracion == null || duracion < 0) ? 0 : duracion;
         Tarea tarea = new Tarea(responsable, equipo, tituloTarea, estadoTarea, dificultadTarea, prioridadTarea, duracionTarea);
+        tarea.setFechaLimite(fechaLimite);
         tareaRepository.save(tarea);
         return tareaData(tarea);
     }
@@ -237,11 +246,18 @@ public class TareaService {
         return agruparTareasPorEstado(buscarTareasUsuario(idUsuario, termino));
     }
 
-    // Tareas personales del usuario con fecha límite en el mes indicado, agrupadas por día
+    // Tareas personales del usuario y de sus equipos con fecha límite en el mes indicado, agrupadas por día
     @Transactional(readOnly = true)
     public Map<LocalDate, List<TareaData>> tareasCalendarioUsuario(Long idUsuario, YearMonth mes) {
+        List<TareaData> tareas = new ArrayList<>(allTareasUsuario(idUsuario));
+        Usuario usuario = usuarioRepository.findById(idUsuario).orElse(null);
+        for (Equipo equipo : usuario.getEquipos()) {
+            for (Tarea tareaEquipo : tareaRepository.findByEquipo_Id(equipo.getId())) {
+                tareas.add(tareaData(tareaEquipo));
+            }
+        }
         Map<LocalDate, List<TareaData>> calendario = new TreeMap<>();
-        for (TareaData tarea : allTareasUsuario(idUsuario)) {
+        for (TareaData tarea : tareas) {
             if (tarea.getFechaLimite() != null && YearMonth.from(tarea.getFechaLimite()).equals(mes)) {
                 calendario.computeIfAbsent(tarea.getFechaLimite(), dia -> new ArrayList<>()).add(tarea);
             }

@@ -18,6 +18,7 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 // Hemos eliminado todos los @Transactional de los tests
 // y usado un script para limpiar la BD de test después de
@@ -1501,5 +1502,23 @@ public class TareaServiceTest {
         assertThat(diciembre.keySet()).containsExactly(LocalDate.of(2026, 12, 15));
         assertThat(enero.keySet()).containsExactly(LocalDate.of(2027, 1, 10));
         assertThat(noviembre).isEmpty();
+    }
+
+    @Test
+    public void calendarioMensualIncluyeTareasDeLosEquiposDelUsuario() {
+        // GIVEN: un usuario propietario de un equipo con una tarea de equipo con fecha límite
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        EquipoData equipo = equipoService.crearEquipo("Equipo calendario", usuarioId);
+        tareaService.nuevaTareaEquipo(equipo.getId(), usuarioId, "Reunión de equipo",
+                "En progreso", "Baja", "Medium", 60, usuarioId, LocalDate.of(2026, 12, 20));
+
+        // WHEN: consultamos el calendario de diciembre de 2026
+        Map<LocalDate, List<TareaData>> calendario =
+                tareaService.tareasCalendarioUsuario(usuarioId, YearMonth.of(2026, 12));
+
+        // THEN: la tarea de equipo aparece en su día identificada con el equipo
+        assertThat(calendario.get(LocalDate.of(2026, 12, 20)))
+                .extracting(TareaData::getTitulo, TareaData::getEquipoId)
+                .containsExactly(tuple("Reunión de equipo", equipo.getId()));
     }
 }
