@@ -44,6 +44,11 @@
                     <span th:replace="fragments :: badgePrioridad(${tareaDescripcion.prioridad})"></span>
                 </dd>
 
+                <dt class="col-sm-4 text-muted fw-medium small">Fecha límite</dt>
+                <dd class="col-sm-8 mb-2">
+                    <span th:replace="fragments :: fechaLimiteTarea(${tareaDescripcion.fechaLimite})"></span>
+                </dd>
+
                 <dt class="col-sm-4 text-muted fw-medium small">Duración</dt>
                 <dd class="col-sm-8 mb-0">
                     <div th:replace="fragments :: duracionTareaAmplia(${tareaDescripcion.duracion})"></div>

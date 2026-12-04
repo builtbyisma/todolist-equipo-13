@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="fragments :: head (titulo='Calendario de tareas')"></head>
+
+<body>
+<nav th:replace="fragments :: menuUsuario(${usuario})"></nav>
+
+<main class="td-page">
+    <div class="td-page-header">
+        <div>
+            <h1 class="td-page-title" th:text="'Calendario de tareas de ' + ${usuario.nombre}">Calendario de tareas</h1>
+            <p class="td-page-subtitle">Planifica tus tareas personales y de equipo según su fecha límite</p>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <div class="td-view-switcher" role="group" aria-label="Selector de vista">
+                <a class="td-view-switcher-btn" id="btnVistaLista"
+                   th:href="@{/usuarios/{id}/tareas(id=${usuario.id},vista='lista')}">
+                    <i class="bi bi-list-ul"></i>
+                    <span>Lista</span>
+                </a>
+                <a class="td-view-switcher-btn" id="btnVistaTablero"
+                   th:href="@{/usuarios/{id}/tareas(id=${usuario.id},vista='tablero')}">
+                    <i class="bi bi-kanban"></i>
+                    <span>Tablero</span>
+                </a>
+                <a class="td-view-switcher-btn active" id="btnVistaCalendario"
+                   th:href="@{/usuarios/{id}/tareas/calendario(id=${usuario.id})}">
+                    <i class="bi bi-calendar3"></i>
+                    <span>Calendario</span>
+                </a>
+            </div>
+            <a class="btn btn-primary d-inline-flex align-items-center gap-2"
+               th:href="@{/usuarios/{id}/tareas/nueva(id=${usuario.id})}">
+                <i class="bi bi-plus-lg"></i>
+                <span>Nueva tarea</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- Navegación entre meses -->
+    <div class="td-cal-toolbar">
+        <h2 class="td-cal-titulo" id="tituloMes" th:text="${tituloMes}">Diciembre 2026</h2>
+        <div class="d-flex align-items-center gap-2">
+            <a class="btn td-icon-btn td-cal-nav-btn" id="btnMesAnterior" title="Mes anterior" aria-label="Mes anterior"
+               th:href="@{/usuarios/{id}/tareas/calendario(id=${usuario.id},mes=${mesAnterior})}">
+                <i class="bi bi-chevron-left"></i>
+            </a>
+            <a class="btn btn-ghost td-cal-hoy-btn" id="btnMesActual"
+               th:classappend="${esMesActual} ? 'disabled' : ''"
+               th:attr="aria-disabled=${esMesActual}"
+               th:href="@{/usuarios/{id}/tareas/calendario(id=${usuario.id})}">Hoy</a>
+            <a class="btn td-icon-btn td-cal-nav-btn" id="btnMesSiguiente" title="Mes siguiente" aria-label="Mes siguiente"
+               th:href="@{/usuarios/{id}/tareas/calendario(id=${usuario.id},mes=${mesSiguiente})}">
+                <i class="bi bi-chevron-right"></i>
+            </a>
+        </div>
+    </div>
+
+    <!-- Leyenda de estados y tipos de tarea -->
+    <div class="td-cal-leyenda" aria-label="Leyenda">
+        <span class="td-cal-leyenda-item"><span class="td-cal-punto td-cal-estado-pendiente"></span>Pendiente</span>
+        <span class="td-cal-leyenda-item"><span class="td-cal-punto td-cal-estado-progreso"></span>En progreso</span>
+        <span class="td-cal-leyenda-item"><span class="td-cal-punto td-cal-estado-completada"></span>Completada</span>
+        <span class="td-cal-leyenda-item"><span class="td-cal-punto td-cal-estado-cancelada"></span>Cancelada</span>
+        <span class="td-cal-leyenda-item"><i class="bi bi-person"></i>Personal</span>
+        <span class="td-cal-leyenda-item"><i class="bi bi-people"></i>Equipo</span>
+    </div>
+
+    <!-- Rejilla mensual -->
+    <div class="td-card td-cal" id="calendarioTareas">
+        <div class="td-cal-semana-cabecera">
+            <div class="td-cal-dia-cabecera" th:each="nombreDia : ${diasSemana}"
+                 th:text="${#strings.substring(nombreDia, 0, 3)}">Lun</div>
+        </div>
+
+        <div class="td-cal-rejilla">
+            <th:block th:each="semana : ${semanas}">
+                <div class="td-cal-dia" th:each="dia : ${semana}"
+                     th:with="tareasDia=${tareasPorDia.get(dia)}"
+                     th:classappend="${(dia.monthValue != mes.monthValue ? 'td-cal-fuera-mes ' : '')
+                                     + (dia.equals(hoy) ? 'td-cal-hoy ' : '')
+                                     + (tareasDia == null ? 'td-cal-sin-tareas' : '')}"
+                     th:attr="data-fecha=${dia}">
+                    <div class="td-cal-dia-cabecera-celda">
+                        <span class="td-cal-dia-nombre"
+                              th:text="${diasSemana[dia.dayOfWeek.value - 1]}">Lunes</span>
+                        <span class="td-cal-dia-numero" th:text="${dia.dayOfMonth}">1</span>
+                    </div>
+                    <ul class="td-cal-tareas" th:if="${tareasDia != null}">
+                        <li th:each="tarea : ${tareasDia}">
+                            <a class="td-cal-tarea"
+                               th:classappend="${(tarea.estado == 'Completada' ? 'td-cal-estado-completada' : tarea.estado == 'En progreso' ? 'td-cal-estado-progreso' : tarea.estado == 'Cancelada' ? 'td-cal-estado-cancelada' : 'td-cal-estado-pendiente')
+                                               + (tarea.equipoId != null ? ' td-cal-tarea-equipo' : ' td-cal-tarea-personal')}"
+                               th:href="${tarea.equipoId != null} ? @{/equipos/{id}/tareas(id=${tarea.equipoId})} : @{/tareas/{id}(id=${tarea.id})}"
+                               th:title="${tarea.titulo + ' · ' + tarea.estado + (tarea.equipoId != null ? ' · Equipo ' + nombresEquipos.get(tarea.equipoId) : ' · Personal')}">
+                                <i class="bi" th:classappend="${tarea.equipoId != null} ? 'bi-people' : 'bi-person'"></i>
+                                <span class="td-cal-tarea-titulo" th:text="${tarea.titulo}">Tarea</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </th:block>
+        </div>
+
+        <p class="td-cal-mes-vacio text-muted small mb-0" th:if="${#maps.isEmpty(tareasPorDia)}">
+            <i class="bi bi-calendar-x"></i>
+            <span>No hay tareas con fecha límite en este mes.</span>
+        </p>
+    </div>
+
+    <!-- Tareas sin fecha límite -->
+    <section class="td-card mt-4" id="tareasSinFecha">
+        <div class="td-card-body">
+            <h2 class="h6 mb-3 d-flex align-items-center justify-content-start gap-2">
+                <i class="bi bi-calendar-minus text-muted"></i>
+                <span>Tareas sin fecha</span>
+                <span class="td-kanban-count" th:text="${#lists.size(tareasSinFecha)}">0</span>
+            </h2>
+            <ul class="td-cal-sin-fecha-lista" th:if="${!#lists.isEmpty(tareasSinFecha)}">
+                <li th:each="tarea : ${tareasSinFecha}">
+                    <a class="text-decoration-none fw-medium" th:href="@{/tareas/{id}(id=${tarea.id})}"
+                       th:text="${tarea.titulo}">Tarea</a>
+                    <span th:replace="fragments :: badgeEstado(${tarea.estado})"></span>
+                </li>
+            </ul>
+            <p class="text-muted small mb-0" th:if="${#lists.isEmpty(tareasSinFecha)}">
+                Todas tus tareas personales tienen fecha límite.
+            </p>
+        </div>
+    </section>
+</main>
+
+<div th:replace="fragments :: javascript"></div>
+</body>
+</html>
