@@ -38,6 +38,15 @@
         </div>
     </div>
 
+    <div class="td-toast-container" th:if="${!#strings.isEmpty(mensaje)}">
+        <div class="alert alert-success alert-dismissible fade show d-flex align-items-center gap-2 td-toast"
+             role="alert">
+            <i class="bi bi-check-circle-fill"></i>
+            <span th:text="${mensaje}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+        </div>
+    </div>
+
     <!-- Navegación entre meses -->
     <div class="td-cal-toolbar">
         <h2 class="td-cal-titulo" id="tituloMes" th:text="${tituloMes}">Diciembre 2026</h2>
@@ -92,7 +101,7 @@
                             <a class="td-cal-tarea"
                                th:classappend="${(tarea.estado == 'Completada' ? 'td-cal-estado-completada' : tarea.estado == 'En progreso' ? 'td-cal-estado-progreso' : tarea.estado == 'Cancelada' ? 'td-cal-estado-cancelada' : 'td-cal-estado-pendiente')
                                                + (tarea.equipoId != null ? ' td-cal-tarea-equipo' : ' td-cal-tarea-personal')}"
-                               th:href="${tarea.equipoId != null} ? @{/equipos/{id}/tareas(id=${tarea.equipoId})} : @{/tareas/{id}(id=${tarea.id})}"
+                               th:href="${tarea.equipoId != null} ? @{/equipos/{id}/tareas(id=${tarea.equipoId})} : @{/tareas/{id}(id=${tarea.id},origen='calendario',mes=${mes.toString()})}"
                                th:title="${tarea.titulo + ' · ' + tarea.estado + (tarea.equipoId != null ? ' · Equipo ' + nombresEquipos.get(tarea.equipoId) : ' · Personal')}">
                                 <i class="bi" th:classappend="${tarea.equipoId != null} ? 'bi-people' : 'bi-person'"></i>
                                 <span class="td-cal-tarea-titulo" th:text="${tarea.titulo}">Tarea</span>
@@ -119,7 +128,8 @@
             </h2>
             <ul class="td-cal-sin-fecha-lista" th:if="${!#lists.isEmpty(tareasSinFecha)}">
                 <li th:each="tarea : ${tareasSinFecha}">
-                    <a class="text-decoration-none fw-medium" th:href="@{/tareas/{id}(id=${tarea.id})}"
+                    <a class="text-decoration-none fw-medium"
+                       th:href="@{/tareas/{id}(id=${tarea.id},origen='calendario',mes=${mes.toString()})}"
                        th:text="${tarea.titulo}">Tarea</a>
                     <span th:replace="fragments :: badgeEstado(${tarea.estado})"></span>
                 </li>

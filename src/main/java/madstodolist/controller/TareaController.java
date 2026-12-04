@@ -160,8 +160,10 @@ public class TareaController {
      }
 
     @GetMapping("/tareas/{id}")
-    public String descripcionTarea(@PathVariable(value="id") Long idTarea, Model model,
-                                   HttpSession session) {
+    public String descripcionTarea(@PathVariable(value="id") Long idTarea,
+                                   @RequestParam(value="origen", required=false) String origen,
+                                   @RequestParam(value="mes", required=false) String mes,
+                                   Model model, HttpSession session) {
 
         TareaData tarea = tareaService.findById(idTarea);
         if (tarea == null) {
@@ -173,6 +175,7 @@ public class TareaController {
         UsuarioData usuario = usuarioService.findById(tarea.getUsuarioId());
         model.addAttribute("usuario", usuario);
         model.addAttribute("tareaDescripcion", tarea);
+        model.addAttribute("mesCalendario", mesCalendarioOrigen(origen, mes));
         return "descripcionTarea";
     }
 
@@ -249,6 +252,15 @@ public class TareaController {
         } catch (DateTimeParseException ex) {
             return porDefecto;
         }
+    }
+
+    // Mes del calendario al que volver cuando se llega a una tarea desde la vista de calendario,
+    // o null si se llegó desde otra vista
+    private String mesCalendarioOrigen(String origen, String mes) {
+        if (!"calendario".equals(origen)) {
+            return null;
+        }
+        return parsearMes(mes, YearMonth.now()).toString();
     }
 
     // Semanas (de lunes a domingo) que cubren completamente el mes indicado
@@ -498,6 +510,8 @@ public class TareaController {
 
     @GetMapping("/tareas/{id}/editar")
     public String formEditaTarea(@PathVariable(value="id") Long idTarea, @ModelAttribute TareaData tareaData,
+                                 @RequestParam(value="origen", required=false) String origen,
+                                 @RequestParam(value="mes", required=false) String mes,
                                  Model model, HttpSession session) {
 
         TareaData tarea = tareaService.findById(idTarea);
@@ -516,6 +530,7 @@ public class TareaController {
         tareaData.setPrioridad(tarea.getPrioridad());
         tareaData.setDuracion(tarea.getDuracion());
         tareaData.setFechaLimite(tarea.getFechaLimite());
+        model.addAttribute("mesCalendario", mesCalendarioOrigen(origen, mes));
         return "formEditarTarea";
     }
 
@@ -523,6 +538,8 @@ public class TareaController {
     public String grabaTareaModificada(@PathVariable(value="id") Long idTarea, @ModelAttribute TareaData tareaData,
                                        @RequestParam(value="fechaLimite", required=false) String fechaLimiteEnviada,
                                        @RequestParam(value="vista", required=false) String vista,
+                                       @RequestParam(value="origen", required=false) String origen,
+                                       @RequestParam(value="mes", required=false) String mes,
                                        Model model, RedirectAttributes flash, HttpSession session) {
         TareaData tarea = tareaService.findById(idTarea);
         if (tarea == null) {
@@ -538,6 +555,13 @@ public class TareaController {
         tareaService.modificaTarea(idTarea, tareaData.getTitulo(), tareaData.getEstado(), tareaData.getDificultad(),
                 tareaData.getPrioridad(), tareaData.getDuracion(), fechaLimite);
         flash.addFlashAttribute("mensaje", "Tarea modificada correctamente");
+        String mesCalendario = mesCalendarioOrigen(origen, mes);
+        if (mesCalendario != null) {
+            // Si se editó desde el calendario, se vuelve al mes de la nueva fecha límite
+            // (o al mes que se estaba viendo si la tarea se queda sin fecha)
+            String mesDestino = fechaLimite != null ? YearMonth.from(fechaLimite).toString() : mesCalendario;
+            return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas/calendario?mes=" + mesDestino;
+        }
         return redireccionVista("/usuarios/" + tarea.getUsuarioId() + "/tareas", vista);
     }
 
