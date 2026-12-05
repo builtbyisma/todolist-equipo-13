@@ -1,5 +1,7 @@
 package madstodolist.dto;
 
+import org.springframework.format.annotation.DateTimeFormat;
+
 import java.io.Serializable;
 import java.time.LocalDate;
 import java.util.Objects;
@@ -17,6 +19,7 @@ public class TareaData implements Serializable {
     private String dificultad; // Nuevo atributo para la dificultad de la tarea {Trivial, Baja, Moderada, Alta, Crítica}
     private String prioridad; // Nuevo atributo para la prioridad de la tarea {Low, Medium, High, Critical}
     private Integer duracion; // Nuevo atributo para la duración de la tarea en minutos
+    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     private LocalDate fechaLimite; // Fecha límite opcional de la tarea
     // Getters y setters
 

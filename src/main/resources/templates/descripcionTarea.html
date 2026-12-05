@@ -9,9 +9,11 @@
 <main class="td-page-narrow" style="max-width: 640px;">
     <div class="mb-3">
         <a class="text-muted text-decoration-none small d-inline-flex align-items-center gap-1"
-           th:href="@{/usuarios/{id}/tareas(id=${tareaDescripcion.usuarioId})}">
+           th:href="${mesCalendario != null}
+                    ? @{/usuarios/{id}/tareas/calendario(id=${tareaDescripcion.usuarioId},mes=${mesCalendario})}
+                    : @{/usuarios/{id}/tareas(id=${tareaDescripcion.usuarioId})}">
             <i class="bi bi-arrow-left"></i>
-            <span>Volver al listado</span>
+            <span th:text="${mesCalendario != null} ? 'Volver al calendario' : 'Volver al listado'">Volver al listado</span>
         </a>
     </div>
 
@@ -44,6 +46,11 @@
                     <span th:replace="fragments :: badgePrioridad(${tareaDescripcion.prioridad})"></span>
                 </dd>
 
+                <dt class="col-sm-4 text-muted fw-medium small">Fecha límite</dt>
+                <dd class="col-sm-8 mb-2">
+                    <span th:replace="fragments :: fechaLimiteTarea(${tareaDescripcion.fechaLimite})"></span>
+                </dd>
+
                 <dt class="col-sm-4 text-muted fw-medium small">Duración</dt>
                 <dd class="col-sm-8 mb-0">
                     <div th:replace="fragments :: duracionTareaAmplia(${tareaDescripcion.duracion})"></div>
@@ -52,12 +59,17 @@
 
             <div class="d-flex align-items-center gap-2 pt-3 border-top">
                 <a class="btn btn-primary d-inline-flex align-items-center gap-2"
-                   th:href="@{/tareas/{id}/editar(id=${tareaDescripcion.id})}">
+                   th:href="${mesCalendario != null}
+                            ? @{/tareas/{id}/editar(id=${tareaDescripcion.id},origen='calendario',mes=${mesCalendario})}
+                            : @{/tareas/{id}/editar(id=${tareaDescripcion.id})}">
                     <i class="bi bi-pencil"></i>
                     <span>Editar tarea</span>
                 </a>
                 <a class="btn btn-ghost"
-                   th:href="@{/usuarios/{id}/tareas(id=${tareaDescripcion.usuarioId})}">Volver al listado</a>
+                   th:href="${mesCalendario != null}
+                            ? @{/usuarios/{id}/tareas/calendario(id=${tareaDescripcion.usuarioId},mes=${mesCalendario})}
+                            : @{/usuarios/{id}/tareas(id=${tareaDescripcion.usuarioId})}"
+                   th:text="${mesCalendario != null} ? 'Volver al calendario' : 'Volver al listado'">Volver al listado</a>
             </div>
         </div>
     </div>

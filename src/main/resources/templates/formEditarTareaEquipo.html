@@ -59,6 +59,12 @@
                         </select>
                     </div>
                 </div>
+                <div class="mb-3">
+                    <label class="form-label" for="fechaLimite">Fecha límite</label>
+                    <input class="form-control" id="fechaLimite" name="fechaLimite" type="date" th:field="*{fechaLimite}"/>
+                    <div class="form-text">Opcional. Las tareas con fecha aparecen en el calendario.</div>
+                </div>
+
                 <div class="mb-4">
                     <label class="form-label" for="duracion">Duración estimada</label>
                     <div class="input-group">
