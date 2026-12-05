@@ -15,12 +15,15 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.modelmapper.ModelMapper;
 
+import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.TreeMap;
 
 import java.util.stream.Collectors;
 
@@ -41,6 +44,12 @@ public class TareaService {
 
     @Transactional
     public TareaData nuevaTareaUsuario(Long idUsuario, String tituloTarea, String estado, String dificultad, String prioridad, Integer duracion) {
+        return nuevaTareaUsuario(idUsuario, tituloTarea, estado, dificultad, prioridad, duracion, null);
+    }
+
+    @Transactional
+    public TareaData nuevaTareaUsuario(Long idUsuario, String tituloTarea, String estado, String dificultad,
+                                       String prioridad, Integer duracion, LocalDate fechaLimite) {
         logger.debug("Añadiendo tarea " + tituloTarea + " al usuario " + idUsuario);
         Usuario usuario = usuarioRepository.findById(idUsuario).orElse(null);
         if (usuario == null) {
@@ -51,6 +60,7 @@ public class TareaService {
         String prioridadTarea = (prioridad == null || prioridad.trim().isEmpty()) ? "Low" : prioridad;
         Integer duracionTarea = (duracion == null || duracion < 0) ? 0 : duracion;
         Tarea tarea = new Tarea(usuario, tituloTarea, estadoTarea, dificultadTarea, prioridadTarea, duracionTarea);
+        tarea.setFechaLimite(fechaLimite);
         tareaRepository.save(tarea);
         return modelMapper.map(tarea, TareaData.class);
     }
@@ -65,6 +75,14 @@ public class TareaService {
     public TareaData nuevaTareaEquipo(Long idEquipo, Long idUsuarioCreador, String tituloTarea, String estado,
                                       String dificultad, String prioridad, Integer duracion,
                                       Long idUsuarioAsignado) {
+        return nuevaTareaEquipo(idEquipo, idUsuarioCreador, tituloTarea, estado, dificultad, prioridad,
+                duracion, idUsuarioAsignado, null);
+    }
+
+    @Transactional
+    public TareaData nuevaTareaEquipo(Long idEquipo, Long idUsuarioCreador, String tituloTarea, String estado,
+                                      String dificultad, String prioridad, Integer duracion,
+                                      Long idUsuarioAsignado, LocalDate fechaLimite) {
         if (idEquipo == null || idUsuarioCreador == null) {
             throw new TareaServiceException("Los identificadores del equipo y del creador son obligatorios");
         }
@@ -89,6 +107,7 @@ public class TareaService {
         String prioridadTarea = (prioridad == null || prioridad.trim().isEmpty()) ? "Low" : prioridad;
         Integer duracionTarea = (duracion == null || duracion < 0) ? 0 : duracion;
         Tarea tarea = new Tarea(responsable, equipo, tituloTarea, estadoTarea, dificultadTarea, prioridadTarea, duracionTarea);
+        tarea.setFechaLimite(fechaLimite);
         tareaRepository.save(tarea);
         return tareaData(tarea);
     }
@@ -227,6 +246,39 @@ public class TareaService {
         return agruparTareasPorEstado(buscarTareasUsuario(idUsuario, termino));
     }
 
+    // Tareas personales del usuario y de sus equipos con fecha límite en el mes indicado, agrupadas por día
+    @Transactional(readOnly = true)
+    public Map<LocalDate, List<TareaData>> tareasCalendarioUsuario(Long idUsuario, YearMonth mes) {
+        if (idUsuario == null) {
+            throw new TareaServiceException("El identificador del usuario es obligatorio");
+        }
+        if (mes == null) {
+            throw new TareaServiceException("El mes del calendario es obligatorio");
+        }
+        List<TareaData> tareas = new ArrayList<>(allTareasUsuario(idUsuario));
+        Usuario usuario = usuarioRepository.findById(idUsuario).orElse(null);
+        for (Equipo equipo : usuario.getEquipos()) {
+            for (Tarea tareaEquipo : tareaRepository.findByEquipo_Id(equipo.getId())) {
+                tareas.add(tareaData(tareaEquipo));
+            }
+        }
+        Map<LocalDate, List<TareaData>> calendario = new TreeMap<>();
+        for (TareaData tarea : tareas) {
+            if (tarea.getFechaLimite() != null && YearMonth.from(tarea.getFechaLimite()).equals(mes)) {
+                calendario.computeIfAbsent(tarea.getFechaLimite(), dia -> new ArrayList<>()).add(tarea);
+            }
+        }
+        return calendario;
+    }
+
+    // Tareas personales del usuario sin fecha límite, para mostrarlas aparte del calendario
+    @Transactional(readOnly = true)
+    public List<TareaData> tareasSinFechaUsuario(Long idUsuario) {
+        return allTareasUsuario(idUsuario).stream()
+                .filter(tarea -> tarea.getFechaLimite() == null)
+                .collect(Collectors.toList());
+    }
+
     @Transactional(readOnly = true)
     public TareaData findById(Long tareaId) {
         logger.debug("Buscando tarea " + tareaId);
@@ -250,11 +302,22 @@ public class TareaService {
 
     @Transactional
     public TareaData modificaTarea(Long idTarea, String nuevoTitulo, String nuevoEstado, String nuevaDificultad, String nuevaPrioridad, Integer nuevaDuracion) {
+        // Sin fecha límite nueva, se conserva la que ya tuviera la tarea
+        Tarea tareaActual = tareaRepository.findById(idTarea).orElse(null);
+        LocalDate fechaLimiteActual = tareaActual == null ? null : tareaActual.getFechaLimite();
+        return modificaTarea(idTarea, nuevoTitulo, nuevoEstado, nuevaDificultad, nuevaPrioridad, nuevaDuracion,
+                fechaLimiteActual);
+    }
+
+    @Transactional
+    public TareaData modificaTarea(Long idTarea, String nuevoTitulo, String nuevoEstado, String nuevaDificultad,
+                                   String nuevaPrioridad, Integer nuevaDuracion, LocalDate nuevaFechaLimite) {
         logger.debug("Modificando tarea " + idTarea + " - " + nuevoTitulo);
         Tarea tarea = tareaRepository.findById(idTarea).orElse(null);
         if (tarea == null) {
             throw new TareaServiceException("No existe tarea con id " + idTarea);
         }
+        tarea.setFechaLimite(nuevaFechaLimite);
         tarea.setTitulo(nuevoTitulo);
         tarea.setEstado((nuevoEstado == null || nuevoEstado.trim().isEmpty()) ? "Pendiente" : nuevoEstado);
         tarea.setDificultad((nuevaDificultad == null || nuevaDificultad.trim().isEmpty()) ? "Trivial" : nuevaDificultad);
@@ -343,6 +406,18 @@ public class TareaService {
     public TareaData modificarTareaEquipo(Long idEquipo, Long idUsuario, Long idTarea, String nuevoTitulo,
                                           String nuevoEstado, String nuevaDificultad, String nuevaPrioridad,
                                           Integer nuevaDuracion, Long idUsuarioAsignado) {
+        // Sin fecha límite nueva, se conserva la que ya tuviera la tarea
+        Tarea tareaActual = idTarea == null ? null : tareaRepository.findById(idTarea).orElse(null);
+        LocalDate fechaLimiteActual = tareaActual == null ? null : tareaActual.getFechaLimite();
+        return modificarTareaEquipo(idEquipo, idUsuario, idTarea, nuevoTitulo, nuevoEstado, nuevaDificultad,
+                nuevaPrioridad, nuevaDuracion, idUsuarioAsignado, fechaLimiteActual);
+    }
+
+    @Transactional
+    public TareaData modificarTareaEquipo(Long idEquipo, Long idUsuario, Long idTarea, String nuevoTitulo,
+                                          String nuevoEstado, String nuevaDificultad, String nuevaPrioridad,
+                                          Integer nuevaDuracion, Long idUsuarioAsignado,
+                                          LocalDate nuevaFechaLimite) {
         if (idEquipo == null || idUsuario == null || idTarea == null) {
             throw new TareaServiceException("Los identificadores del equipo, usuario y tarea son obligatorios");
         }
@@ -376,6 +451,7 @@ public class TareaService {
                 ? "Low" : nuevaPrioridad);
         tarea.setDuracion(nuevaDuracion == null || nuevaDuracion < 0 ? 0 : nuevaDuracion);
         tarea.setUsuario(responsable);
+        tarea.setFechaLimite(nuevaFechaLimite);
         tareaRepository.save(tarea);
         return tareaData(tarea);
     }

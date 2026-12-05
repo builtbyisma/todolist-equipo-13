@@ -10,12 +10,15 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.jdbc.Sql;
 
+import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 // Hemos eliminado todos los @Transactional de los tests
 // y usado un script para limpiar la BD de test después de
@@ -1429,5 +1432,146 @@ public class TareaServiceTest {
         assertThatThrownBy(() -> tareaService.buscarTareasUsuarioPorEstado(usuarioId, null))
                 .isInstanceOf(TareaServiceException.class)
                 .hasMessageContaining("consulta");
+    }
+
+    @Test
+    public void crearTareaPersonalConFechaLimiteLaGuardaEnBD() {
+        // GIVEN: un usuario registrado
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        // WHEN: creamos una tarea personal indicando una fecha límite
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Entregar práctica",
+                "Pendiente", "Alta", "High", 120, LocalDate.of(2026, 12, 15));
+
+        // THEN: la fecha límite se guarda en la BD y se recupera en el DTO
+        assertThat(tareaService.findById(tarea.getId()).getFechaLimite())
+                .isEqualTo(LocalDate.of(2026, 12, 15));
+    }
+
+    @Test
+    public void modificarFechaLimiteDeTareaPersonalLaActualizaEnBD() {
+        // GIVEN: un usuario con una tarea personal con fecha límite
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Entregar práctica",
+                "Pendiente", "Alta", "High", 120, LocalDate.of(2026, 12, 15));
+
+        // WHEN: modificamos la tarea indicando una nueva fecha límite
+        tareaService.modificaTarea(tarea.getId(), "Entregar práctica",
+                "Pendiente", "Alta", "High", 120, LocalDate.of(2027, 1, 10));
+
+        // THEN: la nueva fecha límite se guarda en la BD
+        assertThat(tareaService.findById(tarea.getId()).getFechaLimite())
+                .isEqualTo(LocalDate.of(2027, 1, 10));
+    }
+
+    @Test
+    public void calendarioMensualMuestraTareaPersonalEnElDiaDeSuFechaLimite() {
+        // GIVEN: un usuario con dos tareas sin fecha y una tarea personal con fecha límite
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        tareaService.nuevaTareaUsuario(usuarioId, "Entregar práctica",
+                "Pendiente", "Alta", "High", 120, LocalDate.of(2026, 12, 15));
+
+        // WHEN: consultamos el calendario de diciembre de 2026
+        Map<LocalDate, List<TareaData>> calendario =
+                tareaService.tareasCalendarioUsuario(usuarioId, YearMonth.of(2026, 12));
+
+        // THEN: la tarea aparece en el día de su fecha límite
+        assertThat(calendario.get(LocalDate.of(2026, 12, 15)))
+                .extracting(TareaData::getTitulo)
+                .containsExactly("Entregar práctica");
+    }
+
+    @Test
+    public void calendarioMensualSoloMuestraTareasDelMesConsultado() {
+        // GIVEN: un usuario con una tarea en diciembre de 2026 y otra en enero de 2027
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        tareaService.nuevaTareaUsuario(usuarioId, "Entregar práctica",
+                "Pendiente", "Alta", "High", 120, LocalDate.of(2026, 12, 15));
+        tareaService.nuevaTareaUsuario(usuarioId, "Preparar examen",
+                "Pendiente", "Moderada", "Medium", 60, LocalDate.of(2027, 1, 10));
+
+        // WHEN: consultamos los calendarios de diciembre, enero y noviembre
+        Map<LocalDate, List<TareaData>> diciembre =
+                tareaService.tareasCalendarioUsuario(usuarioId, YearMonth.of(2026, 12));
+        Map<LocalDate, List<TareaData>> enero =
+                tareaService.tareasCalendarioUsuario(usuarioId, YearMonth.of(2027, 1));
+        Map<LocalDate, List<TareaData>> noviembre =
+                tareaService.tareasCalendarioUsuario(usuarioId, YearMonth.of(2026, 11));
+
+        // THEN: cada mes solo contiene sus tareas y un mes sin tareas está vacío
+        assertThat(diciembre.keySet()).containsExactly(LocalDate.of(2026, 12, 15));
+        assertThat(enero.keySet()).containsExactly(LocalDate.of(2027, 1, 10));
+        assertThat(noviembre).isEmpty();
+    }
+
+    @Test
+    public void calendarioMensualIncluyeTareasDeLosEquiposDelUsuario() {
+        // GIVEN: un usuario propietario de un equipo con una tarea de equipo con fecha límite
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        EquipoData equipo = equipoService.crearEquipo("Equipo calendario", usuarioId);
+        tareaService.nuevaTareaEquipo(equipo.getId(), usuarioId, "Reunión de equipo",
+                "En progreso", "Baja", "Medium", 60, usuarioId, LocalDate.of(2026, 12, 20));
+
+        // WHEN: consultamos el calendario de diciembre de 2026
+        Map<LocalDate, List<TareaData>> calendario =
+                tareaService.tareasCalendarioUsuario(usuarioId, YearMonth.of(2026, 12));
+
+        // THEN: la tarea de equipo aparece en su día identificada con el equipo
+        assertThat(calendario.get(LocalDate.of(2026, 12, 20)))
+                .extracting(TareaData::getTitulo, TareaData::getEquipoId)
+                .containsExactly(tuple("Reunión de equipo", equipo.getId()));
+    }
+
+    @Test
+    public void modificarFechaLimiteDeTareaDeEquipoLaActualizaEnBD() {
+        // GIVEN: un usuario propietario de un equipo con una tarea de equipo con fecha límite
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        EquipoData equipo = equipoService.crearEquipo("Equipo calendario", usuarioId);
+        TareaData tarea = tareaService.nuevaTareaEquipo(equipo.getId(), usuarioId, "Reunión de equipo",
+                "En progreso", "Baja", "Medium", 60, usuarioId, LocalDate.of(2026, 12, 20));
+
+        // WHEN: el propietario modifica la tarea indicando una nueva fecha límite
+        tareaService.modificarTareaEquipo(equipo.getId(), usuarioId, tarea.getId(), "Reunión de equipo",
+                "En progreso", "Baja", "Medium", 60, usuarioId, LocalDate.of(2027, 1, 5));
+
+        // THEN: la nueva fecha límite se guarda en la BD
+        assertThat(tareaService.findById(tarea.getId()).getFechaLimite())
+                .isEqualTo(LocalDate.of(2027, 1, 5));
+    }
+
+    @Test
+    public void consultarCalendarioConMesNuloOUsuarioNuloOInexistenteLanzaExcepcion() {
+        // GIVEN: un usuario registrado
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        // WHEN / THEN: un mes nulo se rechaza
+        assertThatThrownBy(() -> tareaService.tareasCalendarioUsuario(usuarioId, null))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessageContaining("mes");
+
+        // WHEN / THEN: un usuario nulo se rechaza
+        assertThatThrownBy(() -> tareaService.tareasCalendarioUsuario(null, YearMonth.of(2026, 12)))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessageContaining("usuario");
+
+        // WHEN / THEN: un usuario inexistente se rechaza
+        assertThatThrownBy(() -> tareaService.tareasCalendarioUsuario(usuarioId + 1000, YearMonth.of(2026, 12)))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessageContaining("no existe");
+    }
+
+    @Test
+    public void obtenerTareasPersonalesSinFechaLimite() {
+        // GIVEN: un usuario con dos tareas sin fecha y una tarea personal con fecha límite
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        tareaService.nuevaTareaUsuario(usuarioId, "Entregar práctica",
+                "Pendiente", "Alta", "High", 120, LocalDate.of(2026, 12, 15));
+
+        // WHEN: consultamos las tareas sin fecha del usuario
+        List<TareaData> sinFecha = tareaService.tareasSinFechaUsuario(usuarioId);
+
+        // THEN: solo aparecen las tareas sin fecha límite
+        assertThat(sinFecha).extracting(TareaData::getTitulo)
+                .containsExactly("Lavar coche", "Renovar DNI");
     }
 }

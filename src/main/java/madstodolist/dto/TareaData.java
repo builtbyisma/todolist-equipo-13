@@ -1,6 +1,7 @@
 package madstodolist.dto;
 
 import java.io.Serializable;
+import java.time.LocalDate;
 import java.util.Objects;
 
 // Data Transfer Object para la clase Tarea
@@ -16,6 +17,7 @@ public class TareaData implements Serializable {
     private String dificultad; // Nuevo atributo para la dificultad de la tarea {Trivial, Baja, Moderada, Alta, Crítica}
     private String prioridad; // Nuevo atributo para la prioridad de la tarea {Low, Medium, High, Critical}
     private Integer duracion; // Nuevo atributo para la duración de la tarea en minutos
+    private LocalDate fechaLimite; // Fecha límite opcional de la tarea
     // Getters y setters
 
     public Long getId() {
@@ -72,6 +74,10 @@ public class TareaData implements Serializable {
     public String getPrioridad() { return prioridad;}
 
     public void setPrioridad(String prioridad) { this.prioridad = prioridad;}
+
+    public LocalDate getFechaLimite() { return fechaLimite; }
+
+    public void setFechaLimite(LocalDate fechaLimite) { this.fechaLimite = fechaLimite; }
 
     // Sobreescribimos equals y hashCode para que dos tareas sean iguales
     // si tienen el mismo ID (ignoramos el resto de atributos)
