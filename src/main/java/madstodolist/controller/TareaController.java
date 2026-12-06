@@ -1,5 +1,6 @@
 package madstodolist.controller;
 
+import madstodolist.service.SubtareaService;
 import madstodolist.authentication.ManagerUserSession;
 import madstodolist.controller.exception.EquipoNotFoundException;
 import madstodolist.controller.exception.UsuarioAsignadoNoMiembroEquipoException;
@@ -53,6 +54,9 @@ public class TareaController {
 
     @Autowired
     ManagerUserSession managerUserSession;
+
+    @Autowired 
+    SubtareaService subtareaService;
 
     private static final List<String> DIAS_SEMANA = Arrays.asList(
             "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo");
@@ -170,12 +174,23 @@ public class TareaController {
             throw new TareaNotFoundException();
         }
 
-        comprobarUsuarioLogeado(tarea.getUsuarioId());
+        UsuarioData usuario = usuarioActual();
+        if (tarea.getEquipoId() != null) {
+            // Tarea de equipo: cualquier miembro puede consultarla, solo editan propietario y coordinador
+            RolEquipo rol = rolDelUsuarioEnEquipo(tarea.getEquipoId(), usuario.getId());
+            model.addAttribute("puedeEditarTarea", puedeGestionarTareas(rol));
+        } else {
+            // Tarea personal: solo su dueño
+            comprobarUsuarioLogeado(tarea.getUsuarioId());
+            model.addAttribute("puedeEditarTarea", true);
+        }
 
-        UsuarioData usuario = usuarioService.findById(tarea.getUsuarioId());
         model.addAttribute("usuario", usuario);
         model.addAttribute("tareaDescripcion", tarea);
         model.addAttribute("mesCalendario", mesCalendarioOrigen(origen, mes));
+        model.addAttribute("subtareas", subtareaService.subtareasTarea(idTarea));
+        model.addAttribute("progresoSubtareas", subtareaService.progresoSubtareas(idTarea));
+        model.addAttribute("puedeModificarSubtareas", subtareaService.puedeModificarSubtareas(usuario.getId(), idTarea));
         return "descripcionTarea";
     }
 
