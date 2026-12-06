@@ -12,6 +12,7 @@ import madstodolist.model.Subtarea;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import madstodolist.dto.EquipoData;
 import java.util.Arrays;
+import madstodolist.dto.ProgresoSubtareasData;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -352,5 +353,22 @@ public class SubtareaServiceTest {
 
         // THEN: sus subtareas también desaparecen
         assertThat(subtareaRepository.count()).isEqualTo(0);
+    }
+
+    @Test
+    public void calcularTotalYCompletadasDeLasSubtareasDeUnaTarea() {
+        // GIVEN: una tarea con tres subtareas, una de ellas completada
+        Map<String, Long> ids = addUsuarioTareaBD();
+        SubtareaData subtarea1 = subtareaService.nuevaSubtarea(ids.get("usuarioId"), ids.get("tareaId"), "Comprar cera", null);
+        subtareaService.nuevaSubtarea(ids.get("usuarioId"), ids.get("tareaId"), "Lavar ruedas", null);
+        subtareaService.nuevaSubtarea(ids.get("usuarioId"), ids.get("tareaId"), "Aspirar interior", null);
+        subtareaService.cambiarEstadoSubtarea(ids.get("usuarioId"), subtarea1.getId(), true);
+
+        // WHEN: se calcula el progreso de la tarea
+        ProgresoSubtareasData progreso = subtareaService.progresoSubtareas(ids.get("tareaId"));
+
+        // THEN: el total es 3 y las completadas 1
+        assertThat(progreso.getTotal()).isEqualTo(3);
+        assertThat(progreso.getCompletadas()).isEqualTo(1);
     }
 }
