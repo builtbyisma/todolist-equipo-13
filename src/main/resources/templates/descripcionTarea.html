@@ -84,25 +84,87 @@
         <div class="td-card-body p-4">
             <h2 class="h5 mb-3">Subtareas</h2>
 
+            <div class="alert alert-success py-2 small" role="status" th:if="${mensajeSubtarea != null}"
+                 th:text="${mensajeSubtarea}"></div>
+            <div class="alert alert-danger py-2 small" role="alert" th:if="${errorSubtarea != null}"
+                 th:text="${errorSubtarea}"></div>
+
             <p class="text-muted small mb-0" th:if="${#lists.isEmpty(subtareas)}">
                 Esta tarea todavía no tiene subtareas.
             </p>
 
             <ul class="list-unstyled mb-0" th:unless="${#lists.isEmpty(subtareas)}">
-                <li class="d-flex align-items-start gap-2 py-2 border-bottom" th:each="subtarea : ${subtareas}">
-                    <i class="bi flex-shrink-0 mt-1"
-                       th:classappend="${subtarea.completada} ? 'bi-check-circle-fill text-success' : 'bi-circle text-muted'"></i>
-                    <div class="flex-grow-1">
-                        <div class="fw-medium"
-                             th:classappend="${subtarea.completada} ? 'text-decoration-line-through text-muted'"
-                             th:text="${subtarea.titulo}">Título de subtarea</div>
-                        <div class="small text-muted"
-                             th:if="${subtarea.descripcion != null and !#strings.isEmpty(subtarea.descripcion)}"
-                             th:text="${subtarea.descripcion}">Descripción</div>
+                <li class="py-2 border-bottom" th:each="subtarea : ${subtareas}">
+                    <div class="d-flex align-items-start gap-2">
+                        <i class="bi flex-shrink-0 mt-1"
+                           th:classappend="${subtarea.completada} ? 'bi-check-circle-fill text-success' : 'bi-circle text-muted'"></i>
+                        <div class="flex-grow-1">
+                            <div class="fw-medium"
+                                 th:classappend="${subtarea.completada} ? 'text-decoration-line-through text-muted'"
+                                 th:text="${subtarea.titulo}">Título de subtarea</div>
+                            <div class="small text-muted"
+                                 th:if="${subtarea.descripcion != null and !#strings.isEmpty(subtarea.descripcion)}"
+                                 th:text="${subtarea.descripcion}">Descripción</div>
+                        </div>
+                        <span th:replace="fragments :: badgeEstado(${subtarea.completada} ? 'Completada' : 'Pendiente')"></span>
+                        <div class="d-inline-flex gap-1" th:if="${puedeModificarSubtareas}">
+                            <button class="btn td-icon-btn td-icon-btn-edit" type="button"
+                                    title="Editar subtarea" aria-label="Editar subtarea"
+                                    data-bs-toggle="collapse"
+                                    th:attr="data-bs-target=${'#editarSubtarea' + subtarea.id}">
+                                <i class="bi bi-pencil"></i>
+                            </button>
+                            <form method="post" class="d-inline"
+                                  th:action="@{/tareas/{idTarea}/subtareas/{id}/eliminar(idTarea=${tareaDescripcion.id},id=${subtarea.id})}"
+                                  onsubmit="return confirm('¿Eliminar esta subtarea?');">
+                                <button class="btn td-icon-btn td-icon-btn-delete" type="submit"
+                                        title="Eliminar subtarea" aria-label="Eliminar subtarea">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
+                        </div>
                     </div>
-                    <span th:replace="fragments :: badgeEstado(${subtarea.completada} ? 'Completada' : 'Pendiente')"></span>
+
+                    <form class="collapse mt-2" method="post" th:if="${puedeModificarSubtareas}"
+                          th:id="${'editarSubtarea' + subtarea.id}"
+                          th:action="@{/tareas/{idTarea}/subtareas/{id}/editar(idTarea=${tareaDescripcion.id},id=${subtarea.id})}">
+                        <div class="mb-2">
+                            <input class="form-control form-control-sm" name="titulo" required type="text"
+                                   aria-label="Título de la subtarea" th:value="${subtarea.titulo}"/>
+                        </div>
+                        <div class="mb-2">
+                            <textarea class="form-control form-control-sm" name="descripcion" rows="2"
+                                      aria-label="Descripción de la subtarea" placeholder="Descripción (opcional)"
+                                      th:text="${subtarea.descripcion}"></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-sm">Guardar cambios</button>
+                        <button type="button" class="btn btn-ghost btn-sm" data-bs-toggle="collapse"
+                                th:attr="data-bs-target=${'#editarSubtarea' + subtarea.id}">Cancelar</button>
+                    </form>
                 </li>
             </ul>
+
+            <form method="post" class="mt-3" th:if="${puedeModificarSubtareas}"
+                  th:action="@{/tareas/{id}/subtareas(id=${tareaDescripcion.id})}">
+                <label class="form-label small text-muted" for="nuevaSubtareaTitulo">Nueva subtarea</label>
+                <div class="mb-2">
+                    <input class="form-control" id="nuevaSubtareaTitulo" name="titulo" required type="text"
+                           placeholder="Título de la subtarea"/>
+                </div>
+                <div class="mb-2">
+                    <textarea class="form-control" name="descripcion" rows="2"
+                              aria-label="Descripción de la nueva subtarea"
+                              placeholder="Descripción (opcional)"></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm d-inline-flex align-items-center gap-2">
+                    <i class="bi bi-plus-lg"></i>
+                    <span>Añadir subtarea</span>
+                </button>
+            </form>
+
+            <p class="text-muted small mt-3 mb-0" th:unless="${puedeModificarSubtareas}">
+                Solo puedes consultar las subtareas de esta tarea.
+            </p>
         </div>
     </div>
 </main>
