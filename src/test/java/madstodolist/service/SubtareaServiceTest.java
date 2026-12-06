@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.jdbc.Sql;
+import madstodolist.model.Subtarea;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -63,4 +64,21 @@ public class SubtareaServiceTest {
         assertThat(subtarea.getTareaId()).isEqualTo(ids.get("tareaId"));
         assertThat(subtareaRepository.count()).isEqualTo(1);
     }
+
+    @Test
+    public void crearSubtareaConTituloYDescripcionYGuardarAmbos() {
+        // GIVEN: un usuario con una tarea personal
+        Map<String, Long> ids = addUsuarioTareaBD();
+
+        // WHEN: crea una subtarea con título y descripción
+        SubtareaData subtarea = subtareaService.nuevaSubtarea(ids.get("usuarioId"), ids.get("tareaId"),
+                "Comprar cera", "Cera líquida para el coche");
+
+        // THEN: ambos datos se guardan correctamente en la BD
+        Subtarea guardada = subtareaRepository.findById(subtarea.getId()).orElse(null);
+        assertThat(guardada).isNotNull();
+        assertThat(guardada.getTitulo()).isEqualTo("Comprar cera");
+        assertThat(guardada.getDescripcion()).isEqualTo("Cera líquida para el coche");
+    }
+
 }
