@@ -11,6 +11,8 @@ import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import madstodolist.model.Equipo;
+import madstodolist.model.RolEquipo;
 
 @Service
 public class SubtareaService {
@@ -71,14 +73,27 @@ public class SubtareaService {
         }
     }
 
-    // Solo puede modificar subtareas quien puede modificar la tarea principal
+    // Solo puede modificar subtareas quien puede modificar la tarea principal:
+    // - tarea personal: su dueño
+    // - tarea de equipo: propietario, coordinador, o el colaborador al que está asignada
     private void comprobarPermisoModificar(Long idUsuario, Tarea tarea) {
         if (idUsuario == null) {
             throw new SubtareaServiceException("El identificador del usuario es obligatorio");
         }
-        usuarioRepository.findById(idUsuario)
+        Usuario usuario = usuarioRepository.findById(idUsuario)
                 .orElseThrow(() -> new SubtareaServiceException("No existe usuario con id " + idUsuario));
-        if (tarea.getUsuario() == null || !idUsuario.equals(tarea.getUsuario().getId())) {
+        boolean esResponsable = tarea.getUsuario() != null && idUsuario.equals(tarea.getUsuario().getId());
+
+        Equipo equipo = tarea.getEquipo();
+        boolean tienePermiso;
+        if (equipo == null) {
+            tienePermiso = esResponsable;
+        } else {
+            RolEquipo rol = equipo.getRolUsuario(usuario);
+            boolean puedeGestionar = rol == RolEquipo.PROPIETARIO || rol == RolEquipo.COORDINADOR;
+            tienePermiso = puedeGestionar || (rol == RolEquipo.COLABORADOR && esResponsable);
+        }
+        if (!tienePermiso) {
             throw new SubtareaServiceException("El usuario no tiene permisos para modificar las subtareas de esta tarea");
         }
     }

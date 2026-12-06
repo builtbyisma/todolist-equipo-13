@@ -10,6 +10,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.jdbc.Sql;
 import madstodolist.model.Subtarea;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import madstodolist.dto.EquipoData;
+import java.util.Arrays;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -33,6 +35,9 @@ public class SubtareaServiceTest {
     @Autowired
     SubtareaRepository subtareaRepository;
 
+    @Autowired 
+    EquipoService equipoService;
+
     // Inicializa en la BD un usuario con una tarea personal
     // Devuelve un mapa con los identificadores del usuario y de la tarea
     Map<String, Long> addUsuarioTareaBD() {
@@ -45,6 +50,32 @@ public class SubtareaServiceTest {
 
         Map<String, Long> ids = new HashMap<>();
         ids.put("usuarioId", usuarioNuevo.getId());
+        ids.put("tareaId", tarea.getId());
+        return ids;
+    }
+
+    // Crea un equipo con propietario, coordinador, colaborador asignado a la tarea,
+    // otro colaborador sin asignar y un usuario ajeno al equipo, y una tarea de equipo
+    Map<String, Long> addEquipoConTareaBD() {
+        Map<String, Long> ids = new HashMap<>();
+        String[] nombres = {"propietario", "coordinador", "asignado", "colaborador", "ajeno"};
+        for (String nombre : nombres) {
+            UsuarioData usuario = new UsuarioData();
+            usuario.setEmail(nombre + "@ua");
+            usuario.setPassword("123");
+            ids.put(nombre, usuarioService.registrar(usuario).getId());
+        }
+        EquipoData equipo = equipoService.crearEquipo("Proyecto", ids.get("propietario"));
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), ids.get("coordinador"));
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), ids.get("asignado"));
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), ids.get("colaborador"));
+        equipoService.asignarRolCoordinador(equipo.getId(), ids.get("propietario"), ids.get("coordinador"));
+
+        TareaData tarea = tareaService.nuevaTareaEquipo(equipo.getId(), ids.get("propietario"),
+                "Entregar práctica", "Pendiente", "Trivial", "Low", 0);
+        tareaService.asignarTareaEquipo(equipo.getId(), ids.get("propietario"), tarea.getId(), ids.get("asignado"));
+
+        ids.put("equipoId", equipo.getId());
         ids.put("tareaId", tarea.getId());
         return ids;
     }
@@ -226,6 +257,29 @@ public class SubtareaServiceTest {
         assertThat(guardada.getTitulo()).isEqualTo("Comprar cera");
         assertThat(guardada.getDescripcion()).isEqualTo("Cera líquida");
         assertThat(guardada.isCompletada()).isFalse();
+    }
+
+    @Test
+    public void propietarioCoordinadorYAsignadoPuedenGestionarSubtareasDeTareaDeEquipo() {
+        // GIVEN: una tarea de equipo asignada a un colaborador
+        Map<String, Long> ids = addEquipoConTareaBD();
+
+        for (String rol : Arrays.asList("propietario", "coordinador", "asignado")) {
+            Long idUsuario = ids.get(rol);
+
+            // WHEN: crea, modifica y completa una subtarea
+            SubtareaData subtarea = subtareaService.nuevaSubtarea(idUsuario, ids.get("tareaId"), "Subtarea de " + rol, null);
+            SubtareaData modificada = subtareaService.modificarSubtarea(idUsuario, subtarea.getId(), "Editada por " + rol, "Detalle");
+            SubtareaData completada = subtareaService.cambiarEstadoSubtarea(idUsuario, subtarea.getId(), true);
+
+            // THEN: las operaciones se aplican
+            assertThat(modificada.getTitulo()).isEqualTo("Editada por " + rol);
+            assertThat(completada.isCompletada()).isTrue();
+
+            // y también puede eliminarla
+            subtareaService.eliminarSubtarea(idUsuario, subtarea.getId());
+            assertThat(subtareaRepository.findById(subtarea.getId())).isEmpty();
+        }
     }
 
 }
