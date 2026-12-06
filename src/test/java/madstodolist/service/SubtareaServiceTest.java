@@ -388,4 +388,23 @@ public class SubtareaServiceTest {
         assertThatThrownBy(() -> subtareaService.progresoSubtareas(999999L))
                 .isInstanceOf(SubtareaServiceException.class);
     }
+
+    @Test
+    public void completarTodasLasSubtareasNoCambiaElEstadoDeLaTareaPrincipal() {
+        // GIVEN: una tarea pendiente con dos subtareas
+        Map<String, Long> ids = addUsuarioTareaBD();
+        SubtareaData subtarea1 = subtareaService.nuevaSubtarea(ids.get("usuarioId"), ids.get("tareaId"), "Comprar cera", null);
+        SubtareaData subtarea2 = subtareaService.nuevaSubtarea(ids.get("usuarioId"), ids.get("tareaId"), "Lavar ruedas", null);
+        String estadoInicial = tareaService.findById(ids.get("tareaId")).getEstado();
+
+        // WHEN: se completan todas
+        subtareaService.cambiarEstadoSubtarea(ids.get("usuarioId"), subtarea1.getId(), true);
+        subtareaService.cambiarEstadoSubtarea(ids.get("usuarioId"), subtarea2.getId(), true);
+
+        // THEN: el progreso es 2 de 2 y la tarea principal conserva su estado
+        ProgresoSubtareasData progreso = subtareaService.progresoSubtareas(ids.get("tareaId"));
+        assertThat(progreso.getTotal()).isEqualTo(2);
+        assertThat(progreso.getCompletadas()).isEqualTo(2);
+        assertThat(tareaService.findById(ids.get("tareaId")).getEstado()).isEqualTo(estadoInicial);
+    }
 }
