@@ -1,23 +1,24 @@
 package madstodolist.service;
 
-import madstodolist.dto.SubtareaData;
-import madstodolist.dto.TareaData;
-import madstodolist.dto.UsuarioData;
-import madstodolist.repository.SubtareaRepository;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.jdbc.Sql;
-import madstodolist.model.Subtarea;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
 import madstodolist.dto.EquipoData;
-import java.util.Arrays;
 import madstodolist.dto.ProgresoSubtareasData;
-
-import java.util.HashMap;
-import java.util.Map;
-
-import static org.assertj.core.api.Assertions.assertThat;
+import madstodolist.dto.SubtareaData;
+import madstodolist.dto.TareaData;
+import madstodolist.dto.UsuarioData;
+import madstodolist.model.Subtarea;
+import madstodolist.repository.SubtareaRepository;
 
 // Sin @Transactional en los tests: usamos clean-db.sql para limpiar la BD
 @SpringBootTest
@@ -445,5 +446,77 @@ public class SubtareaServiceTest {
 
         // THEN: el porcentaje es 100
         assertThat(subtareaService.progresoSubtareas(ids.get("tareaId")).getPorcentaje()).isEqualTo(100);
+    }
+
+    @Test
+    public void elProgresoSeActualizaAlAñadirSubtareas() {
+        // GIVEN: una tarea sin subtareas
+        Map<String, Long> ids = addUsuarioTareaBD();
+        assertThat(subtareaService.progresoSubtareas(ids.get("tareaId")).getTotal()).isEqualTo(0);
+
+        // WHEN: se añade una subtarea
+        subtareaService.nuevaSubtarea(ids.get("usuarioId"), ids.get("tareaId"), "Comprar cera", null);
+
+        // THEN: el total aumenta a 1 y las completadas siguen en 0
+        ProgresoSubtareasData progreso = subtareaService.progresoSubtareas(ids.get("tareaId"));
+        assertThat(progreso.getTotal()).isEqualTo(1);
+        assertThat(progreso.getCompletadas()).isEqualTo(0);
+
+        // WHEN: se añade otra
+        subtareaService.nuevaSubtarea(ids.get("usuarioId"), ids.get("tareaId"), "Lavar ruedas", null);
+
+        // THEN: el total pasa a 2
+        assertThat(subtareaService.progresoSubtareas(ids.get("tareaId")).getTotal()).isEqualTo(2);
+    }
+
+    @Test
+    public void elProgresoSeActualizaAlCompletarYDesmarcarSubtareas() {
+        // GIVEN: una tarea con dos subtareas pendientes
+        Map<String, Long> ids = addUsuarioTareaBD();
+        SubtareaData subtarea = subtareaService.nuevaSubtarea(ids.get("usuarioId"), ids.get("tareaId"), "Comprar cera", null);
+        subtareaService.nuevaSubtarea(ids.get("usuarioId"), ids.get("tareaId"), "Lavar ruedas", null);
+
+        // WHEN: se completa una
+        subtareaService.cambiarEstadoSubtarea(ids.get("usuarioId"), subtarea.getId(), true);
+
+        // THEN: las completadas suben a 1 (50 %)
+        ProgresoSubtareasData progreso = subtareaService.progresoSubtareas(ids.get("tareaId"));
+        assertThat(progreso.getCompletadas()).isEqualTo(1);
+        assertThat(progreso.getPorcentaje()).isEqualTo(50);
+
+        // WHEN: se vuelve a marcar como pendiente
+        subtareaService.cambiarEstadoSubtarea(ids.get("usuarioId"), subtarea.getId(), false);
+
+        // THEN: vuelven a 0 (0 %)
+        progreso = subtareaService.progresoSubtareas(ids.get("tareaId"));
+        assertThat(progreso.getCompletadas()).isEqualTo(0);
+        assertThat(progreso.getPorcentaje()).isEqualTo(0);
+    }
+
+    @Test
+    public void elProgresoSeActualizaAlEliminarSubtareas() {
+        // GIVEN: una tarea con tres subtareas, una de ellas completada
+        Map<String, Long> ids = addUsuarioTareaBD();
+        SubtareaData completada = subtareaService.nuevaSubtarea(ids.get("usuarioId"), ids.get("tareaId"), "Comprar cera", null);
+        SubtareaData pendiente = subtareaService.nuevaSubtarea(ids.get("usuarioId"), ids.get("tareaId"), "Lavar ruedas", null);
+        subtareaService.nuevaSubtarea(ids.get("usuarioId"), ids.get("tareaId"), "Aspirar interior", null);
+        subtareaService.cambiarEstadoSubtarea(ids.get("usuarioId"), completada.getId(), true);
+
+        // WHEN: se elimina una subtarea pendiente
+        subtareaService.eliminarSubtarea(ids.get("usuarioId"), pendiente.getId());
+
+        // THEN: el total baja a 2 y las completadas se mantienen en 1 (50 %)
+        ProgresoSubtareasData progreso = subtareaService.progresoSubtareas(ids.get("tareaId"));
+        assertThat(progreso.getTotal()).isEqualTo(2);
+        assertThat(progreso.getCompletadas()).isEqualTo(1);
+        assertThat(progreso.getPorcentaje()).isEqualTo(50);
+
+        // WHEN: se elimina la completada
+        subtareaService.eliminarSubtarea(ids.get("usuarioId"), completada.getId());
+
+        // THEN: el total es 1 y las completadas 0
+        progreso = subtareaService.progresoSubtareas(ids.get("tareaId"));
+        assertThat(progreso.getTotal()).isEqualTo(1);
+        assertThat(progreso.getCompletadas()).isEqualTo(0);
     }
 }
