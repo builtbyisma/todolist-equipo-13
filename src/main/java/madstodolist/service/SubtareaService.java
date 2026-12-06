@@ -1,0 +1,106 @@
+package madstodolist.service;
+
+import madstodolist.dto.SubtareaData;
+import madstodolist.model.Subtarea;
+import madstodolist.model.Tarea;
+import madstodolist.model.Usuario;
+import madstodolist.repository.SubtareaRepository;
+import madstodolist.repository.TareaRepository;
+import madstodolist.repository.UsuarioRepository;
+import org.modelmapper.ModelMapper;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import madstodolist.model.Equipo;
+import madstodolist.model.RolEquipo;
+
+@Service
+public class SubtareaService {
+
+    @Autowired
+    private TareaRepository tareaRepository;
+    @Autowired
+    private SubtareaRepository subtareaRepository;
+    @Autowired
+    private UsuarioRepository usuarioRepository;
+    @Autowired
+    private ModelMapper modelMapper;
+
+    @Transactional
+    public SubtareaData nuevaSubtarea(Long idUsuario, Long idTarea, String titulo, String descripcion) {
+        comprobarTitulo(titulo);
+        Tarea tarea = tareaRepository.findById(idTarea)
+                .orElseThrow(() -> new SubtareaServiceException("No existe tarea con id " + idTarea));
+        comprobarPermisoModificar(idUsuario, tarea);
+        Subtarea subtarea = new Subtarea(tarea, titulo, descripcion);
+        subtarea = subtareaRepository.save(subtarea);
+        return subtareaData(subtarea);
+    }
+
+    @Transactional
+    public SubtareaData modificarSubtarea(Long idUsuario, Long idSubtarea, String nuevoTitulo, String nuevaDescripcion) {
+        comprobarTitulo(nuevoTitulo);
+        Subtarea subtarea = subtareaRepository.findById(idSubtarea)
+                .orElseThrow(() -> new SubtareaServiceException("No existe subtarea con id " + idSubtarea));
+        comprobarPermisoModificar(idUsuario, subtarea.getTarea());
+        subtarea.setTitulo(nuevoTitulo);
+        subtarea.setDescripcion(nuevaDescripcion);
+        subtarea = subtareaRepository.save(subtarea);
+        return subtareaData(subtarea);
+    }
+
+    @Transactional
+    public SubtareaData cambiarEstadoSubtarea(Long idUsuario, Long idSubtarea, boolean completada) {
+        Subtarea subtarea = subtareaRepository.findById(idSubtarea)
+                .orElseThrow(() -> new SubtareaServiceException("No existe subtarea con id " + idSubtarea));
+        comprobarPermisoModificar(idUsuario, subtarea.getTarea());
+        subtarea.setCompletada(completada);
+        subtarea = subtareaRepository.save(subtarea);
+        return subtareaData(subtarea);
+    }
+
+    @Transactional
+    public void eliminarSubtarea(Long idUsuario, Long idSubtarea) {
+        Subtarea subtarea = subtareaRepository.findById(idSubtarea)
+                .orElseThrow(() -> new SubtareaServiceException("No existe subtarea con id " + idSubtarea));
+        comprobarPermisoModificar(idUsuario, subtarea.getTarea());
+        subtareaRepository.delete(subtarea);
+    }
+
+    private void comprobarTitulo(String titulo) {
+        if (titulo == null || titulo.trim().isEmpty()) {
+            throw new SubtareaServiceException("El título de la subtarea es obligatorio");
+        }
+    }
+
+    // Solo puede modificar subtareas quien puede modificar la tarea principal:
+    // - tarea personal: su dueño
+    // - tarea de equipo: propietario, coordinador, o el colaborador al que está asignada
+    private void comprobarPermisoModificar(Long idUsuario, Tarea tarea) {
+        if (idUsuario == null) {
+            throw new SubtareaServiceException("El identificador del usuario es obligatorio");
+        }
+        Usuario usuario = usuarioRepository.findById(idUsuario)
+                .orElseThrow(() -> new SubtareaServiceException("No existe usuario con id " + idUsuario));
+        boolean esResponsable = tarea.getUsuario() != null && idUsuario.equals(tarea.getUsuario().getId());
+
+        Equipo equipo = tarea.getEquipo();
+        boolean tienePermiso;
+        if (equipo == null) {
+            tienePermiso = esResponsable;
+        } else {
+            RolEquipo rol = equipo.getRolUsuario(usuario);
+            boolean puedeGestionar = rol == RolEquipo.PROPIETARIO || rol == RolEquipo.COORDINADOR;
+            tienePermiso = puedeGestionar || (rol == RolEquipo.COLABORADOR && esResponsable);
+        }
+        if (!tienePermiso) {
+            throw new SubtareaServiceException("El usuario no tiene permisos para modificar las subtareas de esta tarea");
+        }
+    }
+
+    private SubtareaData subtareaData(Subtarea subtarea) {
+        SubtareaData subtareaData = modelMapper.map(subtarea, SubtareaData.class);
+        subtareaData.setTareaId(subtarea.getTarea().getId());
+        return subtareaData;
+    }
+}
