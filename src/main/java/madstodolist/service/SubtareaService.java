@@ -3,8 +3,10 @@ package madstodolist.service;
 import madstodolist.dto.SubtareaData;
 import madstodolist.model.Subtarea;
 import madstodolist.model.Tarea;
+import madstodolist.model.Usuario;
 import madstodolist.repository.SubtareaRepository;
 import madstodolist.repository.TareaRepository;
+import madstodolist.repository.UsuarioRepository;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -18,13 +20,16 @@ public class SubtareaService {
     @Autowired
     private SubtareaRepository subtareaRepository;
     @Autowired
+    private UsuarioRepository usuarioRepository;
+    @Autowired
     private ModelMapper modelMapper;
 
-   @Transactional
+    @Transactional
     public SubtareaData nuevaSubtarea(Long idUsuario, Long idTarea, String titulo, String descripcion) {
-        comprobarTitulo(titulo);   // <- sustituye al if que añadimos antes
+        comprobarTitulo(titulo);
         Tarea tarea = tareaRepository.findById(idTarea)
                 .orElseThrow(() -> new SubtareaServiceException("No existe tarea con id " + idTarea));
+        comprobarPermisoModificar(idUsuario, tarea);
         Subtarea subtarea = new Subtarea(tarea, titulo, descripcion);
         subtarea = subtareaRepository.save(subtarea);
         return subtareaData(subtarea);
@@ -32,25 +37,21 @@ public class SubtareaService {
 
     @Transactional
     public SubtareaData modificarSubtarea(Long idUsuario, Long idSubtarea, String nuevoTitulo, String nuevaDescripcion) {
-        comprobarTitulo(nuevoTitulo);   // <- línea nueva
+        comprobarTitulo(nuevoTitulo);
         Subtarea subtarea = subtareaRepository.findById(idSubtarea)
                 .orElseThrow(() -> new SubtareaServiceException("No existe subtarea con id " + idSubtarea));
+        comprobarPermisoModificar(idUsuario, subtarea.getTarea());
         subtarea.setTitulo(nuevoTitulo);
         subtarea.setDescripcion(nuevaDescripcion);
         subtarea = subtareaRepository.save(subtarea);
         return subtareaData(subtarea);
     }
 
-    private SubtareaData subtareaData(Subtarea subtarea) {
-        SubtareaData subtareaData = modelMapper.map(subtarea, SubtareaData.class);
-        subtareaData.setTareaId(subtarea.getTarea().getId());
-        return subtareaData;
-    }
-
     @Transactional
     public SubtareaData cambiarEstadoSubtarea(Long idUsuario, Long idSubtarea, boolean completada) {
         Subtarea subtarea = subtareaRepository.findById(idSubtarea)
                 .orElseThrow(() -> new SubtareaServiceException("No existe subtarea con id " + idSubtarea));
+        comprobarPermisoModificar(idUsuario, subtarea.getTarea());
         subtarea.setCompletada(completada);
         subtarea = subtareaRepository.save(subtarea);
         return subtareaData(subtarea);
@@ -60,6 +61,7 @@ public class SubtareaService {
     public void eliminarSubtarea(Long idUsuario, Long idSubtarea) {
         Subtarea subtarea = subtareaRepository.findById(idSubtarea)
                 .orElseThrow(() -> new SubtareaServiceException("No existe subtarea con id " + idSubtarea));
+        comprobarPermisoModificar(idUsuario, subtarea.getTarea());
         subtareaRepository.delete(subtarea);
     }
 
@@ -67,5 +69,23 @@ public class SubtareaService {
         if (titulo == null || titulo.trim().isEmpty()) {
             throw new SubtareaServiceException("El título de la subtarea es obligatorio");
         }
+    }
+
+    // Solo puede modificar subtareas quien puede modificar la tarea principal
+    private void comprobarPermisoModificar(Long idUsuario, Tarea tarea) {
+        if (idUsuario == null) {
+            throw new SubtareaServiceException("El identificador del usuario es obligatorio");
+        }
+        usuarioRepository.findById(idUsuario)
+                .orElseThrow(() -> new SubtareaServiceException("No existe usuario con id " + idUsuario));
+        if (tarea.getUsuario() == null || !idUsuario.equals(tarea.getUsuario().getId())) {
+            throw new SubtareaServiceException("El usuario no tiene permisos para modificar las subtareas de esta tarea");
+        }
+    }
+
+    private SubtareaData subtareaData(Subtarea subtarea) {
+        SubtareaData subtareaData = modelMapper.map(subtarea, SubtareaData.class);
+        subtareaData.setTareaId(subtarea.getTarea().getId());
+        return subtareaData;
     }
 }

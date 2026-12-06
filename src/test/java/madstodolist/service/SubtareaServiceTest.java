@@ -198,4 +198,34 @@ public class SubtareaServiceTest {
                 .isInstanceOf(SubtareaServiceException.class);
     }
 
+    @Test
+    public void usuarioAjenoNoPuedeGestionarSubtareasDeUnaTareaPersonal() {
+        // GIVEN: una tarea personal con una subtarea, y otro usuario sin relación con ella
+        Map<String, Long> ids = addUsuarioTareaBD();
+        SubtareaData subtarea = subtareaService.nuevaSubtarea(ids.get("usuarioId"), ids.get("tareaId"), "Comprar cera", "Cera líquida");
+
+        UsuarioData ajeno = new UsuarioData();
+        ajeno.setEmail("ajeno@ua");
+        ajeno.setPassword("123");
+        Long idAjeno = usuarioService.registrar(ajeno).getId();
+
+        // WHEN / THEN: el usuario ajeno no puede crear, editar, completar ni eliminar subtareas
+        assertThatThrownBy(() -> subtareaService.nuevaSubtarea(idAjeno, ids.get("tareaId"), "Intruso", null))
+                .isInstanceOf(SubtareaServiceException.class);
+        assertThatThrownBy(() -> subtareaService.modificarSubtarea(idAjeno, subtarea.getId(), "Intruso", "Cambio"))
+                .isInstanceOf(SubtareaServiceException.class);
+        assertThatThrownBy(() -> subtareaService.cambiarEstadoSubtarea(idAjeno, subtarea.getId(), true))
+                .isInstanceOf(SubtareaServiceException.class);
+        assertThatThrownBy(() -> subtareaService.eliminarSubtarea(idAjeno, subtarea.getId()))
+                .isInstanceOf(SubtareaServiceException.class);
+
+        // THEN: la BD queda como estaba
+        assertThat(subtareaRepository.count()).isEqualTo(1);
+        Subtarea guardada = subtareaRepository.findById(subtarea.getId()).orElse(null);
+        assertThat(guardada).isNotNull();
+        assertThat(guardada.getTitulo()).isEqualTo("Comprar cera");
+        assertThat(guardada.getDescripcion()).isEqualTo("Cera líquida");
+        assertThat(guardada.isCompletada()).isFalse();
+    }
+
 }
