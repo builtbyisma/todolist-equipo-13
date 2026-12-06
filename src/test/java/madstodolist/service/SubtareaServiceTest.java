@@ -282,4 +282,30 @@ public class SubtareaServiceTest {
         }
     }
 
+    @Test
+    public void colaboradorSinAsignarYUsuarioAjenoNoPuedenGestionarSubtareasDeTareaDeEquipo() {
+        // GIVEN: una tarea de equipo con una subtarea
+        Map<String, Long> ids = addEquipoConTareaBD();
+        SubtareaData subtarea = subtareaService.nuevaSubtarea(ids.get("propietario"), ids.get("tareaId"), "Original", null);
+
+        for (String rol : Arrays.asList("colaborador", "ajeno")) {
+            Long idUsuario = ids.get(rol);
+
+            // WHEN / THEN: no puede crear, editar, completar ni eliminar
+            assertThatThrownBy(() -> subtareaService.nuevaSubtarea(idUsuario, ids.get("tareaId"), "Intruso", null))
+                    .isInstanceOf(SubtareaServiceException.class);
+            assertThatThrownBy(() -> subtareaService.modificarSubtarea(idUsuario, subtarea.getId(), "Intruso", null))
+                    .isInstanceOf(SubtareaServiceException.class);
+            assertThatThrownBy(() -> subtareaService.cambiarEstadoSubtarea(idUsuario, subtarea.getId(), true))
+                    .isInstanceOf(SubtareaServiceException.class);
+            assertThatThrownBy(() -> subtareaService.eliminarSubtarea(idUsuario, subtarea.getId()))
+                    .isInstanceOf(SubtareaServiceException.class);
+        }
+
+        // THEN: la subtarea queda como estaba
+        assertThat(subtareaRepository.count()).isEqualTo(1);
+        Subtarea guardada = subtareaRepository.findById(subtarea.getId()).orElse(null);
+        assertThat(guardada.getTitulo()).isEqualTo("Original");
+        assertThat(guardada.isCompletada()).isFalse();
+    }
 }
