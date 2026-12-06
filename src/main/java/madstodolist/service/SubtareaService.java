@@ -22,6 +22,9 @@ public class SubtareaService {
 
     @Transactional
     public SubtareaData nuevaSubtarea(Long idUsuario, Long idTarea, String titulo, String descripcion) {
+        if (titulo == null || titulo.trim().isEmpty()) {
+            throw new SubtareaServiceException("El título de la subtarea es obligatorio");
+        }
         Tarea tarea = tareaRepository.findById(idTarea)
                 .orElseThrow(() -> new SubtareaServiceException("No existe tarea con id " + idTarea));
         Subtarea subtarea = new Subtarea(tarea, titulo, descripcion);

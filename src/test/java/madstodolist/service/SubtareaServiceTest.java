@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.jdbc.Sql;
 import madstodolist.model.Subtarea;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -79,6 +80,23 @@ public class SubtareaServiceTest {
         assertThat(guardada).isNotNull();
         assertThat(guardada.getTitulo()).isEqualTo("Comprar cera");
         assertThat(guardada.getDescripcion()).isEqualTo("Cera líquida para el coche");
+    }
+
+    @Test
+    public void noSePuedeCrearSubtareaSinTitulo() {
+        // GIVEN: un usuario con una tarea personal
+        Map<String, Long> ids = addUsuarioTareaBD();
+
+        // WHEN / THEN: crear una subtarea con título nulo, vacío o en blanco lanza excepción
+        assertThatThrownBy(() -> subtareaService.nuevaSubtarea(ids.get("usuarioId"), ids.get("tareaId"), null, "Descripción"))
+                .isInstanceOf(SubtareaServiceException.class);
+        assertThatThrownBy(() -> subtareaService.nuevaSubtarea(ids.get("usuarioId"), ids.get("tareaId"), "", "Descripción"))
+                .isInstanceOf(SubtareaServiceException.class);
+        assertThatThrownBy(() -> subtareaService.nuevaSubtarea(ids.get("usuarioId"), ids.get("tareaId"), "   ", "Descripción"))
+                .isInstanceOf(SubtareaServiceException.class);
+
+        // y no se guarda nada
+        assertThat(subtareaRepository.count()).isEqualTo(0);
     }
 
 }
