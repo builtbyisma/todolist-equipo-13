@@ -371,4 +371,21 @@ public class SubtareaServiceTest {
         assertThat(progreso.getTotal()).isEqualTo(3);
         assertThat(progreso.getCompletadas()).isEqualTo(1);
     }
+
+    @Test
+    public void progresoDeTareaSinSubtareasEsCeroYDeTareaInexistenteLanzaExcepcion() {
+        // GIVEN: una tarea sin subtareas
+        Map<String, Long> ids = addUsuarioTareaBD();
+
+        // WHEN: se calcula su progreso
+        ProgresoSubtareasData progreso = subtareaService.progresoSubtareas(ids.get("tareaId"));
+
+        // THEN: total y completadas son 0
+        assertThat(progreso.getTotal()).isEqualTo(0);
+        assertThat(progreso.getCompletadas()).isEqualTo(0);
+
+        // y para una tarea inexistente lanza excepción
+        assertThatThrownBy(() -> subtareaService.progresoSubtareas(999999L))
+                .isInstanceOf(SubtareaServiceException.class);
+    }
 }
