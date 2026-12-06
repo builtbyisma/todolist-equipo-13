@@ -60,7 +60,7 @@ public class Tarea implements Serializable {
 
     // La relación es lazy por defecto,
     // es necesario acceder a la lista de subtareas para que se carguen
-    @OneToMany(mappedBy = "tarea")
+    @OneToMany(mappedBy = "tarea", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Subtarea> subtareas = new ArrayList<>();
 
     // Constructor vacío necesario para JPA/Hibernate.

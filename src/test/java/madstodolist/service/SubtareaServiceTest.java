@@ -308,4 +308,20 @@ public class SubtareaServiceTest {
         assertThat(guardada.getTitulo()).isEqualTo("Original");
         assertThat(guardada.isCompletada()).isFalse();
     }
+
+    @Test
+    public void eliminarTareaPersonalEliminaTodasSusSubtareas() {
+        // GIVEN: una tarea personal con dos subtareas
+        Map<String, Long> ids = addUsuarioTareaBD();
+        subtareaService.nuevaSubtarea(ids.get("usuarioId"), ids.get("tareaId"), "Comprar cera", null);
+        subtareaService.nuevaSubtarea(ids.get("usuarioId"), ids.get("tareaId"), "Lavar ruedas", null);
+        assertThat(subtareaRepository.count()).isEqualTo(2);
+
+        // WHEN: se elimina la tarea principal
+        tareaService.borraTarea(ids.get("tareaId"));
+
+        // THEN: también desaparecen todas sus subtareas
+        assertThat(tareaService.findById(ids.get("tareaId"))).isNull();
+        assertThat(subtareaRepository.count()).isEqualTo(0);
+    }
 }
