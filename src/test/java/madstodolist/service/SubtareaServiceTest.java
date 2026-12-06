@@ -446,4 +446,25 @@ public class SubtareaServiceTest {
         // THEN: el porcentaje es 100
         assertThat(subtareaService.progresoSubtareas(ids.get("tareaId")).getPorcentaje()).isEqualTo(100);
     }
+
+    @Test
+    public void elProgresoSeActualizaAlAñadirSubtareas() {
+        // GIVEN: una tarea sin subtareas
+        Map<String, Long> ids = addUsuarioTareaBD();
+        assertThat(subtareaService.progresoSubtareas(ids.get("tareaId")).getTotal()).isEqualTo(0);
+
+        // WHEN: se añade una subtarea
+        subtareaService.nuevaSubtarea(ids.get("usuarioId"), ids.get("tareaId"), "Comprar cera", null);
+
+        // THEN: el total aumenta a 1 y las completadas siguen en 0
+        ProgresoSubtareasData progreso = subtareaService.progresoSubtareas(ids.get("tareaId"));
+        assertThat(progreso.getTotal()).isEqualTo(1);
+        assertThat(progreso.getCompletadas()).isEqualTo(0);
+
+        // WHEN: se añade otra
+        subtareaService.nuevaSubtarea(ids.get("usuarioId"), ids.get("tareaId"), "Lavar ruedas", null);
+
+        // THEN: el total pasa a 2
+        assertThat(subtareaService.progresoSubtareas(ids.get("tareaId")).getTotal()).isEqualTo(2);
+    }
 }
