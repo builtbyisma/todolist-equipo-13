@@ -84,4 +84,28 @@ public class SubtareaTest {
         assertThat(recuperada.getTarea().getId()).isEqualTo(tarea.getId());
     }
 
+    @Test
+    @Transactional
+    public void noSePuedeGuardarSubtareaSinTitulo() {
+        // GIVEN
+        // Una tarea principal guardada en la BD,
+
+        Usuario usuario = new Usuario("juan.gutierrez@gmail.com");
+        usuarioRepository.save(usuario);
+        Tarea tarea = new Tarea(usuario, "Práctica 1 de MADS", "Pendiente", "Trivial", "Low", 0);
+        tareaRepository.save(tarea);
+
+        // WHEN
+        // se intenta guardar una subtarea con título nulo,
+
+        Subtarea subtarea = new Subtarea(tarea, null, "Sin título");
+
+        // THEN
+        // la BD rechaza la operación.
+
+        Assertions.assertThrows(Exception.class, () -> {
+            subtareaRepository.save(subtarea);
+        });
+    }
+
 }
