@@ -1,0 +1,66 @@
+package madstodolist.service;
+
+import madstodolist.dto.SubtareaData;
+import madstodolist.dto.TareaData;
+import madstodolist.dto.UsuarioData;
+import madstodolist.repository.SubtareaRepository;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.jdbc.Sql;
+
+import java.util.HashMap;
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+// Sin @Transactional en los tests: usamos clean-db.sql para limpiar la BD
+@SpringBootTest
+@Sql(scripts = "/clean-db.sql")
+public class SubtareaServiceTest {
+
+    @Autowired
+    UsuarioService usuarioService;
+
+    @Autowired
+    TareaService tareaService;
+
+    @Autowired
+    SubtareaService subtareaService;
+
+    @Autowired
+    SubtareaRepository subtareaRepository;
+
+    // Inicializa en la BD un usuario con una tarea personal
+    // Devuelve un mapa con los identificadores del usuario y de la tarea
+    Map<String, Long> addUsuarioTareaBD() {
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail("user@ua");
+        usuario.setPassword("123");
+        UsuarioData usuarioNuevo = usuarioService.registrar(usuario);
+
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioNuevo.getId(), "Lavar coche", "Pendiente", "Trivial", "Low", 0);
+
+        Map<String, Long> ids = new HashMap<>();
+        ids.put("usuarioId", usuarioNuevo.getId());
+        ids.put("tareaId", tarea.getId());
+        return ids;
+    }
+
+    @Test
+    public void crearSubtareaSoloConTituloEnTareaPersonal() {
+        // GIVEN: un usuario con una tarea personal
+        Map<String, Long> ids = addUsuarioTareaBD();
+
+        // WHEN: crea una subtarea indicando solo el título
+        SubtareaData subtarea = subtareaService.nuevaSubtarea(ids.get("usuarioId"), ids.get("tareaId"), "Comprar cera", null);
+
+        // THEN: se guarda en la BD, pendiente y asociada a la tarea principal
+        assertThat(subtarea.getId()).isNotNull();
+        assertThat(subtarea.getTitulo()).isEqualTo("Comprar cera");
+        assertThat(subtarea.getDescripcion()).isNull();
+        assertThat(subtarea.isCompletada()).isFalse();
+        assertThat(subtarea.getTareaId()).isEqualTo(ids.get("tareaId"));
+        assertThat(subtareaRepository.count()).isEqualTo(1);
+    }
+}

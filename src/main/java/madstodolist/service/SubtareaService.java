@@ -1,0 +1,37 @@
+package madstodolist.service;
+
+import madstodolist.dto.SubtareaData;
+import madstodolist.model.Subtarea;
+import madstodolist.model.Tarea;
+import madstodolist.repository.SubtareaRepository;
+import madstodolist.repository.TareaRepository;
+import org.modelmapper.ModelMapper;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class SubtareaService {
+
+    @Autowired
+    private TareaRepository tareaRepository;
+    @Autowired
+    private SubtareaRepository subtareaRepository;
+    @Autowired
+    private ModelMapper modelMapper;
+
+    @Transactional
+    public SubtareaData nuevaSubtarea(Long idUsuario, Long idTarea, String titulo, String descripcion) {
+        Tarea tarea = tareaRepository.findById(idTarea)
+                .orElseThrow(() -> new SubtareaServiceException("No existe tarea con id " + idTarea));
+        Subtarea subtarea = new Subtarea(tarea, titulo, descripcion);
+        subtarea = subtareaRepository.save(subtarea);
+        return subtareaData(subtarea);
+    }
+
+    private SubtareaData subtareaData(Subtarea subtarea) {
+        SubtareaData subtareaData = modelMapper.map(subtarea, SubtareaData.class);
+        subtareaData.setTareaId(subtarea.getTarea().getId());
+        return subtareaData;
+    }
+}
