@@ -99,4 +99,27 @@ public class SubtareaServiceTest {
         assertThat(subtareaRepository.count()).isEqualTo(0);
     }
 
+    @Test
+    public void modificarTituloYDescripcionDeUnaSubtareaYGuardarCambios() {
+        // GIVEN: una subtarea creada en una tarea personal
+        Map<String, Long> ids = addUsuarioTareaBD();
+        SubtareaData subtarea = subtareaService.nuevaSubtarea(ids.get("usuarioId"), ids.get("tareaId"),
+                "Comprar cera", "Cera líquida");
+
+        // WHEN: modifica su título y su descripción
+        SubtareaData modificada = subtareaService.modificarSubtarea(ids.get("usuarioId"), subtarea.getId(),
+                "Comprar cera y esponja", "Cera líquida y esponja suave");
+
+        // THEN: los cambios se devuelven y se guardan en la BD, sin tocar el resto de datos
+        assertThat(modificada.getTitulo()).isEqualTo("Comprar cera y esponja");
+        assertThat(modificada.getDescripcion()).isEqualTo("Cera líquida y esponja suave");
+
+        Subtarea guardada = subtareaRepository.findById(subtarea.getId()).orElse(null);
+        assertThat(guardada).isNotNull();
+        assertThat(guardada.getTitulo()).isEqualTo("Comprar cera y esponja");
+        assertThat(guardada.getDescripcion()).isEqualTo("Cera líquida y esponja suave");
+        assertThat(guardada.isCompletada()).isFalse();
+        assertThat(guardada.getTarea().getId()).isEqualTo(ids.get("tareaId"));
+    }
+
 }

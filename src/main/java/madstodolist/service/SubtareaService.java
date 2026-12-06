@@ -32,6 +32,16 @@ public class SubtareaService {
         return subtareaData(subtarea);
     }
 
+    @Transactional
+    public SubtareaData modificarSubtarea(Long idUsuario, Long idSubtarea, String nuevoTitulo, String nuevaDescripcion) {
+        Subtarea subtarea = subtareaRepository.findById(idSubtarea)
+                .orElseThrow(() -> new SubtareaServiceException("No existe subtarea con id " + idSubtarea));
+        subtarea.setTitulo(nuevoTitulo);
+        subtarea.setDescripcion(nuevaDescripcion);
+        subtarea = subtareaRepository.save(subtarea);
+        return subtareaData(subtarea);
+    }
+
     private SubtareaData subtareaData(Subtarea subtarea) {
         SubtareaData subtareaData = modelMapper.map(subtarea, SubtareaData.class);
         subtareaData.setTareaId(subtarea.getTarea().getId());
