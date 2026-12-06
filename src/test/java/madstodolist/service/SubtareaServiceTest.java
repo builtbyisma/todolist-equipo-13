@@ -492,4 +492,31 @@ public class SubtareaServiceTest {
         assertThat(progreso.getCompletadas()).isEqualTo(0);
         assertThat(progreso.getPorcentaje()).isEqualTo(0);
     }
+
+    @Test
+    public void elProgresoSeActualizaAlEliminarSubtareas() {
+        // GIVEN: una tarea con tres subtareas, una de ellas completada
+        Map<String, Long> ids = addUsuarioTareaBD();
+        SubtareaData completada = subtareaService.nuevaSubtarea(ids.get("usuarioId"), ids.get("tareaId"), "Comprar cera", null);
+        SubtareaData pendiente = subtareaService.nuevaSubtarea(ids.get("usuarioId"), ids.get("tareaId"), "Lavar ruedas", null);
+        subtareaService.nuevaSubtarea(ids.get("usuarioId"), ids.get("tareaId"), "Aspirar interior", null);
+        subtareaService.cambiarEstadoSubtarea(ids.get("usuarioId"), completada.getId(), true);
+
+        // WHEN: se elimina una subtarea pendiente
+        subtareaService.eliminarSubtarea(ids.get("usuarioId"), pendiente.getId());
+
+        // THEN: el total baja a 2 y las completadas se mantienen en 1 (50 %)
+        ProgresoSubtareasData progreso = subtareaService.progresoSubtareas(ids.get("tareaId"));
+        assertThat(progreso.getTotal()).isEqualTo(2);
+        assertThat(progreso.getCompletadas()).isEqualTo(1);
+        assertThat(progreso.getPorcentaje()).isEqualTo(50);
+
+        // WHEN: se elimina la completada
+        subtareaService.eliminarSubtarea(ids.get("usuarioId"), completada.getId());
+
+        // THEN: el total es 1 y las completadas 0
+        progreso = subtareaService.progresoSubtareas(ids.get("tareaId"));
+        assertThat(progreso.getTotal()).isEqualTo(1);
+        assertThat(progreso.getCompletadas()).isEqualTo(0);
+    }
 }
