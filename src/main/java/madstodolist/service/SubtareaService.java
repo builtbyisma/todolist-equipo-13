@@ -20,11 +20,9 @@ public class SubtareaService {
     @Autowired
     private ModelMapper modelMapper;
 
-    @Transactional
+   @Transactional
     public SubtareaData nuevaSubtarea(Long idUsuario, Long idTarea, String titulo, String descripcion) {
-        if (titulo == null || titulo.trim().isEmpty()) {
-            throw new SubtareaServiceException("El título de la subtarea es obligatorio");
-        }
+        comprobarTitulo(titulo);   // <- sustituye al if que añadimos antes
         Tarea tarea = tareaRepository.findById(idTarea)
                 .orElseThrow(() -> new SubtareaServiceException("No existe tarea con id " + idTarea));
         Subtarea subtarea = new Subtarea(tarea, titulo, descripcion);
@@ -34,6 +32,7 @@ public class SubtareaService {
 
     @Transactional
     public SubtareaData modificarSubtarea(Long idUsuario, Long idSubtarea, String nuevoTitulo, String nuevaDescripcion) {
+        comprobarTitulo(nuevoTitulo);   // <- línea nueva
         Subtarea subtarea = subtareaRepository.findById(idSubtarea)
                 .orElseThrow(() -> new SubtareaServiceException("No existe subtarea con id " + idSubtarea));
         subtarea.setTitulo(nuevoTitulo);
@@ -46,5 +45,11 @@ public class SubtareaService {
         SubtareaData subtareaData = modelMapper.map(subtarea, SubtareaData.class);
         subtareaData.setTareaId(subtarea.getTarea().getId());
         return subtareaData;
+    }
+
+    private void comprobarTitulo(String titulo) {
+        if (titulo == null || titulo.trim().isEmpty()) {
+            throw new SubtareaServiceException("El título de la subtarea es obligatorio");
+        }
     }
 }

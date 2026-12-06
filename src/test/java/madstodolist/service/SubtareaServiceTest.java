@@ -122,4 +122,30 @@ public class SubtareaServiceTest {
         assertThat(guardada.getTarea().getId()).isEqualTo(ids.get("tareaId"));
     }
 
+    @Test
+    public void noSePuedeModificarSubtareaConTituloVacioNiSubtareaInexistente() {
+        // GIVEN: una subtarea creada en una tarea personal
+        Map<String, Long> ids = addUsuarioTareaBD();
+        SubtareaData subtarea = subtareaService.nuevaSubtarea(ids.get("usuarioId"), ids.get("tareaId"),
+                "Comprar cera", "Cera líquida");
+
+        // WHEN / THEN: modificar con título nulo, vacío o en blanco lanza excepción
+        assertThatThrownBy(() -> subtareaService.modificarSubtarea(ids.get("usuarioId"), subtarea.getId(), null, "Nueva"))
+                .isInstanceOf(SubtareaServiceException.class);
+        assertThatThrownBy(() -> subtareaService.modificarSubtarea(ids.get("usuarioId"), subtarea.getId(), "", "Nueva"))
+                .isInstanceOf(SubtareaServiceException.class);
+        assertThatThrownBy(() -> subtareaService.modificarSubtarea(ids.get("usuarioId"), subtarea.getId(), "   ", "Nueva"))
+                .isInstanceOf(SubtareaServiceException.class);
+
+        // y modificar una subtarea inexistente también lanza excepción
+        assertThatThrownBy(() -> subtareaService.modificarSubtarea(ids.get("usuarioId"), 999999L, "Título", "Nueva"))
+                .isInstanceOf(SubtareaServiceException.class);
+
+        // THEN: la subtarea original no cambia
+        Subtarea guardada = subtareaRepository.findById(subtarea.getId()).orElse(null);
+        assertThat(guardada).isNotNull();
+        assertThat(guardada.getTitulo()).isEqualTo("Comprar cera");
+        assertThat(guardada.getDescripcion()).isEqualTo("Cera líquida");
+    }
+
 }
