@@ -56,6 +56,13 @@ public class SubtareaService {
         return subtareaData(subtarea);
     }
 
+    @Transactional
+    public void eliminarSubtarea(Long idUsuario, Long idSubtarea) {
+        Subtarea subtarea = subtareaRepository.findById(idSubtarea)
+                .orElseThrow(() -> new SubtareaServiceException("No existe subtarea con id " + idSubtarea));
+        subtareaRepository.delete(subtarea);
+    }
+
     private void comprobarTitulo(String titulo) {
         if (titulo == null || titulo.trim().isEmpty()) {
             throw new SubtareaServiceException("El título de la subtarea es obligatorio");

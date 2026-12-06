@@ -171,4 +171,31 @@ public class SubtareaServiceTest {
         assertThat(subtareaRepository.findById(subtarea1.getId()).get().isCompletada()).isFalse();
     }
 
+    @Test
+    public void eliminarSubtareaSinAfectarALasDemasNiALaTareaPrincipal() {
+        // GIVEN: dos subtareas en una tarea personal
+        Map<String, Long> ids = addUsuarioTareaBD();
+        SubtareaData subtarea1 = subtareaService.nuevaSubtarea(ids.get("usuarioId"), ids.get("tareaId"), "Comprar cera", null);
+        SubtareaData subtarea2 = subtareaService.nuevaSubtarea(ids.get("usuarioId"), ids.get("tareaId"), "Lavar ruedas", null);
+
+        // WHEN: elimina la primera
+        subtareaService.eliminarSubtarea(ids.get("usuarioId"), subtarea1.getId());
+
+        // THEN: desaparece de la BD, la otra se conserva y la tarea principal sigue existiendo
+        assertThat(subtareaRepository.findById(subtarea1.getId())).isEmpty();
+        assertThat(subtareaRepository.findById(subtarea2.getId())).isPresent();
+        assertThat(subtareaRepository.count()).isEqualTo(1);
+        assertThat(tareaService.findById(ids.get("tareaId"))).isNotNull();
+    }
+
+    @Test
+    public void eliminarSubtareaInexistenteLanzaExcepcion() {
+        // GIVEN: un usuario con una tarea personal
+        Map<String, Long> ids = addUsuarioTareaBD();
+
+        // WHEN / THEN: eliminar una subtarea que no existe lanza excepción
+        assertThatThrownBy(() -> subtareaService.eliminarSubtarea(ids.get("usuarioId"), 999999L))
+                .isInstanceOf(SubtareaServiceException.class);
+    }
+
 }
