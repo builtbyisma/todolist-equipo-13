@@ -324,4 +324,19 @@ public class SubtareaServiceTest {
         assertThat(tareaService.findById(ids.get("tareaId"))).isNull();
         assertThat(subtareaRepository.count()).isEqualTo(0);
     }
+
+    @Test
+    public void eliminarTareaDeEquipoEliminaTodasSusSubtareas() {
+        // GIVEN: una tarea de equipo con dos subtareas
+        Map<String, Long> ids = addEquipoConTareaBD();
+        subtareaService.nuevaSubtarea(ids.get("propietario"), ids.get("tareaId"), "Subtarea 1", null);
+        subtareaService.nuevaSubtarea(ids.get("asignado"), ids.get("tareaId"), "Subtarea 2", null);
+        assertThat(subtareaRepository.count()).isEqualTo(2);
+
+        // WHEN: el propietario elimina la tarea de equipo
+        tareaService.eliminarTareaEquipo(ids.get("equipoId"), ids.get("propietario"), ids.get("tareaId"));
+
+        // THEN: también desaparecen sus subtareas
+        assertThat(subtareaRepository.count()).isEqualTo(0);
+    }
 }
