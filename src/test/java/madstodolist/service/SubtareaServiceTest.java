@@ -423,4 +423,27 @@ public class SubtareaServiceTest {
         // THEN: el porcentaje es el 33 % (1 de 3 redondeado)
         assertThat(progreso.getPorcentaje()).isEqualTo(33);
     }
+
+    @Test
+    public void porcentajeDeProgresoEnCasosLimite() {
+        // GIVEN: una tarea sin subtareas
+        Map<String, Long> ids = addUsuarioTareaBD();
+
+        // THEN: el porcentaje es 0 y no hay división entre cero
+        assertThat(subtareaService.progresoSubtareas(ids.get("tareaId")).getPorcentaje()).isEqualTo(0);
+
+        // WHEN: se crean dos subtareas y se completa una
+        SubtareaData subtarea1 = subtareaService.nuevaSubtarea(ids.get("usuarioId"), ids.get("tareaId"), "Comprar cera", null);
+        SubtareaData subtarea2 = subtareaService.nuevaSubtarea(ids.get("usuarioId"), ids.get("tareaId"), "Lavar ruedas", null);
+        subtareaService.cambiarEstadoSubtarea(ids.get("usuarioId"), subtarea1.getId(), true);
+
+        // THEN: el porcentaje es 50
+        assertThat(subtareaService.progresoSubtareas(ids.get("tareaId")).getPorcentaje()).isEqualTo(50);
+
+        // WHEN: se completan todas
+        subtareaService.cambiarEstadoSubtarea(ids.get("usuarioId"), subtarea2.getId(), true);
+
+        // THEN: el porcentaje es 100
+        assertThat(subtareaService.progresoSubtareas(ids.get("tareaId")).getPorcentaje()).isEqualTo(100);
+    }
 }
