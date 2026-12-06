@@ -6,14 +6,20 @@
 <body>
 <nav th:replace="fragments :: menuUsuario(${usuario})"></nav>
 
-<main class="td-page-narrow" style="max-width: 640px;">
+<main class="td-page-narrow" style="max-width: 640px;"
+      th:with="urlVolver=${tareaDescripcion.equipoId != null}
+                  ? @{/equipos/{id}/tareas(id=${tareaDescripcion.equipoId})}
+                  : (${mesCalendario != null}
+                      ? @{/usuarios/{id}/tareas/calendario(id=${tareaDescripcion.usuarioId},mes=${mesCalendario})}
+                      : @{/usuarios/{id}/tareas(id=${tareaDescripcion.usuarioId})}),
+               textoVolver=${tareaDescripcion.equipoId != null}
+                  ? 'Volver a las tareas del equipo'
+                  : (${mesCalendario != null} ? 'Volver al calendario' : 'Volver al listado')">
     <div class="mb-3">
         <a class="text-muted text-decoration-none small d-inline-flex align-items-center gap-1"
-           th:href="${mesCalendario != null}
-                    ? @{/usuarios/{id}/tareas/calendario(id=${tareaDescripcion.usuarioId},mes=${mesCalendario})}
-                    : @{/usuarios/{id}/tareas(id=${tareaDescripcion.usuarioId})}">
+           th:href="${urlVolver}">
             <i class="bi bi-arrow-left"></i>
-            <span th:text="${mesCalendario != null} ? 'Volver al calendario' : 'Volver al listado'">Volver al listado</span>
+            <span th:text="${textoVolver}">Volver al listado</span>
         </a>
     </div>
 
@@ -58,19 +64,45 @@
             </dl>
 
             <div class="d-flex align-items-center gap-2 pt-3 border-top">
-                <a class="btn btn-primary d-inline-flex align-items-center gap-2"
-                   th:href="${mesCalendario != null}
-                            ? @{/tareas/{id}/editar(id=${tareaDescripcion.id},origen='calendario',mes=${mesCalendario})}
-                            : @{/tareas/{id}/editar(id=${tareaDescripcion.id})}">
+                <a th:if="${puedeEditarTarea}"
+                   class="btn btn-primary d-inline-flex align-items-center gap-2"
+                   th:href="${tareaDescripcion.equipoId != null}
+                            ? @{/equipos/{id}/tareas/{idTarea}/editar(id=${tareaDescripcion.equipoId},idTarea=${tareaDescripcion.id})}
+                            : (${mesCalendario != null}
+                                ? @{/tareas/{id}/editar(id=${tareaDescripcion.id},origen='calendario',mes=${mesCalendario})}
+                                : @{/tareas/{id}/editar(id=${tareaDescripcion.id})})">
                     <i class="bi bi-pencil"></i>
                     <span>Editar tarea</span>
                 </a>
-                <a class="btn btn-ghost"
-                   th:href="${mesCalendario != null}
-                            ? @{/usuarios/{id}/tareas/calendario(id=${tareaDescripcion.usuarioId},mes=${mesCalendario})}
-                            : @{/usuarios/{id}/tareas(id=${tareaDescripcion.usuarioId})}"
-                   th:text="${mesCalendario != null} ? 'Volver al calendario' : 'Volver al listado'">Volver al listado</a>
+                <a class="btn btn-ghost" th:href="${urlVolver}" th:text="${textoVolver}">Volver al listado</a>
             </div>
+        </div>
+    </div>
+
+    <!-- Subtareas de la tarea principal -->
+    <div class="td-card mt-4" id="subtareas">
+        <div class="td-card-body p-4">
+            <h2 class="h5 mb-3">Subtareas</h2>
+
+            <p class="text-muted small mb-0" th:if="${#lists.isEmpty(subtareas)}">
+                Esta tarea todavía no tiene subtareas.
+            </p>
+
+            <ul class="list-unstyled mb-0" th:unless="${#lists.isEmpty(subtareas)}">
+                <li class="d-flex align-items-start gap-2 py-2 border-bottom" th:each="subtarea : ${subtareas}">
+                    <i class="bi flex-shrink-0 mt-1"
+                       th:classappend="${subtarea.completada} ? 'bi-check-circle-fill text-success' : 'bi-circle text-muted'"></i>
+                    <div class="flex-grow-1">
+                        <div class="fw-medium"
+                             th:classappend="${subtarea.completada} ? 'text-decoration-line-through text-muted'"
+                             th:text="${subtarea.titulo}">Título de subtarea</div>
+                        <div class="small text-muted"
+                             th:if="${subtarea.descripcion != null and !#strings.isEmpty(subtarea.descripcion)}"
+                             th:text="${subtarea.descripcion}">Descripción</div>
+                    </div>
+                    <span th:replace="fragments :: badgeEstado(${subtarea.completada} ? 'Completada' : 'Pendiente')"></span>
+                </li>
+            </ul>
         </div>
     </div>
 </main>

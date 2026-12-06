@@ -397,6 +397,11 @@
             </div>
             <div class="modal-footer border-top px-4 py-3">
                 <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cerrar</button>
+                <a class="btn btn-outline-secondary d-inline-flex align-items-center gap-2"
+                   id="btnDetalleCompleto" href="#" th:attr="data-base=@{/tareas/}">
+                    <i class="bi bi-eye"></i>
+                    <span>Ver detalle completo</span>
+                </a>
                 <button type="button" class="btn btn-primary d-inline-flex align-items-center gap-2" id="btnDetalleAEditar">
                     <i class="bi bi-pencil"></i>
                     <span>Editar tarea</span>
@@ -723,6 +728,9 @@
                 };
                 document.getElementById('modalDetalleTareaLabel').textContent = datosDetalleActual.titulo;
                 document.getElementById('detalleTitulo').textContent = datosDetalleActual.titulo;
+
+                var btnCompleto = document.getElementById('btnDetalleCompleto');
+                btnCompleto.setAttribute('href', btnCompleto.getAttribute('data-base') + datosDetalleActual.id);
 
                 var elEstado = document.getElementById('detalleEstado');
                 elEstado.className = 'badge rounded-pill td-badge-estado ' + claseEstado(datosDetalleActual.estado);
