@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import madstodolist.model.Equipo;
 import madstodolist.model.RolEquipo;
+import madstodolist.dto.ProgresoSubtareasData;
 
 @Service
 public class SubtareaService {
@@ -65,6 +66,16 @@ public class SubtareaService {
                 .orElseThrow(() -> new SubtareaServiceException("No existe subtarea con id " + idSubtarea));
         comprobarPermisoModificar(idUsuario, subtarea.getTarea());
         subtareaRepository.delete(subtarea);
+    }
+
+    @Transactional(readOnly = true)
+    public ProgresoSubtareasData progresoSubtareas(Long idTarea) {
+        if (idTarea == null || !tareaRepository.existsById(idTarea)) {
+            throw new SubtareaServiceException("No existe tarea con id " + idTarea);
+        }
+        int total = (int) subtareaRepository.countByTarea_Id(idTarea);
+        int completadas = (int) subtareaRepository.countByTarea_IdAndCompletadaTrue(idTarea);
+        return new ProgresoSubtareasData(total, completadas);
     }
 
     private void comprobarTitulo(String titulo) {
