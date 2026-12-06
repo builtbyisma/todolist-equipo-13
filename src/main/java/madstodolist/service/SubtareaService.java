@@ -47,6 +47,15 @@ public class SubtareaService {
         return subtareaData;
     }
 
+    @Transactional
+    public SubtareaData cambiarEstadoSubtarea(Long idUsuario, Long idSubtarea, boolean completada) {
+        Subtarea subtarea = subtareaRepository.findById(idSubtarea)
+                .orElseThrow(() -> new SubtareaServiceException("No existe subtarea con id " + idSubtarea));
+        subtarea.setCompletada(completada);
+        subtarea = subtareaRepository.save(subtarea);
+        return subtareaData(subtarea);
+    }
+
     private void comprobarTitulo(String titulo) {
         if (titulo == null || titulo.trim().isEmpty()) {
             throw new SubtareaServiceException("El título de la subtarea es obligatorio");

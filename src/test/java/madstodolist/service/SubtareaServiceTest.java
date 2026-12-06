@@ -148,4 +148,27 @@ public class SubtareaServiceTest {
         assertThat(guardada.getDescripcion()).isEqualTo("Cera líquida");
     }
 
+    @Test
+    public void marcarSubtareaComoCompletadaYVolverAPendiente() {
+        // GIVEN: dos subtareas pendientes en una tarea personal
+        Map<String, Long> ids = addUsuarioTareaBD();
+        SubtareaData subtarea1 = subtareaService.nuevaSubtarea(ids.get("usuarioId"), ids.get("tareaId"), "Comprar cera", null);
+        SubtareaData subtarea2 = subtareaService.nuevaSubtarea(ids.get("usuarioId"), ids.get("tareaId"), "Lavar ruedas", null);
+
+        // WHEN: marca la primera como completada
+        SubtareaData completada = subtareaService.cambiarEstadoSubtarea(ids.get("usuarioId"), subtarea1.getId(), true);
+
+        // THEN: su estado se actualiza y se guarda, y la otra sigue pendiente
+        assertThat(completada.isCompletada()).isTrue();
+        assertThat(subtareaRepository.findById(subtarea1.getId()).get().isCompletada()).isTrue();
+        assertThat(subtareaRepository.findById(subtarea2.getId()).get().isCompletada()).isFalse();
+
+        // WHEN: la vuelve a marcar como pendiente
+        SubtareaData pendiente = subtareaService.cambiarEstadoSubtarea(ids.get("usuarioId"), subtarea1.getId(), false);
+
+        // THEN: vuelve a su estado anterior
+        assertThat(pendiente.isCompletada()).isFalse();
+        assertThat(subtareaRepository.findById(subtarea1.getId()).get().isCompletada()).isFalse();
+    }
+
 }

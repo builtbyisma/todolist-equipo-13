@@ -45,4 +45,5 @@ public class Subtarea implements Serializable {
     public Tarea getTarea() { return tarea; }
     public void setTitulo(String titulo) { this.titulo = titulo; }
     public void setDescripcion(String descripcion) { this.descripcion = descripcion; }
+    public void setCompletada(boolean completada) { this.completada = completada; }
 }
