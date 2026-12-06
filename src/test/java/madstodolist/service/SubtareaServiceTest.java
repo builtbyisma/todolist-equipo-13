@@ -339,4 +339,18 @@ public class SubtareaServiceTest {
         // THEN: también desaparecen sus subtareas
         assertThat(subtareaRepository.count()).isEqualTo(0);
     }
+
+    @Test
+    public void eliminarCuentaConTareasPersonalesEliminaSusSubtareas() {
+        // GIVEN: un usuario con una tarea personal con dos subtareas
+        Map<String, Long> ids = addUsuarioTareaBD();
+        subtareaService.nuevaSubtarea(ids.get("usuarioId"), ids.get("tareaId"), "Comprar cera", null);
+        subtareaService.nuevaSubtarea(ids.get("usuarioId"), ids.get("tareaId"), "Lavar ruedas", null);
+
+        // WHEN: elimina su cuenta
+        usuarioService.eliminarCuenta(ids.get("usuarioId"));
+
+        // THEN: sus subtareas también desaparecen
+        assertThat(subtareaRepository.count()).isEqualTo(0);
+    }
 }
