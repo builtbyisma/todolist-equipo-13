@@ -108,4 +108,49 @@ public class SubtareaTest {
         });
     }
 
+    @Test
+    public void laListaDeSubtareasDeUnaTareaSeActualizaEnMemoriaConUnaNuevaSubtarea() {
+        // GIVEN
+        // Una tarea principal creada en memoria,
+
+        Usuario usuario = new Usuario("juan.gutierrez@gmail.com");
+        Tarea tarea = new Tarea(usuario, "Práctica 1 de MADS", "Pendiente", "Trivial", "Low", 0);
+
+        // WHEN
+        // se crean dos subtareas asociadas a esa tarea,
+
+        Subtarea subtarea1 = new Subtarea(tarea, "Leer enunciado", null);
+        Subtarea subtarea2 = new Subtarea(tarea, "Entregar práctica", "Subir el zip");
+
+        // THEN
+        // la lista de subtareas de la tarea contiene ambas, en orden y sin duplicados.
+
+        assertThat(tarea.getSubtareas()).containsExactly(subtarea1, subtarea2);
+    }
+
+    @Test
+    @Transactional
+    public void recuperarSubtareasDeUnaTareaDesdeLaBD() {
+        // GIVEN
+        // Una tarea principal con dos subtareas guardadas en la BD,
+
+        Usuario usuario = new Usuario("juan.gutierrez@gmail.com");
+        usuarioRepository.save(usuario);
+        Tarea tarea = new Tarea(usuario, "Práctica 1 de MADS", "Pendiente", "Trivial", "Low", 0);
+        tareaRepository.save(tarea);
+        subtareaRepository.save(new Subtarea(tarea, "Leer enunciado", null));
+        subtareaRepository.save(new Subtarea(tarea, "Entregar práctica", "Subir el zip"));
+
+        // WHEN
+        // se recupera la tarea de la BD,
+
+        Tarea recuperada = tareaRepository.findById(tarea.getId()).orElse(null);
+
+        // THEN
+        // sus subtareas están asociadas.
+
+        assertThat(recuperada).isNotNull();
+        assertThat(recuperada.getSubtareas()).hasSize(2);
+    }
+
 }

@@ -8,6 +8,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
+import java.util.ArrayList;
 
 @Entity
 @Table(name = "tareas")
@@ -56,6 +57,11 @@ public class Tarea implements Serializable {
     @ManyToOne
     @JoinColumn(name = "equipo_id")
     private Equipo equipo;
+
+    // La relación es lazy por defecto,
+    // es necesario acceder a la lista de subtareas para que se carguen
+    @OneToMany(mappedBy = "tarea")
+    private List<Subtarea> subtareas = new ArrayList<>();
 
     // Constructor vacío necesario para JPA/Hibernate.
     // No debe usarse desde la aplicación.
@@ -145,6 +151,17 @@ public class Tarea implements Serializable {
     }
     public void setPrioridad(String prioridad) {
         this.prioridad = prioridad;
+    }
+
+    // Getters y helper de la relación uno-a-muchos con Subtarea
+
+    public List<Subtarea> getSubtareas() {
+        return subtareas;
+    }
+
+    // Método helper para añadir una subtarea a la lista
+    public void addSubtarea(Subtarea subtarea) {
+        if (!subtareas.contains(subtarea)) subtareas.add(subtarea);
     }
 
     public Integer getDuracion() { return duracion; }

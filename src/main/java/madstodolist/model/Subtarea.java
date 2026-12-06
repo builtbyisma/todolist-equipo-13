@@ -35,6 +35,7 @@ public class Subtarea implements Serializable {
         this.titulo = titulo;
         this.descripcion = descripcion;
         this.completada = false;
+        tarea.addSubtarea(this);
     }
 
     public Long getId() { return id; }
