@@ -96,7 +96,17 @@
             <ul class="list-unstyled mb-0" th:unless="${#lists.isEmpty(subtareas)}">
                 <li class="py-2 border-bottom" th:each="subtarea : ${subtareas}">
                     <div class="d-flex align-items-start gap-2">
-                        <i class="bi flex-shrink-0 mt-1"
+                        <form method="post" class="flex-shrink-0 m-0" th:if="${puedeModificarSubtareas}"
+                              th:action="@{/tareas/{idTarea}/subtareas/{id}/estado(idTarea=${tareaDescripcion.id},id=${subtarea.id})}">
+                            <input type="hidden" name="completada" th:value="${!subtarea.completada}"/>
+                            <button type="submit" class="btn btn-link p-0 border-0 lh-1 mt-1"
+                                    th:title="${subtarea.completada} ? 'Marcar como pendiente' : 'Marcar como completada'"
+                                    th:attr="aria-label=${subtarea.completada} ? 'Marcar como pendiente' : 'Marcar como completada'">
+                                <i class="bi"
+                                   th:classappend="${subtarea.completada} ? 'bi-check-circle-fill text-success' : 'bi-circle text-muted'"></i>
+                            </button>
+                        </form>
+                        <i class="bi flex-shrink-0 mt-1" th:unless="${puedeModificarSubtareas}"
                            th:classappend="${subtarea.completada} ? 'bi-check-circle-fill text-success' : 'bi-circle text-muted'"></i>
                         <div class="flex-grow-1">
                             <div class="fw-medium"
