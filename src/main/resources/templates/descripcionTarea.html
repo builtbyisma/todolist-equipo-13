@@ -83,7 +83,16 @@
     <div class="td-card mt-4" id="subtareas">
         <div class="td-card-body p-4">
             <h2 class="h5 mb-3">Subtareas</h2>
-
+            <div class="mb-3" id="progresoSubtareas" th:unless="${#lists.isEmpty(subtareas)}"
+                 th:with="total=${#lists.size(subtareas)},
+                          completadas=${#lists.size(subtareas.?[completada])},
+                          porcentaje=${T(java.lang.Math).round(#lists.size(subtareas.?[completada]) * 100.0 / #lists.size(subtareas))}">
+                <div class="progress" style="height: 8px;" role="progressbar"
+                     aria-label="Progreso de las subtareas"
+                     th:attr="aria-valuenow=${porcentaje},aria-valuemin=0,aria-valuemax=100">
+                    <div class="progress-bar bg-success" th:style="'width: ' + ${porcentaje} + '%'"></div>
+                </div>
+            </div>
             <div class="alert alert-success py-2 small" role="status" th:if="${mensajeSubtarea != null}"
                  th:text="${mensajeSubtarea}"></div>
             <div class="alert alert-danger py-2 small" role="alert" th:if="${errorSubtarea != null}"
