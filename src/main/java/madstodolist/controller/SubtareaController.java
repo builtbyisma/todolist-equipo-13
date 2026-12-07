@@ -64,6 +64,22 @@ public class SubtareaController {
         return volverAlDetalle(idTarea);
     }
 
+    @PostMapping("/tareas/{idTarea}/subtareas/{idSubtarea}/estado")
+    public String cambiarEstadoSubtarea(@PathVariable("idTarea") Long idTarea,
+                                        @PathVariable("idSubtarea") Long idSubtarea,
+                                        @RequestParam("completada") boolean completada,
+                                        RedirectAttributes flash) {
+        Long idUsuario = usuarioLogeado();
+        try {
+            subtareaService.cambiarEstadoSubtarea(idUsuario, idSubtarea, completada);
+            flash.addFlashAttribute("mensajeSubtarea",
+                    completada ? "Subtarea marcada como completada" : "Subtarea marcada como pendiente");
+        } catch (SubtareaServiceException ex) {
+            flash.addFlashAttribute("errorSubtarea", ex.getMessage());
+        }
+        return volverAlDetalle(idTarea);
+    }
+
     @PostMapping("/tareas/{idTarea}/subtareas/{idSubtarea}/eliminar")
     public String eliminarSubtarea(@PathVariable("idTarea") Long idTarea,
                                    @PathVariable("idSubtarea") Long idSubtarea,
