@@ -92,6 +92,9 @@
                      th:attr="aria-valuenow=${porcentaje},aria-valuemin=0,aria-valuemax=100">
                     <div class="progress-bar bg-success" th:style="'width: ' + ${porcentaje} + '%'"></div>
                 </div>
+                <div class="small text-muted mt-1" id="textoProgresoSubtareas">
+                    <span th:text="${completadas} + ' de ' + ${total} + ' completadas (' + ${porcentaje} + ' %)'">1 de 3 completadas (33 %)</span>
+                </div>
             </div>
             <div class="alert alert-success py-2 small" role="status" th:if="${mensajeSubtarea != null}"
                  th:text="${mensajeSubtarea}"></div>
