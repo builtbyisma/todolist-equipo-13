@@ -112,4 +112,27 @@ public class FotoPerfilServiceTest {
         assertThat(foto).isNotNull();
         assertThat(foto.getContenido()).isEqualTo(imagen);
     }
+
+    @Test
+    public void guardarFotoPerfilConFormatoNoPermitidoLanzaExcepcionYConservaLaActual() throws IOException {
+        // GIVEN
+        // Un usuario con una foto JPG y varios archivos que no son JPG ni PNG
+        Long usuarioId = addUsuarioBD();
+        byte[] fotoActual = crearImagen("jpg", 1);
+        fotoPerfilService.guardarFoto(usuarioId, fotoActual);
+        byte[] gif = crearImagen("gif", 1);
+        byte[] texto = "Esto no es una imagen".getBytes();
+        byte[] vacio = new byte[0];
+
+        // WHEN, THEN
+        // Se rechaza cada archivo indicando el motivo
+        for (byte[] archivo : new byte[][]{gif, texto, vacio}) {
+            assertThatThrownBy(() -> fotoPerfilService.guardarFoto(usuarioId, archivo))
+                    .isInstanceOf(FotoPerfilServiceException.class)
+                    .hasMessage("La foto debe ser una imagen JPG o PNG");
+        }
+
+        // Y el usuario conserva su foto
+        assertThat(fotoPerfilRepository.findById(usuarioId).get().getContenido()).isEqualTo(fotoActual);
+    }
 }
