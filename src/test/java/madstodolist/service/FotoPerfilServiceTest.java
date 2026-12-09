@@ -188,4 +188,20 @@ public class FotoPerfilServiceTest {
         // El usuario ya no tiene foto personalizada
         assertThat(fotoPerfilService.obtenerFoto(usuarioId)).isNull();
     }
+
+    @Test
+    public void eliminarCuentaEliminaTambienSuFotoPerfil() throws IOException {
+        // GIVEN
+        // Un usuario con foto
+        Long usuarioId = addUsuarioBD();
+        fotoPerfilService.guardarFoto(usuarioId, crearImagen("png", 1));
+
+        // WHEN
+        usuarioService.eliminarCuenta(usuarioId);
+
+        // THEN
+        // No queda ni el usuario ni su foto en la base de datos
+        assertThat(usuarioService.findById(usuarioId)).isNull();
+        assertThat(fotoPerfilRepository.existsById(usuarioId)).isFalse();
+    }
 }
