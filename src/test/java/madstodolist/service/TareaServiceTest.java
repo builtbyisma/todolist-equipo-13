@@ -1502,4 +1502,36 @@ public class TareaServiceTest {
         assertThat(tareasZeta.get(0).getEstado()).isEqualTo("En progreso");
         assertThat(tareasZeta.get(0).getEquipoId()).isEqualTo(equipoZeta.getId());
     }
+
+    @Test
+    public void tareasEquipoAsignadasExcluyeTareasSinAsignarDeOtrosUsuariosYPersonales() {
+        // GIVEN: dos miembros en un equipo con tareas personales, sin asignar, ajenas y asignadas al usuario actual
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail("usuario@ua");
+        usuario.setPassword("123");
+        Long usuarioId = usuarioService.registrar(usuario).getId();
+
+        UsuarioData otro = new UsuarioData();
+        otro.setEmail("otro@ua");
+        otro.setPassword("456");
+        Long otroId = usuarioService.registrar(otro).getId();
+
+        EquipoData equipo = equipoService.crearEquipo("Equipo Backend", usuarioId);
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), otroId);
+
+        tareaService.nuevaTareaUsuario(usuarioId, "Tarea personal", "Pendiente", "Trivial", "Low", 10);
+        tareaService.nuevaTareaEquipo(equipo.getId(), usuarioId, "Tarea sin asignar", "Pendiente", "Baja", "Low", 15, null);
+        tareaService.nuevaTareaEquipo(equipo.getId(), usuarioId, "Tarea de otro miembro", "En progreso", "Alta", "High", 45, otroId);
+        TareaData tareaPropia = tareaService.nuevaTareaEquipo(
+                equipo.getId(), usuarioId, "Tarea asignada al usuario", "Pendiente", "Moderada", "Medium", 30, usuarioId);
+
+        // WHEN: consultamos las tareas de equipo asignadas al usuario actual
+        Map<EquipoData, List<TareaData>> agrupadas = tareaService.tareasEquipoAsignadasPorEquipo(usuarioId);
+
+        // THEN: solo aparece la tarea de equipo asignada al usuario actual
+        assertThat(agrupadas).containsOnlyKeys(equipo);
+        assertThat(agrupadas.get(equipo))
+                .extracting(TareaData::getId)
+                .containsExactly(tareaPropia.getId());
+    }
 }
