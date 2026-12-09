@@ -1567,4 +1567,25 @@ public class TareaServiceTest {
                 .containsExactly("Equipo Dos", "Equipo Uno");
         assertThat(agrupadas).doesNotContainKey(equipoTres);
     }
+
+    @Test
+    public void desasignarTareaDeEquipoLaEliminaDeTareasAsignadasDelUsuario() {
+        // GIVEN: un usuario con una tarea asignada en un equipo
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail("usuario@ua");
+        usuario.setPassword("123");
+        Long usuarioId = usuarioService.registrar(usuario).getId();
+
+        EquipoData equipo = equipoService.crearEquipo("Equipo QA", usuarioId);
+        TareaData tarea = tareaService.nuevaTareaEquipo(
+                equipo.getId(), usuarioId, "Escribir tests", "Pendiente", "Baja", "Medium", 25, usuarioId);
+
+        assertThat(tareaService.tareasEquipoAsignadasPorEquipo(usuarioId)).containsKey(equipo);
+
+        // WHEN: desasignamos la tarea del usuario
+        tareaService.asignarTareaEquipo(equipo.getId(), usuarioId, tarea.getId(), null);
+
+        // THEN: la tarea y el bloque del equipo desaparecen de sus tareas de equipo asignadas
+        assertThat(tareaService.tareasEquipoAsignadasPorEquipo(usuarioId)).isEmpty();
+    }
 }
