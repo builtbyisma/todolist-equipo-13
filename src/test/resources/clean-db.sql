@@ -1,3 +1,4 @@
+DELETE FROM fotos_perfil;
 DELETE FROM subtareas;
 DELETE FROM equipo_usuario;
 DELETE FROM tareas;
