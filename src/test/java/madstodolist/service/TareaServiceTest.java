@@ -1459,4 +1459,47 @@ public class TareaServiceTest {
         assertThatThrownBy(() -> tareaService.tareasEquipoAsignadasPorEquipo(null))
                 .isInstanceOf(TareaServiceException.class);
     }
+
+    @Test
+    public void tareasEquipoAsignadasAgrupadasYOrdenadasEnMultiplesEquipos() {
+        // GIVEN: un usuario con tareas asignadas en dos equipos creados en orden inverso al alfabético
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail("usuario@ua");
+        usuario.setPassword("123");
+        Long usuarioId = usuarioService.registrar(usuario).getId();
+
+        EquipoData equipoZeta = equipoService.crearEquipo("Equipo Zeta", usuarioId);
+        EquipoData equipoAlfa = equipoService.crearEquipo("Equipo Alfa", usuarioId);
+
+        TareaData zeta1 = tareaService.nuevaTareaEquipo(
+                equipoZeta.getId(), usuarioId, "Configurar CI", "En progreso", "Alta", "High", 60, usuarioId);
+        TareaData alfa1 = tareaService.nuevaTareaEquipo(
+                equipoAlfa.getId(), usuarioId, "Diseñar BD", "Pendiente", "Moderada", "Critical", 90, usuarioId);
+        TareaData alfa2 = tareaService.nuevaTareaEquipo(
+                equipoAlfa.getId(), usuarioId, "Documentar API", "Completada", "Baja", "Low", 30, usuarioId);
+
+        // WHEN: consultamos las tareas de equipo asignadas agrupadas por equipo
+        Map<EquipoData, List<TareaData>> agrupadas = tareaService.tareasEquipoAsignadasPorEquipo(usuarioId);
+
+        // THEN: los equipos aparecen ordenados alfabéticamente y cada grupo mantiene sus tareas y atributos
+        assertThat(agrupadas.keySet())
+                .extracting(EquipoData::getNombre)
+                .containsExactly("Equipo Alfa", "Equipo Zeta");
+
+        List<TareaData> tareasAlfa = agrupadas.get(equipoAlfa);
+        assertThat(tareasAlfa).extracting(TareaData::getId).containsExactly(alfa1.getId(), alfa2.getId());
+        assertThat(tareasAlfa.get(0).getTitulo()).isEqualTo("Diseñar BD");
+        assertThat(tareasAlfa.get(0).getEstado()).isEqualTo("Pendiente");
+        assertThat(tareasAlfa.get(0).getDificultad()).isEqualTo("Moderada");
+        assertThat(tareasAlfa.get(0).getPrioridad()).isEqualTo("Critical");
+        assertThat(tareasAlfa.get(0).getDuracion()).isEqualTo(90);
+        assertThat(tareasAlfa.get(0).getEquipoId()).isEqualTo(equipoAlfa.getId());
+        assertThat(tareasAlfa.get(0).getUsuarioId()).isEqualTo(usuarioId);
+
+        List<TareaData> tareasZeta = agrupadas.get(equipoZeta);
+        assertThat(tareasZeta).extracting(TareaData::getId).containsExactly(zeta1.getId());
+        assertThat(tareasZeta.get(0).getTitulo()).isEqualTo("Configurar CI");
+        assertThat(tareasZeta.get(0).getEstado()).isEqualTo("En progreso");
+        assertThat(tareasZeta.get(0).getEquipoId()).isEqualTo(equipoZeta.getId());
+    }
 }
