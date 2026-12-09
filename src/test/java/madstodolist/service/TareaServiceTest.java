@@ -1430,4 +1430,20 @@ public class TareaServiceTest {
                 .isInstanceOf(TareaServiceException.class)
                 .hasMessageContaining("consulta");
     }
+
+    @Test
+    public void tareasEquipoAsignadasPorEquipoVacioCuandoUsuarioNoTieneTareasDeEquipo() {
+        // GIVEN: un usuario con tareas personales que pertenece a un equipo sin tareas asignadas a él
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        equipoService.crearEquipo("Equipo Sin Tareas", usuarioId);
+
+        // WHEN: consultamos las tareas de equipo asignadas agrupadas por equipo
+        Map<EquipoData, List<TareaData>> tareasEquipo = tareaService.tareasEquipoAsignadasPorEquipo(usuarioId);
+
+        // THEN: el mapa de tareas de equipo está vacío y las tareas personales siguen intactas
+        assertThat(tareasEquipo).isEmpty();
+        assertThat(tareaService.allTareasUsuario(usuarioId))
+                .extracting(TareaData::getTitulo)
+                .containsExactly("Lavar coche", "Renovar DNI");
+    }
 }

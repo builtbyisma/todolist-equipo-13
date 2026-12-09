@@ -7,6 +7,7 @@ import madstodolist.repository.TareaRepository;
 import madstodolist.model.Usuario;
 import madstodolist.repository.EquipoRepository;
 import madstodolist.repository.UsuarioRepository;
+import madstodolist.dto.EquipoData;
 import madstodolist.dto.TareaData;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -17,6 +18,7 @@ import org.modelmapper.ModelMapper;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -206,6 +208,31 @@ public class TareaService {
     @Transactional(readOnly = true)
     public Map<String, List<TareaData>> tareasEquipoPorEstado(Long idEquipo, Long idUsuario) {
         return agruparTareasPorEstado(tareasEquipo(idEquipo, idUsuario));
+    }
+
+    @Transactional(readOnly = true)
+    public Map<EquipoData, List<TareaData>> tareasEquipoAsignadasPorEquipo(Long idUsuario) {
+        if (idUsuario == null) {
+            throw new TareaServiceException("El identificador del usuario es obligatorio");
+        }
+        Usuario usuario = usuarioRepository.findById(idUsuario)
+                .orElseThrow(() -> new TareaServiceException("Usuario " + idUsuario + " no existe al listar tareas de equipo"));
+
+        List<Tarea> tareasAsignadas = tareaRepository.findByUsuario_IdAndEquipoIsNotNull(idUsuario).stream()
+                .filter(tarea -> tarea.getEquipo() != null && tarea.getEquipo().getRolUsuario(usuario) != null)
+                .sorted(Comparator
+                        .comparing((Tarea tarea) -> tarea.getEquipo().getNombre(), String.CASE_INSENSITIVE_ORDER)
+                        .thenComparing(tarea -> tarea.getEquipo().getId())
+                        .thenComparing(Tarea::getId))
+                .collect(Collectors.toList());
+
+        Map<EquipoData, List<TareaData>> tareasPorEquipo = new LinkedHashMap<>();
+        for (Tarea tarea : tareasAsignadas) {
+            EquipoData equipoData = modelMapper.map(tarea.getEquipo(), EquipoData.class);
+            tareasPorEquipo.computeIfAbsent(equipoData, k -> new ArrayList<>())
+                    .add(tareaData(tarea));
+        }
+        return tareasPorEquipo;
     }
 
     @Transactional(readOnly = true)
