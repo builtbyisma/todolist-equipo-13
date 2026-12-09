@@ -1598,4 +1598,194 @@ public class TareaWebTest {
 
         assertThat(tareaService.findById(tarea.getId()).getUsuarioId()).isNull();
     }
+
+    @Test
+    public void vistaInicialSinTareasDeEquipoMuestraPersonalesYMensajeInformativo() throws Exception {
+        // GIVEN: un usuario con tareas personales pero sin tareas de equipo asignadas
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        equipoService.crearEquipo("Equipo Sin Asignaciones", usuarioId);
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN / THEN: la vista inicial muestra tareas personales y el mensaje informativo en la sección de equipo
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("id=\"seccionTareasPersonales\""),
+                        containsString("Tareas personales"),
+                        containsString("Lavar coche"),
+                        containsString("Renovar DNI"),
+                        containsString("id=\"seccionTareasEquipo\""),
+                        containsString("Tareas de equipo asignadas"),
+                        containsString("id=\"sinTareasEquipoAsignadas\""),
+                        containsString("No tienes tareas de equipo asignadas en este momento."),
+                        not(containsString("Equipo Sin Asignaciones"))
+                )));
+    }
+
+    @Test
+    public void vistaInicialMuestraTareasDeEquipoAgrupadasPorEquipoYExcluyeAjenasOSinAsignar() throws Exception {
+        // GIVEN: un usuario con tareas asignadas en dos equipos, otro equipo sin tareas asignadas y tareas ajenas/libres
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        UsuarioData companero = new UsuarioData();
+        companero.setEmail("companero-vista@ua");
+        companero.setPassword("456");
+        Long companeroId = usuarioService.registrar(companero).getId();
+
+        EquipoData equipoZeta = equipoService.crearEquipo("Equipo Zeta", usuarioId);
+        EquipoData equipoAlfa = equipoService.crearEquipo("Equipo Alfa", usuarioId);
+        EquipoData equipoVacio = equipoService.crearEquipo("Equipo Vacio", usuarioId);
+        equipoService.añadirUsuarioAEquipo(equipoAlfa.getId(), companeroId);
+        equipoService.añadirUsuarioAEquipo(equipoVacio.getId(), companeroId);
+
+        TareaData tareaAlfa = tareaService.nuevaTareaEquipo(
+                equipoAlfa.getId(), usuarioId, "Implementar login", "En progreso", "Alta", "High", 60, usuarioId);
+        TareaData tareaZeta = tareaService.nuevaTareaEquipo(
+                equipoZeta.getId(), usuarioId, "Preparar deploy", "Pendiente", "Moderada", "Critical", 45, usuarioId);
+        tareaService.nuevaTareaEquipo(
+                equipoAlfa.getId(), usuarioId, "Tarea sin asignar", "Pendiente", "Baja", "Low", 15, null);
+        tareaService.nuevaTareaEquipo(
+                equipoAlfa.getId(), usuarioId, "Tarea de otro usuario", "Pendiente", "Alta", "High", 30, companeroId);
+        tareaService.nuevaTareaEquipo(
+                equipoVacio.getId(), usuarioId, "Tarea ajena en equipo vacio", "Pendiente", "Baja", "Low", 10, companeroId);
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN / THEN: aparecen agrupadas por equipo, sin tareas ajenas/sin asignar ni bloques vacíos
+        String html = this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Equipo Alfa"),
+                        containsString("Equipo Zeta"),
+                        containsString("Implementar login"),
+                        containsString("Preparar deploy"),
+                        containsString("/tareas/" + tareaAlfa.getId() + "?origen=mis-tareas"),
+                        containsString("/tareas/" + tareaZeta.getId() + "?origen=mis-tareas"),
+                        containsString("/equipos/" + equipoAlfa.getId() + "/tareas"),
+                        containsString("/equipos/" + equipoZeta.getId() + "/tareas"),
+                        not(containsString("Tarea sin asignar")),
+                        not(containsString("Tarea de otro usuario")),
+                        not(containsString("Equipo Vacio")),
+                        not(containsString("id=\"sinTareasEquipoAsignadas\""))
+                )))
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(html.indexOf("Equipo Alfa")).isLessThan(html.indexOf("Equipo Zeta"));
+    }
+
+    @Test
+    public void desasignarOReasignarTareaDeEquipoDesapareceInmediatamenteDeVistaInicial() throws Exception {
+        // GIVEN: un equipo con propietario y colaborador y dos tareas asignadas al propietario
+        Long propietarioId = addUsuarioTareasBD().get("usuarioId");
+        UsuarioData colaborador = new UsuarioData();
+        colaborador.setEmail("colab-reasig@ua");
+        colaborador.setPassword("456");
+        Long colaboradorId = usuarioService.registrar(colaborador).getId();
+
+        EquipoData equipo = equipoService.crearEquipo("Equipo Dinamico", propietarioId);
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), colaboradorId);
+
+        TareaData tareaDesasignar = tareaService.nuevaTareaEquipo(
+                equipo.getId(), propietarioId, "Tarea para desasignar", "Pendiente", "Baja", "Low", 20, propietarioId);
+        TareaData tareaReasignar = tareaService.nuevaTareaEquipo(
+                equipo.getId(), propietarioId, "Tarea para reasignar", "En progreso", "Alta", "High", 40, propietarioId);
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(propietarioId);
+        this.mockMvc.perform(get("/usuarios/" + propietarioId + "/tareas"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Tarea para desasignar"),
+                        containsString("Tarea para reasignar")
+                )));
+
+        // WHEN: desasignamos la primera y reasignamos la segunda al colaborador
+        tareaService.asignarTareaEquipo(equipo.getId(), propietarioId, tareaDesasignar.getId(), null);
+        tareaService.asignarTareaEquipo(equipo.getId(), propietarioId, tareaReasignar.getId(), colaboradorId);
+
+        // THEN: ambas desaparecen de la vista inicial del propietario y la reasignada aparece en la del colaborador
+        this.mockMvc.perform(get("/usuarios/" + propietarioId + "/tareas"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("id=\"sinTareasEquipoAsignadas\""),
+                        not(containsString("Tarea para desasignar")),
+                        not(containsString("Tarea para reasignar")),
+                        not(containsString("Equipo Dinamico"))
+                )));
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(colaboradorId);
+        this.mockMvc.perform(get("/usuarios/" + colaboradorId + "/tareas"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Equipo Dinamico"),
+                        containsString("Tarea para reasignar"),
+                        not(containsString("Tarea para desasignar"))
+                )));
+    }
+
+    @Test
+    public void vistaInicialRespetaPermisosPorRolYPermiteNavegarADetalleYEquipo() throws Exception {
+        // GIVEN: un usuario con distintos roles en tres equipos (PROPIETARIO, COORDINADOR, COLABORADOR)
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail("roles-vista@ua");
+        usuario.setNombre("Usuario Roles");
+        usuario.setPassword("123");
+        Long usuarioId = usuarioService.registrar(usuario).getId();
+
+        UsuarioData otroPropietario = new UsuarioData();
+        otroPropietario.setEmail("otro-prop-vista@ua");
+        otroPropietario.setPassword("456");
+        Long otroPropietarioId = usuarioService.registrar(otroPropietario).getId();
+
+        EquipoData equipoPropio = equipoService.crearEquipo("Equipo Propio", usuarioId);
+        EquipoData equipoCoord = equipoService.crearEquipo("Equipo Coord", otroPropietarioId);
+        EquipoData equipoColab = equipoService.crearEquipo("Equipo Colab", otroPropietarioId);
+
+        equipoService.añadirUsuarioAEquipo(equipoCoord.getId(), usuarioId);
+        equipoService.asignarRolCoordinador(equipoCoord.getId(), otroPropietarioId, usuarioId);
+        equipoService.añadirUsuarioAEquipo(equipoColab.getId(), usuarioId);
+
+        TareaData tareaPropio = tareaService.nuevaTareaEquipo(
+                equipoPropio.getId(), usuarioId, "Tarea como propietario", "Pendiente", "Alta", "High", 30, usuarioId);
+        TareaData tareaCoord = tareaService.nuevaTareaEquipo(
+                equipoCoord.getId(), otroPropietarioId, "Tarea como coordinador", "Pendiente", "Moderada", "Medium", 20, usuarioId);
+        TareaData tareaColab = tareaService.nuevaTareaEquipo(
+                equipoColab.getId(), otroPropietarioId, "Tarea como colaborador", "Pendiente", "Baja", "Low", 15, usuarioId);
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN / THEN: las acciones visibles en la vista inicial respetan cada rol
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        // Propietario: editar y borrar
+                        containsString("/equipos/" + equipoPropio.getId() + "/tareas/" + tareaPropio.getId() + "/editar"),
+                        containsString("data-delete-url=\"/equipos/" + equipoPropio.getId() + "/tareas/" + tareaPropio.getId() + "\""),
+                        // Coordinador: editar pero NO borrar
+                        containsString("/equipos/" + equipoCoord.getId() + "/tareas/" + tareaCoord.getId() + "/editar"),
+                        not(containsString("data-delete-url=\"/equipos/" + equipoCoord.getId() + "/tareas/" + tareaCoord.getId() + "\"")),
+                        // Colaborador: ni editar ni borrar
+                        not(containsString("/equipos/" + equipoColab.getId() + "/tareas/" + tareaColab.getId() + "/editar")),
+                        not(containsString("data-delete-url=\"/equipos/" + equipoColab.getId() + "/tareas/" + tareaColab.getId() + "\""))
+                )));
+
+        // Navegar al detalle desde "mis-tareas" como colaborador no muestra botón Editar y permite volver a "Mis tareas"
+        this.mockMvc.perform(get("/tareas/" + tareaColab.getId()).param("origen", "mis-tareas"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Tarea como colaborador"),
+                        containsString("Volver a mis tareas"),
+                        containsString("/usuarios/" + usuarioId + "/tareas"),
+                        not(containsString("Editar tarea"))
+                )));
+
+        // Navegar al detalle desde "mis-tareas" como coordinador sí muestra botón Editar
+        this.mockMvc.perform(get("/tareas/" + tareaCoord.getId()).param("origen", "mis-tareas"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Tarea como coordinador"),
+                        containsString("Volver a mis tareas"),
+                        containsString("Editar tarea"),
+                        containsString("/equipos/" + equipoCoord.getId() + "/tareas/" + tareaCoord.getId() + "/editar")
+                )));
+    }
 }

@@ -188,6 +188,7 @@ public class TareaController {
         model.addAttribute("usuario", usuario);
         model.addAttribute("tareaDescripcion", tarea);
         model.addAttribute("mesCalendario", mesCalendarioOrigen(origen, mes));
+        model.addAttribute("origenMisTareas", "mis-tareas".equals(origen));
         model.addAttribute("subtareas", subtareaService.subtareasTarea(idTarea));
         model.addAttribute("progresoSubtareas", subtareaService.progresoSubtareas(idTarea));
         model.addAttribute("puedeModificarSubtareas", subtareaService.puedeModificarSubtareas(usuario.getId(), idTarea));
@@ -211,9 +212,15 @@ public class TareaController {
         Map<String, List<TareaData>> tableroTareas = (busqueda == null)
                 ? tareaService.tareasUsuarioPorEstado(idUsuario)
                 : tareaService.buscarTareasUsuarioPorEstado(idUsuario, busqueda);
+        Map<EquipoData, List<TareaData>> tareasEquipoPorEquipo = (busqueda == null)
+                ? tareaService.tareasEquipoAsignadasPorEquipo(idUsuario)
+                : tareaService.buscarTareasEquipoAsignadasPorEquipo(idUsuario, busqueda);
+        Map<Long, RolEquipo> rolesEquipos = equipoService.rolesEquiposUsuario(idUsuario);
         model.addAttribute("usuario", usuario);
         model.addAttribute("tareas", tareas);
         model.addAttribute("tableroTareas", tableroTareas);
+        model.addAttribute("tareasEquipoPorEquipo", tareasEquipoPorEquipo);
+        model.addAttribute("rolesEquipos", rolesEquipos);
         model.addAttribute("estadosTablero", Tarea.ESTADOS_TABLERO);
         model.addAttribute("vista", vistaActual);
         model.addAttribute("busqueda", busqueda != null ? busqueda : "");

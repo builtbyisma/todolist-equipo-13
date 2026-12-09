@@ -7,14 +7,18 @@
 <nav th:replace="fragments :: menuUsuario(${usuario})"></nav>
 
 <main class="td-page-narrow" style="max-width: 640px;"
-      th:with="urlVolver=${tareaDescripcion.equipoId != null}
-                  ? @{/equipos/{id}/tareas(id=${tareaDescripcion.equipoId})}
-                  : (${mesCalendario != null}
-                      ? @{/usuarios/{id}/tareas/calendario(id=${tareaDescripcion.usuarioId},mes=${mesCalendario})}
-                      : @{/usuarios/{id}/tareas(id=${tareaDescripcion.usuarioId})}),
-               textoVolver=${tareaDescripcion.equipoId != null}
-                  ? 'Volver a las tareas del equipo'
-                  : (${mesCalendario != null} ? 'Volver al calendario' : 'Volver al listado')">
+      th:with="urlVolver=${origenMisTareas}
+                  ? @{/usuarios/{id}/tareas(id=${usuario.id})}
+                  : (${tareaDescripcion.equipoId != null}
+                      ? @{/equipos/{id}/tareas(id=${tareaDescripcion.equipoId})}
+                      : (${mesCalendario != null}
+                          ? @{/usuarios/{id}/tareas/calendario(id=${tareaDescripcion.usuarioId},mes=${mesCalendario})}
+                          : @{/usuarios/{id}/tareas(id=${tareaDescripcion.usuarioId})})),
+               textoVolver=${origenMisTareas}
+                  ? 'Volver a mis tareas'
+                  : (${tareaDescripcion.equipoId != null}
+                      ? 'Volver a las tareas del equipo'
+                      : (${mesCalendario != null} ? 'Volver al calendario' : 'Volver al listado'))">
     <div class="mb-3">
         <a class="text-muted text-decoration-none small d-inline-flex align-items-center gap-1"
            th:href="${urlVolver}">
