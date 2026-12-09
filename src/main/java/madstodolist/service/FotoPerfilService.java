@@ -47,6 +47,12 @@ public class FotoPerfilService {
                 .orElse(null);
     }
 
+    // Si el usuario no tiene foto no hace nada
+    @Transactional
+    public void eliminarFoto(Long usuarioId) {
+        fotoPerfilRepository.findById(usuarioId).ifPresent(fotoPerfilRepository::delete);
+    }
+
     private String detectarTipo(byte[] contenido) {
         if (empiezaPor(contenido, FIRMA_JPG)) return "image/jpeg";
         if (empiezaPor(contenido, FIRMA_PNG)) return "image/png";

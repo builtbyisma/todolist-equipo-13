@@ -173,4 +173,19 @@ public class FotoPerfilServiceTest {
                 .isInstanceOf(FotoPerfilServiceException.class)
                 .hasMessage("La foto no puede superar los 2 MB");
     }
+
+    @Test
+    public void eliminarFotoPerfilDejaAlUsuarioSinFoto() throws IOException {
+        // GIVEN
+        // Un usuario con foto
+        Long usuarioId = addUsuarioBD();
+        fotoPerfilService.guardarFoto(usuarioId, crearImagen("png", 1));
+
+        // WHEN
+        fotoPerfilService.eliminarFoto(usuarioId);
+
+        // THEN
+        // El usuario ya no tiene foto personalizada
+        assertThat(fotoPerfilService.obtenerFoto(usuarioId)).isNull();
+    }
 }
