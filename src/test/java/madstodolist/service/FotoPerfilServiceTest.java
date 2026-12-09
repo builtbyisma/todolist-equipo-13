@@ -15,6 +15,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.jdbc.Sql;
 
+import madstodolist.dto.FotoPerfilData;
 import madstodolist.dto.UsuarioData;
 import madstodolist.model.FotoPerfil;
 import madstodolist.repository.FotoPerfilRepository;
@@ -134,5 +135,28 @@ public class FotoPerfilServiceTest {
 
         // Y el usuario conserva su foto
         assertThat(fotoPerfilRepository.findById(usuarioId).get().getContenido()).isEqualTo(fotoActual);
+    }
+
+    @Test
+    public void obtenerFotoPerfilDevuelveContenidoYTipo() throws IOException {
+        // GIVEN
+        // Un usuario y una imagen de cada formato permitido
+        Long usuarioId = addUsuarioBD();
+        byte[] png = crearImagen("png", 1);
+        byte[] jpg = crearImagen("jpg", 1);
+
+        // WHEN
+        // Guarda la PNG y después la sustituye por la JPG
+        fotoPerfilService.guardarFoto(usuarioId, png);
+        FotoPerfilData fotoPng = fotoPerfilService.obtenerFoto(usuarioId);
+        fotoPerfilService.guardarFoto(usuarioId, jpg);
+        FotoPerfilData fotoJpg = fotoPerfilService.obtenerFoto(usuarioId);
+
+        // THEN
+        // Cada consulta devuelve el contenido y el tipo de la foto de ese momento
+        assertThat(fotoPng.getContenido()).isEqualTo(png);
+        assertThat(fotoPng.getTipo()).isEqualTo("image/png");
+        assertThat(fotoJpg.getContenido()).isEqualTo(jpg);
+        assertThat(fotoJpg.getTipo()).isEqualTo("image/jpeg");
     }
 }

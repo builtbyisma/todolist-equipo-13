@@ -25,15 +25,19 @@ public class FotoPerfil implements Serializable {
     @Column(length = 2 * 1024 * 1024)
     private byte[] contenido;
 
+    @NotNull
+    private String tipo; // Tipo de imagen: "image/jpeg" o "image/png"
+
     // Constructor vacío necesario para JPA/Hibernate.
     // No debe usarse desde la aplicación.
     public FotoPerfil() {}
 
-    public FotoPerfil(Usuario usuario, byte[] contenido) {
+    public FotoPerfil(Usuario usuario) {
         this.usuario = usuario;
-        this.contenido = contenido;
     }
 
     public byte[] getContenido() { return contenido; }
     public void setContenido(byte[] contenido) { this.contenido = contenido; }
+    public String getTipo() { return tipo; }
+    public void setTipo(String tipo) { this.tipo = tipo; }
 }

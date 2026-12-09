@@ -1,5 +1,6 @@
 package madstodolist.service;
 
+import madstodolist.dto.FotoPerfilData;
 import madstodolist.model.FotoPerfil;
 import madstodolist.model.Usuario;
 import madstodolist.repository.FotoPerfilRepository;
@@ -26,14 +27,27 @@ public class FotoPerfilService {
     public void guardarFoto(Long usuarioId, byte[] contenido) {
         Usuario usuario = usuarioRepository.findById(usuarioId)
                 .orElseThrow(() -> new FotoPerfilServiceException("El usuario no existe"));
-        if (!empiezaPor(contenido, FIRMA_JPG) && !empiezaPor(contenido, FIRMA_PNG)) {
-            throw new FotoPerfilServiceException("La foto debe ser una imagen JPG o PNG");
-        }
-        // Si el usuario ya tiene foto se sustituye su contenido
+        String tipo = detectarTipo(contenido);
+        // Si el usuario ya tiene foto se sustituye por la nueva
         FotoPerfil foto = fotoPerfilRepository.findById(usuarioId)
-                .orElseGet(() -> new FotoPerfil(usuario, contenido));
+                .orElseGet(() -> new FotoPerfil(usuario));
         foto.setContenido(contenido);
+        foto.setTipo(tipo);
         fotoPerfilRepository.save(foto);
+    }
+
+    // Devuelve la foto del usuario, o null si no tiene una personalizada
+    @Transactional(readOnly = true)
+    public FotoPerfilData obtenerFoto(Long usuarioId) {
+        return fotoPerfilRepository.findById(usuarioId)
+                .map(foto -> new FotoPerfilData(foto.getContenido(), foto.getTipo()))
+                .orElse(null);
+    }
+
+    private String detectarTipo(byte[] contenido) {
+        if (empiezaPor(contenido, FIRMA_JPG)) return "image/jpeg";
+        if (empiezaPor(contenido, FIRMA_PNG)) return "image/png";
+        throw new FotoPerfilServiceException("La foto debe ser una imagen JPG o PNG");
     }
 
     private boolean empiezaPor(byte[] contenido, byte[] firma) {
