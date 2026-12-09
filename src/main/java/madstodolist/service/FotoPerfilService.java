@@ -27,6 +27,9 @@ public class FotoPerfilService {
     public void guardarFoto(Long usuarioId, byte[] contenido) {
         Usuario usuario = usuarioRepository.findById(usuarioId)
                 .orElseThrow(() -> new FotoPerfilServiceException("El usuario no existe"));
+        if (contenido.length > FotoPerfil.MAX_BYTES) {
+            throw new FotoPerfilServiceException("La foto no puede superar los 2 MB");
+        }
         String tipo = detectarTipo(contenido);
         // Si el usuario ya tiene foto se sustituye por la nueva
         FotoPerfil foto = fotoPerfilRepository.findById(usuarioId)

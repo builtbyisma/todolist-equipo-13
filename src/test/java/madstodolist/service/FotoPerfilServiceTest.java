@@ -159,4 +159,18 @@ public class FotoPerfilServiceTest {
         assertThat(fotoJpg.getContenido()).isEqualTo(jpg);
         assertThat(fotoJpg.getTipo()).isEqualTo("image/jpeg");
     }
+
+    @Test
+    public void guardarFotoPerfilQueSuperaElTamañoMaximoLanzaExcepcion() throws IOException {
+        // GIVEN
+        // Un usuario y una imagen PNG que supera los 2 MB por un solo byte
+        Long usuarioId = addUsuarioBD();
+        byte[] imagen = Arrays.copyOf(crearImagen("png", 1), 2 * 1024 * 1024 + 1);
+
+        // WHEN, THEN
+        // Se rechaza la imagen indicando el motivo
+        assertThatThrownBy(() -> fotoPerfilService.guardarFoto(usuarioId, imagen))
+                .isInstanceOf(FotoPerfilServiceException.class)
+                .hasMessage("La foto no puede superar los 2 MB");
+    }
 }

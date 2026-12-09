@@ -12,6 +12,8 @@ public class FotoPerfil implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
+    public static final int MAX_BYTES = 2 * 1024 * 1024; // 2 MB
+
     // Comparte el identificador del usuario: como máximo una foto por usuario
     @Id
     private Long id;
@@ -22,7 +24,7 @@ public class FotoPerfil implements Serializable {
     private Usuario usuario;
 
     @NotNull
-    @Column(length = 2 * 1024 * 1024)
+    @Column(length = MAX_BYTES)
     private byte[] contenido;
 
     @NotNull
