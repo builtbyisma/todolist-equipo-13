@@ -15,7 +15,7 @@
     </script>
     <link rel="stylesheet" th:href="@{/css/bootstrap.min.css}"/>
     <link rel="stylesheet" th:href="@{/css/bootstrap-icons.min.css}"/>
-    <link rel="stylesheet" th:href="@{/css/custom.css(v=11)}"/>
+    <link rel="stylesheet" th:href="@{/css/custom.css(v=12)}"/>
 </head>
 
 <nav th:fragment="menuVisitante" class="navbar navbar-expand td-navbar" aria-label="Navegación principal">
@@ -69,6 +69,9 @@
         <ul class="td-sidebar-nav">
             <li>
                 <a class="nav-link td-sidebar-link td-nav-ico-tareas" th:href="@{/usuarios/{id}/tareas(id=${usuario.id})}">Tareas</a>
+            </li>
+            <li>
+                <a class="nav-link td-sidebar-link td-nav-ico-calendario" th:href="@{/usuarios/{id}/tareas/calendario(id=${usuario.id})}">Calendario</a>
             </li>
             <li>
                 <a class="nav-link td-sidebar-link td-nav-ico-equipos" th:href="@{/equipos}">Equipos</a>
@@ -138,7 +141,8 @@
             document.querySelectorAll('.td-navbar .nav-link, .td-sidebar .nav-link').forEach(function (link) {
                 var href = link.getAttribute('href') || '';
                 if (!href) return;
-                if ((href.indexOf('/tareas') !== -1 && path.indexOf('/tareas') !== -1 && path.indexOf('/equipos') === -1) ||
+                var esCalendario = href.indexOf('/calendario') !== -1 || path.indexOf('/calendario') !== -1;
+                if ((!esCalendario && href.indexOf('/tareas') !== -1 && path.indexOf('/tareas') !== -1 && path.indexOf('/equipos') === -1) ||
                     (href === '/equipos' && path.indexOf('/equipos') === 0) ||
                     (href === '/registrados' && path.indexOf('/registrados') === 0) ||
                     (href === path)) {
@@ -217,6 +221,14 @@
     </div>
     <small th:unless="${duracion != null and duracion > 0}" class="text-muted">Sin duración</small>
 </div>
+
+<!-- Fecha límite de la tarea (dd/MM/yyyy) con icono de calendario -->
+<span th:fragment="fechaLimiteTarea(fecha)" class="td-fecha-limite"
+      th:classappend="${fecha == null ? 'td-fecha-limite-vacia' : ''}"
+      th:title="${fecha != null ? 'Fecha límite' : 'Sin fecha límite'}">
+    <i class="bi bi-calendar-event"></i>
+    <span th:text="${fecha != null ? #temporals.format(fecha, 'dd/MM/yyyy') : 'Sin fecha'}">15/12/2026</span>
+</span>
 
 <!-- Versión amplia de la duración para la ficha de la tarea -->
 <div th:fragment="duracionTareaAmplia(duracion)" class="duracion-tarea duracion-tarea-amplia">

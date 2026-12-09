@@ -47,6 +47,11 @@
                     <i class="bi bi-kanban"></i>
                     <span>Tablero</span>
                 </a>
+                <a class="td-view-switcher-btn" id="btnVistaCalendario"
+                   th:href="@{/usuarios/{id}/tareas/calendario(id=${usuario.id})}">
+                    <i class="bi bi-calendar3"></i>
+                    <span>Calendario</span>
+                </a>
             </div>
             <a class="btn btn-primary d-inline-flex align-items-center gap-2"
                th:href="@{/usuarios/{id}/tareas/nueva(id=${usuario.id})}"
@@ -70,6 +75,7 @@
                         <th>Dificultad</th>
                         <th>Prioridad</th>
                         <th>Duración</th>
+                        <th>Fecha límite</th>
                         <th class="text-end" style="width: 140px;">Acción</th>
                     </tr>
                     </thead>
@@ -80,7 +86,7 @@
                             <a class="text-decoration-none text-dark d-inline-flex align-items-center gap-2"
                                th:href="@{/tareas/{id}(id=${tarea.id})}"
                                data-bs-toggle="modal" data-bs-target="#modalDetalleTarea"
-                               th:attr="data-id=${tarea.id},data-titulo=${tarea.titulo},data-estado=${tarea.estado},data-dificultad=${tarea.dificultad},data-prioridad=${tarea.prioridad},data-duracion=${tarea.duracion},data-edit-action=@{/tareas/{id}/editar(id=${tarea.id})}">
+                               th:attr="data-id=${tarea.id},data-titulo=${tarea.titulo},data-estado=${tarea.estado},data-dificultad=${tarea.dificultad},data-prioridad=${tarea.prioridad},data-duracion=${tarea.duracion},data-fecha-limite=${tarea.fechaLimite},data-edit-action=@{/tareas/{id}/editar(id=${tarea.id})}">
                                 <i class="bi bi-check-circle-fill text-success flex-shrink-0"
                                    th:if="${tarea.estado == 'Completada'}"></i>
                                 <span th:text="${tarea.titulo}"></span>
@@ -98,18 +104,21 @@
                         <td>
                             <div th:replace="fragments :: duracionTarea(${tarea.duracion})"></div>
                         </td>
+                        <td class="text-nowrap">
+                            <span th:replace="fragments :: fechaLimiteTarea(${tarea.fechaLimite})"></span>
+                        </td>
                         <td class="text-end text-nowrap">
                             <div class="d-inline-flex gap-1">
                                 <a class="btn td-icon-btn td-icon-btn-view" title="Ver detalle" aria-label="Ver detalle"
                                    th:href="@{/tareas/{id}(id=${tarea.id})}"
                                    data-bs-toggle="modal" data-bs-target="#modalDetalleTarea"
-                                   th:attr="data-id=${tarea.id},data-titulo=${tarea.titulo},data-estado=${tarea.estado},data-dificultad=${tarea.dificultad},data-prioridad=${tarea.prioridad},data-duracion=${tarea.duracion},data-edit-action=@{/tareas/{id}/editar(id=${tarea.id})}">
+                                   th:attr="data-id=${tarea.id},data-titulo=${tarea.titulo},data-estado=${tarea.estado},data-dificultad=${tarea.dificultad},data-prioridad=${tarea.prioridad},data-duracion=${tarea.duracion},data-fecha-limite=${tarea.fechaLimite},data-edit-action=@{/tareas/{id}/editar(id=${tarea.id})}">
                                     <i class="bi bi-eye"></i>
                                 </a>
                                 <a class="btn td-icon-btn td-icon-btn-edit" title="Editar tarea" aria-label="Editar tarea"
                                    th:href="@{/tareas/{id}/editar(id=${tarea.id})}"
                                    data-bs-toggle="modal" data-bs-target="#modalEditarTarea"
-                                   th:attr="data-id=${tarea.id},data-titulo=${tarea.titulo},data-estado=${tarea.estado},data-dificultad=${tarea.dificultad},data-prioridad=${tarea.prioridad},data-duracion=${tarea.duracion},data-edit-action=@{/tareas/{id}/editar(id=${tarea.id})}">
+                                   th:attr="data-id=${tarea.id},data-titulo=${tarea.titulo},data-estado=${tarea.estado},data-dificultad=${tarea.dificultad},data-prioridad=${tarea.prioridad},data-duracion=${tarea.duracion},data-fecha-limite=${tarea.fechaLimite},data-edit-action=@{/tareas/{id}/editar(id=${tarea.id})}">
                                     <i class="bi bi-pencil"></i>
                                 </a>
                                 <button class="btn td-icon-btn td-icon-btn-delete" type="button" title="Borrar tarea" aria-label="Borrar tarea"
@@ -164,7 +173,7 @@
                         <a class="td-kanban-card-title d-inline-flex align-items-start gap-2"
                            th:href="@{/tareas/{id}(id=${tarea.id})}"
                            data-bs-toggle="modal" data-bs-target="#modalDetalleTarea"
-                           th:attr="data-id=${tarea.id},data-titulo=${tarea.titulo},data-estado=${tarea.estado},data-dificultad=${tarea.dificultad},data-prioridad=${tarea.prioridad},data-duracion=${tarea.duracion},data-edit-action=@{/tareas/{id}/editar(id=${tarea.id})}">
+                           th:attr="data-id=${tarea.id},data-titulo=${tarea.titulo},data-estado=${tarea.estado},data-dificultad=${tarea.dificultad},data-prioridad=${tarea.prioridad},data-duracion=${tarea.duracion},data-fecha-limite=${tarea.fechaLimite},data-edit-action=@{/tareas/{id}/editar(id=${tarea.id})}">
                             <i class="bi bi-check-circle-fill text-success flex-shrink-0 mt-1"
                                th:if="${tarea.estado == 'Completada'}"></i>
                             <span th:text="${tarea.titulo}">Título de tarea</span>
@@ -179,18 +188,22 @@
                             <div th:replace="fragments :: duracionTarea(${tarea.duracion})"></div>
                         </div>
 
+                        <div th:if="${tarea.fechaLimite != null}">
+                            <span th:replace="fragments :: fechaLimiteTarea(${tarea.fechaLimite})"></span>
+                        </div>
+
                         <div class="td-kanban-card-footer">
                             <div class="d-inline-flex gap-1">
                                 <a class="btn td-icon-btn td-icon-btn-view" title="Ver detalle" aria-label="Ver detalle"
                                    th:href="@{/tareas/{id}(id=${tarea.id})}"
                                    data-bs-toggle="modal" data-bs-target="#modalDetalleTarea"
-                                   th:attr="data-id=${tarea.id},data-titulo=${tarea.titulo},data-estado=${tarea.estado},data-dificultad=${tarea.dificultad},data-prioridad=${tarea.prioridad},data-duracion=${tarea.duracion},data-edit-action=@{/tareas/{id}/editar(id=${tarea.id})}">
+                                   th:attr="data-id=${tarea.id},data-titulo=${tarea.titulo},data-estado=${tarea.estado},data-dificultad=${tarea.dificultad},data-prioridad=${tarea.prioridad},data-duracion=${tarea.duracion},data-fecha-limite=${tarea.fechaLimite},data-edit-action=@{/tareas/{id}/editar(id=${tarea.id})}">
                                     <i class="bi bi-eye"></i>
                                 </a>
                                 <a class="btn td-icon-btn td-icon-btn-edit" title="Editar tarea" aria-label="Editar tarea"
                                    th:href="@{/tareas/{id}/editar(id=${tarea.id})}"
                                    data-bs-toggle="modal" data-bs-target="#modalEditarTarea"
-                                   th:attr="data-id=${tarea.id},data-titulo=${tarea.titulo},data-estado=${tarea.estado},data-dificultad=${tarea.dificultad},data-prioridad=${tarea.prioridad},data-duracion=${tarea.duracion},data-edit-action=@{/tareas/{id}/editar(id=${tarea.id})}">
+                                   th:attr="data-id=${tarea.id},data-titulo=${tarea.titulo},data-estado=${tarea.estado},data-dificultad=${tarea.dificultad},data-prioridad=${tarea.prioridad},data-duracion=${tarea.duracion},data-fecha-limite=${tarea.fechaLimite},data-edit-action=@{/tareas/{id}/editar(id=${tarea.id})}">
                                     <i class="bi bi-pencil"></i>
                                 </a>
                                 <button class="btn td-icon-btn td-icon-btn-delete" type="button" title="Borrar tarea" aria-label="Borrar tarea"
@@ -257,6 +270,11 @@
                             </select>
                         </div>
                     </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="nuevaFechaLimite">Fecha límite</label>
+                        <input class="form-control" id="nuevaFechaLimite" name="fechaLimite" type="date"/>
+                        <div class="form-text">Opcional. Las tareas con fecha aparecen en el calendario.</div>
+                    </div>
                     <div>
                         <label class="form-label" for="nuevaDuracion">Duración estimada</label>
                         <div class="input-group">
@@ -321,6 +339,11 @@
                             </select>
                         </div>
                     </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="editarFechaLimite">Fecha límite</label>
+                        <input class="form-control" id="editarFechaLimite" name="fechaLimite" type="date"/>
+                        <div class="form-text">Déjalo vacío para quitar la fecha límite.</div>
+                    </div>
                     <div>
                         <label class="form-label" for="editarDuracion">Duración estimada</label>
                         <div class="input-group">
@@ -365,12 +388,20 @@
                     <dt class="col-4 text-muted fw-medium small">Prioridad</dt>
                     <dd class="col-8 mb-2"><span id="detallePrioridad" class="badge rounded-pill"></span></dd>
 
+                    <dt class="col-4 text-muted fw-medium small">Fecha límite</dt>
+                    <dd class="col-8 mb-2" id="detalleFechaLimite"></dd>
+
                     <dt class="col-4 text-muted fw-medium small">Duración</dt>
                     <dd class="col-8 mb-0" id="detalleDuracion"></dd>
                 </dl>
             </div>
             <div class="modal-footer border-top px-4 py-3">
                 <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cerrar</button>
+                <a class="btn btn-outline-secondary d-inline-flex align-items-center gap-2"
+                   id="btnDetalleCompleto" href="#" th:attr="data-base=@{/tareas/}">
+                    <i class="bi bi-eye"></i>
+                    <span>Ver detalle completo</span>
+                </a>
                 <button type="button" class="btn btn-primary d-inline-flex align-items-center gap-2" id="btnDetalleAEditar">
                     <i class="bi bi-pencil"></i>
                     <span>Editar tarea</span>
@@ -536,6 +567,26 @@
         return 'td-prio-low';
     }
 
+    // Convierte una fecha ISO (yyyy-MM-dd) al formato dd/MM/yyyy
+    function formatearFecha(fechaIso) {
+        if (!fechaIso) return '';
+        var partes = fechaIso.split('-');
+        return partes.length === 3 ? partes[2] + '/' + partes[1] + '/' + partes[0] : fechaIso;
+    }
+
+    function renderDetalleFechaLimite(contenedor, fechaIso) {
+        contenedor.textContent = '';
+        var span = document.createElement('span');
+        span.className = 'td-fecha-limite' + (fechaIso ? '' : ' td-fecha-limite-vacia');
+        var icono = document.createElement('i');
+        icono.className = 'bi bi-calendar-event';
+        var texto = document.createElement('span');
+        texto.textContent = fechaIso ? formatearFecha(fechaIso) : 'Sin fecha';
+        span.appendChild(icono);
+        span.appendChild(texto);
+        contenedor.appendChild(span);
+    }
+
     function renderDetalleDuracion(contenedor, duracionRaw) {
         contenedor.textContent = '';
         var duracion = parseInt(duracionRaw, 10);
@@ -634,6 +685,7 @@
             document.getElementById('editarPrioridad').value = datos.prioridad || 'Low';
             var duracion = parseInt(datos.duracion, 10);
             document.getElementById('editarDuracion').value = (duracion && duracion > 0) ? duracion : '';
+            document.getElementById('editarFechaLimite').value = datos.fechaLimite || '';
         }
 
         if (modalEditar) {
@@ -647,6 +699,7 @@
                     dificultad: trigger.getAttribute('data-dificultad'),
                     prioridad: trigger.getAttribute('data-prioridad'),
                     duracion: trigger.getAttribute('data-duracion'),
+                    fechaLimite: trigger.getAttribute('data-fecha-limite'),
                     editAction: trigger.getAttribute('data-edit-action')
                 });
             });
@@ -670,10 +723,14 @@
                     dificultad: trigger.getAttribute('data-dificultad'),
                     prioridad: trigger.getAttribute('data-prioridad'),
                     duracion: trigger.getAttribute('data-duracion'),
+                    fechaLimite: trigger.getAttribute('data-fecha-limite'),
                     editAction: trigger.getAttribute('data-edit-action')
                 };
                 document.getElementById('modalDetalleTareaLabel').textContent = datosDetalleActual.titulo;
                 document.getElementById('detalleTitulo').textContent = datosDetalleActual.titulo;
+
+                var btnCompleto = document.getElementById('btnDetalleCompleto');
+                btnCompleto.setAttribute('href', btnCompleto.getAttribute('data-base') + datosDetalleActual.id);
 
                 var elEstado = document.getElementById('detalleEstado');
                 elEstado.className = 'badge rounded-pill td-badge-estado ' + claseEstado(datosDetalleActual.estado);
@@ -687,6 +744,7 @@
                 elPrio.className = 'badge rounded-pill ' + clasePrioridad(datosDetalleActual.prioridad);
                 elPrio.textContent = datosDetalleActual.prioridad;
 
+                renderDetalleFechaLimite(document.getElementById('detalleFechaLimite'), datosDetalleActual.fechaLimite);
                 renderDetalleDuracion(document.getElementById('detalleDuracion'), datosDetalleActual.duracion);
             });
         }

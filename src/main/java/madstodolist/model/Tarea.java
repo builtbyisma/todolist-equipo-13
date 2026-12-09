@@ -3,10 +3,12 @@ package madstodolist.model;
 import javax.persistence.*;
 import javax.validation.constraints.NotNull;
 import java.io.Serializable;
+import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
+import java.util.ArrayList;
 
 @Entity
 @Table(name = "tareas")
@@ -43,6 +45,7 @@ public class Tarea implements Serializable {
     private String prioridad; // Nuevo atributo para la prioridad de la tarea {Low, Medium, High, Critical}
     @NotNull
     private Integer duracion; // Nuevo atributo para la duración de la tarea en minutos
+    private LocalDate fechaLimite; // Fecha límite opcional de la tarea
 
     // Relación muchos-a-uno entre tareas y usuario
     @ManyToOne
@@ -54,6 +57,11 @@ public class Tarea implements Serializable {
     @ManyToOne
     @JoinColumn(name = "equipo_id")
     private Equipo equipo;
+
+    // La relación es lazy por defecto,
+    // es necesario acceder a la lista de subtareas para que se carguen
+    @OneToMany(mappedBy = "tarea", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<Subtarea> subtareas = new ArrayList<>();
 
     // Constructor vacío necesario para JPA/Hibernate.
     // No debe usarse desde la aplicación.
@@ -145,8 +153,22 @@ public class Tarea implements Serializable {
         this.prioridad = prioridad;
     }
 
+    // Getters y helper de la relación uno-a-muchos con Subtarea
+
+    public List<Subtarea> getSubtareas() {
+        return subtareas;
+    }
+
+    // Método helper para añadir una subtarea a la lista
+    public void addSubtarea(Subtarea subtarea) {
+        if (!subtareas.contains(subtarea)) subtareas.add(subtarea);
+    }
+
     public Integer getDuracion() { return duracion; }
     public void setDuracion(Integer duracion) { this.duracion = duracion;}
+
+    public LocalDate getFechaLimite() { return fechaLimite; }
+    public void setFechaLimite(LocalDate fechaLimite) { this.fechaLimite = fechaLimite; }
 
     @Override
     public boolean equals(Object o) {

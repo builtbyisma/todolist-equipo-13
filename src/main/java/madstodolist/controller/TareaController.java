@@ -1,5 +1,6 @@
 package madstodolist.controller;
 
+import madstodolist.service.SubtareaService;
 import madstodolist.authentication.ManagerUserSession;
 import madstodolist.controller.exception.EquipoNotFoundException;
 import madstodolist.controller.exception.UsuarioAsignadoNoMiembroEquipoException;
@@ -28,8 +29,15 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import javax.servlet.http.HttpSession;
 import java.net.URI;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.time.format.DateTimeParseException;
+import java.time.format.TextStyle;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 @Controller
@@ -46,6 +54,12 @@ public class TareaController {
 
     @Autowired
     ManagerUserSession managerUserSession;
+
+    @Autowired 
+    SubtareaService subtareaService;
+
+    private static final List<String> DIAS_SEMANA = Arrays.asList(
+            "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo");
 
     private void comprobarUsuarioLogeado(Long idUsuario) {
         Long idUsuarioLogeado = managerUserSession.usuarioLogeado();
@@ -143,25 +157,40 @@ public class TareaController {
 
         comprobarUsuarioLogeado(idUsuario);
 
-        tareaService.nuevaTareaUsuario(idUsuario, tareaData.getTitulo(), tareaData.getEstado(), tareaData.getDificultad(), tareaData.getPrioridad(), tareaData.getDuracion());
+        tareaService.nuevaTareaUsuario(idUsuario, tareaData.getTitulo(), tareaData.getEstado(), tareaData.getDificultad(),
+                tareaData.getPrioridad(), tareaData.getDuracion(), tareaData.getFechaLimite());
         flash.addFlashAttribute("mensaje", "Tarea creada correctamente");
         return redireccionVista("/usuarios/" + idUsuario + "/tareas", vista);
      }
 
     @GetMapping("/tareas/{id}")
-    public String descripcionTarea(@PathVariable(value="id") Long idTarea, Model model,
-                                   HttpSession session) {
+    public String descripcionTarea(@PathVariable(value="id") Long idTarea,
+                                   @RequestParam(value="origen", required=false) String origen,
+                                   @RequestParam(value="mes", required=false) String mes,
+                                   Model model, HttpSession session) {
 
         TareaData tarea = tareaService.findById(idTarea);
         if (tarea == null) {
             throw new TareaNotFoundException();
         }
 
-        comprobarUsuarioLogeado(tarea.getUsuarioId());
+        UsuarioData usuario = usuarioActual();
+        if (tarea.getEquipoId() != null) {
+            // Tarea de equipo: cualquier miembro puede consultarla, solo editan propietario y coordinador
+            RolEquipo rol = rolDelUsuarioEnEquipo(tarea.getEquipoId(), usuario.getId());
+            model.addAttribute("puedeEditarTarea", puedeGestionarTareas(rol));
+        } else {
+            // Tarea personal: solo su dueño
+            comprobarUsuarioLogeado(tarea.getUsuarioId());
+            model.addAttribute("puedeEditarTarea", true);
+        }
 
-        UsuarioData usuario = usuarioService.findById(tarea.getUsuarioId());
         model.addAttribute("usuario", usuario);
         model.addAttribute("tareaDescripcion", tarea);
+        model.addAttribute("mesCalendario", mesCalendarioOrigen(origen, mes));
+        model.addAttribute("subtareas", subtareaService.subtareasTarea(idTarea));
+        model.addAttribute("progresoSubtareas", subtareaService.progresoSubtareas(idTarea));
+        model.addAttribute("puedeModificarSubtareas", subtareaService.puedeModificarSubtareas(usuario.getId(), idTarea));
         return "descripcionTarea";
     }
 
@@ -192,6 +221,79 @@ public class TareaController {
             return "listaTareas :: contenedorTareas";
         }
         return "listaTareas";
+    }
+
+    @GetMapping("/usuarios/{id}/tareas/calendario")
+    public String calendarioTareas(@PathVariable(value="id") Long idUsuario,
+                                   @RequestParam(value="mes", required=false) String mes,
+                                   Model model) {
+
+        comprobarUsuarioLogeado(idUsuario);
+
+        UsuarioData usuario = usuarioService.findById(idUsuario);
+        LocalDate hoy = LocalDate.now();
+        YearMonth mesActual = YearMonth.from(hoy);
+        YearMonth mesMostrado = parsearMes(mes, mesActual);
+
+        Map<Long, String> nombresEquipos = new HashMap<>();
+        for (EquipoData equipo : equipoService.equiposUsuario(idUsuario)) {
+            nombresEquipos.put(equipo.getId(), equipo.getNombre());
+        }
+
+        String nombreMes = mesMostrado.getMonth().getDisplayName(TextStyle.FULL, new Locale("es", "ES"));
+        model.addAttribute("usuario", usuario);
+        model.addAttribute("tituloMes", nombreMes.substring(0, 1).toUpperCase() + nombreMes.substring(1)
+                + " " + mesMostrado.getYear());
+        model.addAttribute("mes", mesMostrado);
+        model.addAttribute("mesAnterior", mesMostrado.minusMonths(1).toString());
+        model.addAttribute("mesSiguiente", mesMostrado.plusMonths(1).toString());
+        model.addAttribute("esMesActual", mesMostrado.equals(mesActual));
+        model.addAttribute("hoy", hoy);
+        model.addAttribute("diasSemana", DIAS_SEMANA);
+        model.addAttribute("semanas", semanasDelCalendario(mesMostrado));
+        model.addAttribute("tareasPorDia", tareaService.tareasCalendarioUsuario(idUsuario, mesMostrado));
+        model.addAttribute("tareasSinFecha", tareaService.tareasSinFechaUsuario(idUsuario));
+        model.addAttribute("nombresEquipos", nombresEquipos);
+        return "calendarioTareas";
+    }
+
+    // Un mes inválido o ausente en la URL muestra el mes actual
+    private YearMonth parsearMes(String mes, YearMonth porDefecto) {
+        if (mes == null || mes.trim().isEmpty()) {
+            return porDefecto;
+        }
+        try {
+            return YearMonth.parse(mes.trim());
+        } catch (DateTimeParseException ex) {
+            return porDefecto;
+        }
+    }
+
+    // Mes del calendario al que volver cuando se llega a una tarea desde la vista de calendario,
+    // o null si se llegó desde otra vista
+    private String mesCalendarioOrigen(String origen, String mes) {
+        if (!"calendario".equals(origen)) {
+            return null;
+        }
+        return parsearMes(mes, YearMonth.now()).toString();
+    }
+
+    // Semanas (de lunes a domingo) que cubren completamente el mes indicado
+    private List<List<LocalDate>> semanasDelCalendario(YearMonth mes) {
+        LocalDate primerDia = mes.atDay(1);
+        LocalDate ultimoDia = mes.atEndOfMonth();
+        LocalDate inicio = primerDia.minusDays(primerDia.getDayOfWeek().getValue() - 1L);
+        LocalDate fin = ultimoDia.plusDays(7L - ultimoDia.getDayOfWeek().getValue());
+
+        List<List<LocalDate>> semanas = new ArrayList<>();
+        for (LocalDate dia = inicio; !dia.isAfter(fin); dia = dia.plusDays(7)) {
+            List<LocalDate> semana = new ArrayList<>();
+            for (int i = 0; i < 7; i++) {
+                semana.add(dia.plusDays(i));
+            }
+            semanas.add(semana);
+        }
+        return semanas;
     }
 
     @PostMapping("/tareas/{id}/estado")
@@ -340,7 +442,9 @@ public class TareaController {
         equipoExistente(idEquipo);
         comprobarPermisoGestionarTareas(rolDelUsuarioEnEquipo(idEquipo, usuario.getId()));
 
-        tareaService.nuevaTareaEquipo(idEquipo, usuario.getId(), tareaData.getTitulo(), tareaData.getEstado(), tareaData.getDificultad(), tareaData.getPrioridad(), tareaData.getDuracion());
+        tareaService.nuevaTareaEquipo(idEquipo, usuario.getId(), tareaData.getTitulo(), tareaData.getEstado(),
+                tareaData.getDificultad(), tareaData.getPrioridad(), tareaData.getDuracion(), usuario.getId(),
+                tareaData.getFechaLimite());
         flash.addFlashAttribute("mensaje", "Tarea creada correctamente");
         return redireccionVista("/equipos/" + idEquipo + "/tareas", vista);
     }
@@ -359,6 +463,7 @@ public class TareaController {
         tareaData.setDificultad(tarea.getDificultad());
         tareaData.setPrioridad(tarea.getPrioridad());
         tareaData.setDuracion(tarea.getDuracion());
+        tareaData.setFechaLimite(tarea.getFechaLimite());
         tareaData.setUsuarioId(tarea.getUsuarioId());
 
         Map<Long, String> nombresMiembros = new HashMap<>();
@@ -382,6 +487,7 @@ public class TareaController {
                                     @ModelAttribute("tareaData") TareaData tareaData,
                                     @RequestParam(value = "idUsuarioAsignado", required = false) Long idUsuarioAsignado,
                                     @RequestParam(value = "actualizarAsignacion", required = false, defaultValue = "false") boolean actualizarAsignacion,
+                                    @RequestParam(value = "fechaLimite", required = false) String fechaLimiteEnviada,
                                     @RequestParam(value = "vista", required = false) String vista,
                                     RedirectAttributes flash) {
         UsuarioData usuario = usuarioActual();
@@ -398,15 +504,18 @@ public class TareaController {
                 || tareaData.getEstado() != null
                 || tareaData.getDificultad() != null
                 || tareaData.getPrioridad() != null
-                || tareaData.getDuracion() != null;
+                || tareaData.getDuracion() != null
+                || fechaLimiteEnviada != null;
         if (actualizaAtributos) {
             String estadoFinal = tareaData.getEstado() != null ? tareaData.getEstado() : tareaActual.getEstado();
             String dificultadFinal = tareaData.getDificultad() != null ? tareaData.getDificultad() : tareaActual.getDificultad();
             String prioridadFinal = tareaData.getPrioridad() != null ? tareaData.getPrioridad() : tareaActual.getPrioridad();
             Integer duracionFinal = tareaData.getDuracion() != null ? tareaData.getDuracion() : tareaActual.getDuracion();
             Long responsableFinal = actualizarAsignacion ? idUsuarioAsignado : tareaActual.getUsuarioId();
+            // Si el formulario no envía la fecha límite se conserva la actual; si la envía vacía, se elimina
+            LocalDate fechaLimiteFinal = fechaLimiteEnviada != null ? tareaData.getFechaLimite() : tareaActual.getFechaLimite();
             tareaService.modificarTareaEquipo(idEquipo, usuario.getId(), idTarea, tareaData.getTitulo(),
-                    estadoFinal, dificultadFinal, prioridadFinal, duracionFinal, responsableFinal);
+                    estadoFinal, dificultadFinal, prioridadFinal, duracionFinal, responsableFinal, fechaLimiteFinal);
         } else {
             tareaService.modificarTareaEquipo(idEquipo, usuario.getId(), idTarea, tareaData.getTitulo());
         }
@@ -416,6 +525,8 @@ public class TareaController {
 
     @GetMapping("/tareas/{id}/editar")
     public String formEditaTarea(@PathVariable(value="id") Long idTarea, @ModelAttribute TareaData tareaData,
+                                 @RequestParam(value="origen", required=false) String origen,
+                                 @RequestParam(value="mes", required=false) String mes,
                                  Model model, HttpSession session) {
 
         TareaData tarea = tareaService.findById(idTarea);
@@ -433,12 +544,17 @@ public class TareaController {
         tareaData.setDificultad(tarea.getDificultad());
         tareaData.setPrioridad(tarea.getPrioridad());
         tareaData.setDuracion(tarea.getDuracion());
+        tareaData.setFechaLimite(tarea.getFechaLimite());
+        model.addAttribute("mesCalendario", mesCalendarioOrigen(origen, mes));
         return "formEditarTarea";
     }
 
     @PostMapping("/tareas/{id}/editar")
     public String grabaTareaModificada(@PathVariable(value="id") Long idTarea, @ModelAttribute TareaData tareaData,
+                                       @RequestParam(value="fechaLimite", required=false) String fechaLimiteEnviada,
                                        @RequestParam(value="vista", required=false) String vista,
+                                       @RequestParam(value="origen", required=false) String origen,
+                                       @RequestParam(value="mes", required=false) String mes,
                                        Model model, RedirectAttributes flash, HttpSession session) {
         TareaData tarea = tareaService.findById(idTarea);
         if (tarea == null) {
@@ -449,8 +565,18 @@ public class TareaController {
 
         comprobarUsuarioLogeado(idUsuario);
 
-        tareaService.modificaTarea(idTarea, tareaData.getTitulo(), tareaData.getEstado(), tareaData.getDificultad(), tareaData.getPrioridad(), tareaData.getDuracion());
+        // Si el formulario no envía la fecha límite se conserva la actual; si la envía vacía, se elimina
+        LocalDate fechaLimite = fechaLimiteEnviada != null ? tareaData.getFechaLimite() : tarea.getFechaLimite();
+        tareaService.modificaTarea(idTarea, tareaData.getTitulo(), tareaData.getEstado(), tareaData.getDificultad(),
+                tareaData.getPrioridad(), tareaData.getDuracion(), fechaLimite);
         flash.addFlashAttribute("mensaje", "Tarea modificada correctamente");
+        String mesCalendario = mesCalendarioOrigen(origen, mes);
+        if (mesCalendario != null) {
+            // Si se editó desde el calendario, se vuelve al mes de la nueva fecha límite
+            // (o al mes que se estaba viendo si la tarea se queda sin fecha)
+            String mesDestino = fechaLimite != null ? YearMonth.from(fechaLimite).toString() : mesCalendario;
+            return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas/calendario?mes=" + mesDestino;
+        }
         return redireccionVista("/usuarios/" + tarea.getUsuarioId() + "/tareas", vista);
     }
 

@@ -9,9 +9,11 @@
 <main class="td-page-narrow" style="max-width: 600px;">
     <div class="mb-3">
         <a class="text-muted text-decoration-none small d-inline-flex align-items-center gap-1"
-           th:href="@{/usuarios/{id}/tareas(id=${tarea.usuarioId})}">
+           th:href="${mesCalendario != null}
+                    ? @{/usuarios/{id}/tareas/calendario(id=${tarea.usuarioId},mes=${mesCalendario})}
+                    : @{/usuarios/{id}/tareas(id=${tarea.usuarioId})}">
             <i class="bi bi-arrow-left"></i>
-            <span>Volver al listado</span>
+            <span th:text="${mesCalendario != null} ? 'Volver al calendario' : 'Volver al listado'">Volver al listado</span>
         </a>
     </div>
 
@@ -23,6 +25,10 @@
             </div>
 
             <form method="post" th:action="@{/tareas/{id}/editar(id=${tarea.id})}" th:object="${tareaData}">
+                <th:block th:if="${mesCalendario != null}">
+                    <input type="hidden" name="origen" value="calendario"/>
+                    <input type="hidden" name="mes" th:value="${mesCalendario}"/>
+                </th:block>
                 <div class="mb-3">
                     <label class="form-label" for="titulo">Título de la tarea</label>
                     <input class="form-control" id="titulo" name="titulo" required th:field="*{titulo}" type="text"/>
@@ -59,6 +65,12 @@
                     </div>
                 </div>
 
+                <div class="mb-3">
+                    <label class="form-label" for="fechaLimite">Fecha límite</label>
+                    <input class="form-control" id="fechaLimite" name="fechaLimite" type="date" th:field="*{fechaLimite}"/>
+                    <div class="form-text">Opcional. Las tareas con fecha aparecen en el calendario.</div>
+                </div>
+
                 <div class="mb-4">
                     <label class="form-label" for="duracion">Duración estimada</label>
                     <div class="input-group">
@@ -71,7 +83,10 @@
 
                 <div class="d-flex align-items-center gap-2 pt-2 border-top">
                     <button class="btn btn-primary" type="submit">Modificar tarea</button>
-                    <a class="btn btn-ghost" th:href="@{/usuarios/{id}/tareas(id=${tarea.usuarioId})}">Cancelar</a>
+                    <a class="btn btn-ghost"
+                       th:href="${mesCalendario != null}
+                                ? @{/usuarios/{id}/tareas/calendario(id=${tarea.usuarioId},mes=${mesCalendario})}
+                                : @{/usuarios/{id}/tareas(id=${tarea.usuarioId})}">Cancelar</a>
                 </div>
             </form>
         </div>
