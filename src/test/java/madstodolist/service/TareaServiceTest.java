@@ -1642,4 +1642,32 @@ public class TareaServiceTest {
         // THEN: la tarea desaparece de las tareas de equipo asignadas del usuario
         assertThat(tareaService.tareasEquipoAsignadasPorEquipo(propietarioId)).isEmpty();
     }
+
+    @Test
+    public void usuarioEliminadoDeEquipoNoVeTareasDeEseEquipoEnSusTareasAsignadas() {
+        // GIVEN: un colaborador asignado a una tarea en un equipo del que luego es eliminado
+        UsuarioData propietario = new UsuarioData();
+        propietario.setEmail("propietario@ua");
+        propietario.setPassword("123");
+        Long propietarioId = usuarioService.registrar(propietario).getId();
+
+        UsuarioData colaborador = new UsuarioData();
+        colaborador.setEmail("colaborador@ua");
+        colaborador.setPassword("456");
+        Long colaboradorId = usuarioService.registrar(colaborador).getId();
+
+        EquipoData equipo = equipoService.crearEquipo("Equipo Seguridad", propietarioId);
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), colaboradorId);
+
+        tareaService.nuevaTareaEquipo(
+                equipo.getId(), propietarioId, "Revisar permisos", "Pendiente", "Alta", "High", 40, colaboradorId);
+
+        assertThat(tareaService.tareasEquipoAsignadasPorEquipo(colaboradorId)).containsKey(equipo);
+
+        // WHEN: el propietario elimina al colaborador del equipo
+        equipoService.eliminarMiembroDeEquipo(equipo.getId(), propietarioId, colaboradorId);
+
+        // THEN: las tareas de ese equipo ya no aparecen en las tareas asignadas del usuario
+        assertThat(tareaService.tareasEquipoAsignadasPorEquipo(colaboradorId)).isEmpty();
+    }
 }
