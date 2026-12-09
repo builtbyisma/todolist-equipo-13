@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.util.Arrays;
 
 import javax.imageio.ImageIO;
 
@@ -93,5 +94,22 @@ public class FotoPerfilServiceTest {
         assertThatThrownBy(() -> fotoPerfilService.guardarFoto(Long.MAX_VALUE, imagen))
                 .isInstanceOf(FotoPerfilServiceException.class)
                 .hasMessage("El usuario no existe");
+    }
+
+    @Test
+    public void guardarFotoPerfilDeTamañoMaximoSeGuardaEnBD() throws IOException {
+        // GIVEN
+        // Un usuario y una imagen PNG rellenada hasta ocupar exactamente 2 MB
+        Long usuarioId = addUsuarioBD();
+        byte[] imagen = Arrays.copyOf(crearImagen("png", 1), 2 * 1024 * 1024);
+
+        // WHEN
+        fotoPerfilService.guardarFoto(usuarioId, imagen);
+
+        // THEN
+        // La foto se guarda completa en la base de datos
+        FotoPerfil foto = fotoPerfilRepository.findById(usuarioId).orElse(null);
+        assertThat(foto).isNotNull();
+        assertThat(foto.getContenido()).isEqualTo(imagen);
     }
 }

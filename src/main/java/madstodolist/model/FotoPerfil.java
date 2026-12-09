@@ -22,6 +22,7 @@ public class FotoPerfil implements Serializable {
     private Usuario usuario;
 
     @NotNull
+    @Column(length = 2 * 1024 * 1024)
     private byte[] contenido;
 
     // Constructor vacío necesario para JPA/Hibernate.
