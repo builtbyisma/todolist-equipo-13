@@ -9,7 +9,7 @@
 <main class="td-page">
     <div class="mb-4">
         <h1 class="td-page-title" th:text="'Listado de tareas de ' + ${usuario.nombre}">Mis tareas</h1>
-        <p class="td-page-subtitle">Organiza y haz seguimiento de tus tareas personales</p>
+        <p class="td-page-subtitle">Organiza y haz seguimiento de tus tareas personales y de equipo asignadas</p>
     </div>
 
     <div class="td-toast-container" th:if="${!#strings.isEmpty(mensaje)}">
@@ -64,6 +64,14 @@
     </div>
 
     <div id="contenedorTareas" th:fragment="contenedorTareas">
+        <section id="seccionTareasPersonales">
+            <div class="d-flex align-items-center justify-content-between mb-2">
+                <h2 class="h5 mb-0 td-section-heading">
+                    <i class="bi bi-person-check text-primary"></i>
+                    <span>Tareas personales</span>
+                </h2>
+            </div>
+
         <!-- Vista tradicional de lista -->
         <div class="td-card overflow-hidden" th:if="${vista != 'tablero'}">
             <div class="table-responsive" th:if="${!#lists.isEmpty(tareas)}">
@@ -221,6 +229,124 @@
                 </div>
             </section>
         </div>
+        </section>
+
+        <!-- Sección de tareas de equipo asignadas al usuario -->
+        <section class="mt-5 td-team-tasks-section" id="seccionTareasEquipo">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+                <h2 class="h5 mb-0 td-section-heading">
+                    <i class="bi bi-people-fill text-primary"></i>
+                    <span>Tareas de equipo asignadas</span>
+                </h2>
+            </div>
+
+            <div class="td-card text-center py-4 px-3" id="sinTareasEquipoAsignadas"
+                 th:if="${tareasEquipoPorEquipo == null or #maps.isEmpty(tareasEquipoPorEquipo)}">
+                <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-2"
+                     style="width: 44px; height: 44px; background-color: var(--td-primary-soft); color: var(--td-primary);">
+                    <i class="bi bi-people fs-5"></i>
+                </div>
+                <p class="text-muted mb-0" th:if="${#strings.isEmpty(busqueda)}">
+                    No tienes tareas de equipo asignadas en este momento.
+                </p>
+                <p class="text-muted mb-0" th:unless="${#strings.isEmpty(busqueda)}">
+                    No se encontraron tareas de equipo asignadas que coincidan con la búsqueda.
+                </p>
+            </div>
+
+            <div class="d-flex flex-column gap-3" th:if="${tareasEquipoPorEquipo != null and !#maps.isEmpty(tareasEquipoPorEquipo)}">
+                <div class="td-card overflow-hidden td-team-tasks-group"
+                     th:each="grupoEquipo : ${tareasEquipoPorEquipo.entrySet()}"
+                     th:with="equipo=${grupoEquipo.key},
+                              tareasDelEquipo=${grupoEquipo.value},
+                              rolEnEquipo=${rolesEquipos != null ? rolesEquipos.get(equipo.id) : null},
+                              puedeGestionar=${rolEnEquipo != null and (rolEnEquipo.name() == 'PROPIETARIO' or rolEnEquipo.name() == 'COORDINADOR')},
+                              puedeEliminar=${rolEnEquipo != null and rolEnEquipo.name() == 'PROPIETARIO'}"
+                     th:attr="data-equipo-id=${equipo.id}">
+                    <div class="td-team-group-header d-flex flex-wrap align-items-center justify-content-between gap-2 px-3 py-2">
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="bi bi-diagram-3 text-primary"></i>
+                            <h3 class="h6 mb-0 fw-semibold td-team-group-title" th:text="${equipo.nombre}">Nombre del equipo</h3>
+                            <span class="badge rounded-pill td-team-group-count"
+                                  th:text="${#lists.size(tareasDelEquipo)}">0</span>
+                        </div>
+                        <a class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1"
+                           th:href="@{/equipos/{id}/tareas(id=${equipo.id})}">
+                            <i class="bi bi-box-arrow-up-right"></i>
+                            <span>Ver equipo</span>
+                        </a>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle td-tasks-table mb-0">
+                            <thead>
+                            <tr>
+                                <th>Tarea</th>
+                                <th>Estado</th>
+                                <th>Dificultad</th>
+                                <th>Prioridad</th>
+                                <th>Duración</th>
+                                <th>Fecha límite</th>
+                                <th class="text-end" style="width: 170px;">Acción</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr class="fila-tarea-equipo" th:each="tarea : ${tareasDelEquipo}"
+                                th:classappend="${tarea.estado == 'Completada'} ? 'td-tarea-completada' : ''">
+                                <td class="titulo-tarea fw-medium">
+                                    <a class="text-decoration-none text-dark d-inline-flex align-items-center gap-2"
+                                       th:href="@{/tareas/{id}(id=${tarea.id},origen='mis-tareas')}">
+                                        <i class="bi bi-check-circle-fill text-success flex-shrink-0"
+                                           th:if="${tarea.estado == 'Completada'}"></i>
+                                        <span th:text="${tarea.titulo}"></span>
+                                    </a>
+                                </td>
+                                <td>
+                                    <span th:replace="fragments :: badgeEstado(${tarea.estado})"></span>
+                                </td>
+                                <td>
+                                    <span th:replace="fragments :: badgeDificultad(${tarea.dificultad})"></span>
+                                </td>
+                                <td>
+                                    <span th:replace="fragments :: badgePrioridad(${tarea.prioridad})"></span>
+                                </td>
+                                <td>
+                                    <div th:replace="fragments :: duracionTarea(${tarea.duracion})"></div>
+                                </td>
+                                <td class="text-nowrap">
+                                    <span th:replace="fragments :: fechaLimiteTarea(${tarea.fechaLimite})"></span>
+                                </td>
+                                <td class="text-end text-nowrap">
+                                    <div class="d-inline-flex gap-1">
+                                        <a class="btn td-icon-btn td-icon-btn-view" title="Ver detalle" aria-label="Ver detalle"
+                                           th:href="@{/tareas/{id}(id=${tarea.id},origen='mis-tareas')}">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                        <a class="btn td-icon-btn" title="Ir al equipo" aria-label="Ir al equipo"
+                                           th:href="@{/equipos/{id}/tareas(id=${equipo.id})}">
+                                            <i class="bi bi-people"></i>
+                                        </a>
+                                        <a th:if="${puedeGestionar}"
+                                           class="btn td-icon-btn td-icon-btn-edit" title="Editar tarea de equipo" aria-label="Editar tarea de equipo"
+                                           th:href="@{/equipos/{idEquipo}/tareas/{idTarea}/editar(idEquipo=${equipo.id},idTarea=${tarea.id})}">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
+                                        <button th:if="${puedeEliminar}"
+                                                class="btn td-icon-btn td-icon-btn-delete" type="button"
+                                                title="Borrar tarea de equipo" aria-label="Borrar tarea de equipo"
+                                                data-bs-toggle="modal" data-bs-target="#modalEliminarTarea"
+                                                th:attr="data-titulo=${tarea.titulo},data-delete-url=@{/equipos/{idEquipo}/tareas/{idTarea}(idEquipo=${equipo.id},idTarea=${tarea.id})}">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
     </div>
 </main>
 
