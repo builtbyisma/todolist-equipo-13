@@ -1,6 +1,7 @@
 package madstodolist.repository;
 
 
+import madstodolist.model.Equipo;
 import madstodolist.model.Tarea;
 import madstodolist.model.Usuario;
 import org.junit.jupiter.api.Assertions;
@@ -10,6 +11,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -23,6 +25,9 @@ public class TareaTest {
 
     @Autowired
     TareaRepository tareaRepository;
+
+    @Autowired
+    EquipoRepository equipoRepository;
 
     //
     // Tests modelo Tarea en memoria, sin la conexión con la BD
@@ -263,5 +268,42 @@ public class TareaTest {
         Tarea tareaBD = tareaRepository.findById(tareaId).orElse(null);
         assertThat(tareaBD.getTitulo()).isEqualTo(tarea.getTitulo());
         assertThat(tareaBD.getEstado()).isEqualTo(tarea.getEstado());
+    }
+
+    @Test
+    @Transactional
+    public void encontrarTareasDeEquipoAsignadasAUsuarioEnRepositorio() {
+        // GIVEN: dos usuarios, dos equipos y tareas personales, de equipo asignadas, sin asignar y ajenas
+        Usuario usuario = new Usuario("usuario@ua");
+        Usuario otroUsuario = new Usuario("otro@ua");
+        usuarioRepository.save(usuario);
+        usuarioRepository.save(otroUsuario);
+
+        Equipo equipoA = new Equipo("Equipo A");
+        Equipo equipoB = new Equipo("Equipo B");
+        equipoRepository.save(equipoA);
+        equipoRepository.save(equipoB);
+        equipoA.addUsuario(usuario);
+        equipoA.addUsuario(otroUsuario);
+        equipoB.addUsuario(usuario);
+
+        Tarea tareaPersonal = new Tarea(usuario, "Tarea personal", "Pendiente", "Trivial", "Low", 10);
+        Tarea tareaEquipoAAsignada = new Tarea(usuario, equipoA, "Tarea Equipo A", "En progreso", "Moderada", "High", 30);
+        Tarea tareaEquipoBAsignada = new Tarea(usuario, equipoB, "Tarea Equipo B", "Pendiente", "Baja", "Medium", 20);
+        Tarea tareaEquipoSinAsignar = new Tarea(null, equipoA, "Tarea sin asignar", "Pendiente", "Trivial", "Low", 15);
+        Tarea tareaEquipoOtro = new Tarea(otroUsuario, equipoA, "Tarea de otro", "Pendiente", "Alta", "High", 45);
+
+        tareaRepository.save(tareaPersonal);
+        tareaRepository.save(tareaEquipoAAsignada);
+        tareaRepository.save(tareaEquipoBAsignada);
+        tareaRepository.save(tareaEquipoSinAsignar);
+        tareaRepository.save(tareaEquipoOtro);
+
+        // WHEN: consultamos en el repositorio las tareas de equipo asignadas al usuario
+        List<Tarea> tareasAsignadas = tareaRepository.findByUsuario_IdAndEquipoIsNotNull(usuario.getId());
+
+        // THEN: solo se devuelven las tareas de equipo asignadas al usuario actual
+        assertThat(tareasAsignadas)
+                .containsExactlyInAnyOrder(tareaEquipoAAsignada, tareaEquipoBAsignada);
     }
 }
