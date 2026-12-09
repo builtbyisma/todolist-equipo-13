@@ -1446,4 +1446,17 @@ public class TareaServiceTest {
                 .extracting(TareaData::getTitulo)
                 .containsExactly("Lavar coche", "Renovar DNI");
     }
+
+    @Test
+    public void tareasEquipoAsignadasPorEquipoDeUsuarioInexistenteONuloLanzaExcepcion() {
+        // GIVEN: un identificador de usuario que no existe
+        Long usuarioInexistenteId = -1L;
+
+        // WHEN / THEN: consultar tareas de equipo asignadas lanza TareaServiceException
+        assertThatThrownBy(() -> tareaService.tareasEquipoAsignadasPorEquipo(usuarioInexistenteId))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessageContaining("Usuario " + usuarioInexistenteId + " no existe");
+        assertThatThrownBy(() -> tareaService.tareasEquipoAsignadasPorEquipo(null))
+                .isInstanceOf(TareaServiceException.class);
+    }
 }
