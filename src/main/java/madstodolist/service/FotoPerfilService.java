@@ -19,6 +19,10 @@ public class FotoPerfilService {
     @Transactional
     public void guardarFoto(Long usuarioId, byte[] contenido) {
         Usuario usuario = usuarioRepository.findById(usuarioId).orElse(null);
-        fotoPerfilRepository.save(new FotoPerfil(usuario, contenido));
+        // Si el usuario ya tiene foto se sustituye su contenido
+        FotoPerfil foto = fotoPerfilRepository.findById(usuarioId)
+                .orElseGet(() -> new FotoPerfil(usuario, contenido));
+        foto.setContenido(contenido);
+        fotoPerfilRepository.save(foto);
     }
 }

@@ -39,10 +39,10 @@ public class FotoPerfilServiceTest {
         return usuarioService.registrar(usuario).getId();
     }
 
-    // Genera una imagen real en el formato indicado ("png", "jpg"...)
-    byte[] crearImagen(String formato) throws IOException {
+    // Genera una imagen cuadrada real en el formato ("png", "jpg"...) y lado indicados
+    byte[] crearImagen(String formato, int lado) throws IOException {
         ByteArrayOutputStream salida = new ByteArrayOutputStream();
-        ImageIO.write(new BufferedImage(1, 1, BufferedImage.TYPE_INT_RGB), formato, salida);
+        ImageIO.write(new BufferedImage(lado, lado, BufferedImage.TYPE_INT_RGB), formato, salida);
         return salida.toByteArray();
     }
 
@@ -51,7 +51,7 @@ public class FotoPerfilServiceTest {
         // GIVEN
         // Un usuario sin foto y una imagen PNG
         Long usuarioId = addUsuarioBD();
-        byte[] imagen = crearImagen("png");
+        byte[] imagen = crearImagen("png", 1);
 
         // WHEN
         fotoPerfilService.guardarFoto(usuarioId, imagen);
@@ -61,5 +61,23 @@ public class FotoPerfilServiceTest {
         FotoPerfil foto = fotoPerfilRepository.findById(usuarioId).orElse(null);
         assertThat(foto).isNotNull();
         assertThat(foto.getContenido()).isEqualTo(imagen);
+    }
+
+    @Test
+    public void guardarOtraFotoPerfilSustituyeALaAnterior() throws IOException {
+        // GIVEN
+        // Un usuario que ya tiene una foto
+        Long usuarioId = addUsuarioBD();
+        fotoPerfilService.guardarFoto(usuarioId, crearImagen("png", 1));
+        byte[] nuevaImagen = crearImagen("png", 2);
+
+        // WHEN
+        fotoPerfilService.guardarFoto(usuarioId, nuevaImagen);
+
+        // THEN
+        // En la base de datos queda la nueva foto
+        FotoPerfil foto = fotoPerfilRepository.findById(usuarioId).orElse(null);
+        assertThat(foto).isNotNull();
+        assertThat(foto.getContenido()).isEqualTo(nuevaImagen);
     }
 }

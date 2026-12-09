@@ -34,4 +34,5 @@ public class FotoPerfil implements Serializable {
     }
 
     public byte[] getContenido() { return contenido; }
+    public void setContenido(byte[] contenido) { this.contenido = contenido; }
 }
