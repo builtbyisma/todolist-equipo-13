@@ -1620,4 +1620,26 @@ public class TareaServiceTest {
         assertThat(tareaService.tareasEquipoAsignadasPorEquipo(colaboradorId).get(equipo))
                 .extracting(TareaData::getId).containsExactly(tarea.getId());
     }
+
+    @Test
+    public void eliminarTareaDeEquipoLaEliminaDeTareasAsignadasDelUsuario() {
+        // GIVEN: un equipo con propietario y una tarea asignada al propio propietario
+        UsuarioData propietario = new UsuarioData();
+        propietario.setEmail("propietario@ua");
+        propietario.setPassword("123");
+        Long propietarioId = usuarioService.registrar(propietario).getId();
+
+        EquipoData equipo = equipoService.crearEquipo("Equipo DevOps", propietarioId);
+        TareaData tarea = tareaService.nuevaTareaEquipo(
+                equipo.getId(), propietarioId, "Desplegar entorno", "Pendiente", "Alta", "Critical", 60, propietarioId);
+
+        assertThat(tareaService.tareasEquipoAsignadasPorEquipo(propietarioId).get(equipo))
+                .extracting(TareaData::getId).containsExactly(tarea.getId());
+
+        // WHEN: el propietario elimina la tarea del equipo
+        tareaService.eliminarTareaEquipo(equipo.getId(), propietarioId, tarea.getId());
+
+        // THEN: la tarea desaparece de las tareas de equipo asignadas del usuario
+        assertThat(tareaService.tareasEquipoAsignadasPorEquipo(propietarioId)).isEmpty();
+    }
 }
