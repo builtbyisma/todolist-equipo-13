@@ -15,6 +15,7 @@ import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import java.util.List;
+import java.util.Map;
 
 @SpringBootTest
 @Sql(scripts = "/clean-db.sql")
@@ -684,6 +685,51 @@ public class EquipoServiceTest {
         // Creamos un equipo pero no un usuario y comprobamos que también se lanza una excepción
         EquipoData equipo = equipoService.crearEquipo("Proyecto 1");
         assertThatThrownBy(() -> equipoService.añadirUsuarioAEquipo(equipo.getId(), 1L))
+                .isInstanceOf(EquipoServiceException.class);
+    }
+
+    @Test
+    public void obtenerRolesEquiposDeUsuarioDevuelveRolCorrectoPorCadaEquipo() {
+        // GIVEN: un usuario que pertenece a tres equipos con roles distintos y otro usuario sin equipos
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail("usuario@ua");
+        usuario.setPassword("123");
+        Long usuarioId = usuarioService.registrar(usuario).getId();
+
+        UsuarioData otroPropietario = new UsuarioData();
+        otroPropietario.setEmail("otro@ua");
+        otroPropietario.setPassword("456");
+        Long otroPropietarioId = usuarioService.registrar(otroPropietario).getId();
+
+        UsuarioData sinEquipos = new UsuarioData();
+        sinEquipos.setEmail("sinequipos@ua");
+        sinEquipos.setPassword("789");
+        Long sinEquiposId = usuarioService.registrar(sinEquipos).getId();
+
+        EquipoData equipoPropio = equipoService.crearEquipo("Equipo Propio", usuarioId);
+        EquipoData equipoCoord = equipoService.crearEquipo("Equipo Coord", otroPropietarioId);
+        EquipoData equipoColab = equipoService.crearEquipo("Equipo Colab", otroPropietarioId);
+
+        equipoService.añadirUsuarioAEquipo(equipoCoord.getId(), usuarioId);
+        equipoService.asignarRolCoordinador(equipoCoord.getId(), otroPropietarioId, usuarioId);
+        equipoService.añadirUsuarioAEquipo(equipoColab.getId(), usuarioId);
+
+        // WHEN: consultamos el mapa de roles por equipo del usuario
+        Map<Long, RolEquipo> roles = equipoService.rolesEquiposUsuario(usuarioId);
+
+        // THEN: devuelve el rol exacto en cada equipo, mapa vacío si no tiene equipos y excepción ante usuario inválido
+        assertThat(roles)
+                .hasSize(3)
+                .containsEntry(equipoPropio.getId(), RolEquipo.PROPIETARIO)
+                .containsEntry(equipoCoord.getId(), RolEquipo.COORDINADOR)
+                .containsEntry(equipoColab.getId(), RolEquipo.COLABORADOR);
+
+        assertThat(equipoService.rolesEquiposUsuario(sinEquiposId)).isEmpty();
+
+        assertThatThrownBy(() -> equipoService.rolesEquiposUsuario(-1L))
+                .isInstanceOf(EquipoServiceException.class)
+                .hasMessage("No existe usuario con id -1");
+        assertThatThrownBy(() -> equipoService.rolesEquiposUsuario(null))
                 .isInstanceOf(EquipoServiceException.class);
     }
 }

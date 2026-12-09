@@ -13,7 +13,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Service
@@ -243,5 +245,22 @@ public class EquipoService {
                 .map(equipo -> modelMapper.map(equipo, EquipoData.class))
                 .sorted(Comparator.comparing(EquipoData::getNombre))
                 .collect(Collectors.toList());
+    }
+
+    @Transactional(readOnly = true)
+    public Map<Long, RolEquipo> rolesEquiposUsuario(Long idUsuario) {
+        if (idUsuario == null) {
+            throw new EquipoServiceException("El identificador del usuario es obligatorio");
+        }
+        Usuario usuario = usuarioRepository.findById(idUsuario)
+                .orElseThrow(() -> new EquipoServiceException("No existe usuario con id " + idUsuario));
+        Map<Long, RolEquipo> rolesPorEquipo = new HashMap<>();
+        for (Equipo equipo : usuario.getEquipos()) {
+            RolEquipo rol = equipo.getRolUsuario(usuario);
+            if (rol != null) {
+                rolesPorEquipo.put(equipo.getId(), rol);
+            }
+        }
+        return rolesPorEquipo;
     }
 }
