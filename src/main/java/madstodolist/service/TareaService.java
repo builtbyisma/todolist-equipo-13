@@ -236,6 +236,24 @@ public class TareaService {
     }
 
     @Transactional(readOnly = true)
+    public Map<EquipoData, List<TareaData>> buscarTareasEquipoAsignadasPorEquipo(Long idUsuario, String termino) {
+        if (termino == null) {
+            throw new TareaServiceException("La consulta no puede ser nula");
+        }
+        String terminoNormalizado = termino.trim().toLowerCase(Locale.ROOT);
+        Map<EquipoData, List<TareaData>> resultado = new LinkedHashMap<>();
+        for (Map.Entry<EquipoData, List<TareaData>> entry : tareasEquipoAsignadasPorEquipo(idUsuario).entrySet()) {
+            List<TareaData> coincidentes = entry.getValue().stream()
+                    .filter(tarea -> tarea.getTitulo().toLowerCase(Locale.ROOT).contains(terminoNormalizado))
+                    .collect(Collectors.toList());
+            if (!coincidentes.isEmpty()) {
+                resultado.put(entry.getKey(), coincidentes);
+            }
+        }
+        return resultado;
+    }
+
+    @Transactional(readOnly = true)
     public List<TareaData> buscarTareasUsuario(Long idUsuario, String termino) {
         if (termino == null) {
             throw new TareaServiceException("La consulta no puede ser nula");

@@ -1670,4 +1670,34 @@ public class TareaServiceTest {
         // THEN: las tareas de ese equipo ya no aparecen en las tareas asignadas del usuario
         assertThat(tareaService.tareasEquipoAsignadasPorEquipo(colaboradorId)).isEmpty();
     }
+
+    @Test
+    public void buscarTareasEquipoAsignadasPorEquipoFiltraYOcultaEquiposSinCoincidencias() {
+        // GIVEN: un usuario con tareas de equipo asignadas en dos equipos distintos
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail("usuario@ua");
+        usuario.setPassword("123");
+        Long usuarioId = usuarioService.registrar(usuario).getId();
+
+        EquipoData equipoApi = equipoService.crearEquipo("Equipo API", usuarioId);
+        EquipoData equipoMovil = equipoService.crearEquipo("Equipo Movil", usuarioId);
+
+        tareaService.nuevaTareaEquipo(equipoApi.getId(), usuarioId, "Diseñar endpoint login", "Pendiente", "Alta", "High", 45, usuarioId);
+        tareaService.nuevaTareaEquipo(equipoApi.getId(), usuarioId, "Optimizar consultas", "En progreso", "Moderada", "Medium", 30, usuarioId);
+        tareaService.nuevaTareaEquipo(equipoMovil.getId(), usuarioId, "Actualizar iconos", "Pendiente", "Baja", "Low", 15, usuarioId);
+
+        // WHEN: buscamos con espacios exteriores y mayúsculas el término "  LOGIN  "
+        Map<EquipoData, List<TareaData>> filtradas =
+                tareaService.buscarTareasEquipoAsignadasPorEquipo(usuarioId, "  LOGIN  ");
+
+        // THEN: solo aparece el equipo con coincidencias y las tareas que coinciden; término nulo lanza excepción
+        assertThat(filtradas).containsOnlyKeys(equipoApi);
+        assertThat(filtradas.get(equipoApi))
+                .extracting(TareaData::getTitulo)
+                .containsExactly("Diseñar endpoint login");
+
+        assertThatThrownBy(() -> tareaService.buscarTareasEquipoAsignadasPorEquipo(usuarioId, null))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessageContaining("consulta");
+    }
 }
