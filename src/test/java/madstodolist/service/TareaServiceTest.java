@@ -1588,4 +1588,36 @@ public class TareaServiceTest {
         // THEN: la tarea y el bloque del equipo desaparecen de sus tareas de equipo asignadas
         assertThat(tareaService.tareasEquipoAsignadasPorEquipo(usuarioId)).isEmpty();
     }
+
+    @Test
+    public void reasignarTareaDeEquipoAOtroMiembroActualizaAmbasVistasDeTareasAsignadas() {
+        // GIVEN: un equipo con propietario y colaborador, con una tarea asignada inicialmente al propietario
+        UsuarioData propietario = new UsuarioData();
+        propietario.setEmail("propietario@ua");
+        propietario.setPassword("123");
+        Long propietarioId = usuarioService.registrar(propietario).getId();
+
+        UsuarioData colaborador = new UsuarioData();
+        colaborador.setEmail("colaborador@ua");
+        colaborador.setPassword("456");
+        Long colaboradorId = usuarioService.registrar(colaborador).getId();
+
+        EquipoData equipo = equipoService.crearEquipo("Equipo Frontend", propietarioId);
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), colaboradorId);
+
+        TareaData tarea = tareaService.nuevaTareaEquipo(
+                equipo.getId(), propietarioId, "Maquetar vista", "Pendiente", "Moderada", "High", 50, propietarioId);
+
+        assertThat(tareaService.tareasEquipoAsignadasPorEquipo(propietarioId).get(equipo))
+                .extracting(TareaData::getId).containsExactly(tarea.getId());
+        assertThat(tareaService.tareasEquipoAsignadasPorEquipo(colaboradorId)).isEmpty();
+
+        // WHEN: reasignamos la tarea al colaborador
+        tareaService.asignarTareaEquipo(equipo.getId(), propietarioId, tarea.getId(), colaboradorId);
+
+        // THEN: desaparece del propietario y aparece en las tareas de equipo asignadas del colaborador
+        assertThat(tareaService.tareasEquipoAsignadasPorEquipo(propietarioId)).isEmpty();
+        assertThat(tareaService.tareasEquipoAsignadasPorEquipo(colaboradorId).get(equipo))
+                .extracting(TareaData::getId).containsExactly(tarea.getId());
+    }
 }
