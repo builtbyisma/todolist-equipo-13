@@ -7,6 +7,7 @@ import madstodolist.repository.TareaRepository;
 import madstodolist.model.Usuario;
 import madstodolist.repository.EquipoRepository;
 import madstodolist.repository.UsuarioRepository;
+import madstodolist.dto.EquipoData;
 import madstodolist.dto.TareaData;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -19,6 +20,7 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -225,6 +227,49 @@ public class TareaService {
     @Transactional(readOnly = true)
     public Map<String, List<TareaData>> tareasEquipoPorEstado(Long idEquipo, Long idUsuario) {
         return agruparTareasPorEstado(tareasEquipo(idEquipo, idUsuario));
+    }
+
+    @Transactional(readOnly = true)
+    public Map<EquipoData, List<TareaData>> tareasEquipoAsignadasPorEquipo(Long idUsuario) {
+        if (idUsuario == null) {
+            throw new TareaServiceException("El identificador del usuario es obligatorio");
+        }
+        Usuario usuario = usuarioRepository.findById(idUsuario)
+                .orElseThrow(() -> new TareaServiceException("Usuario " + idUsuario + " no existe al listar tareas de equipo"));
+
+        List<Tarea> tareasAsignadas = tareaRepository.findByUsuario_IdAndEquipoIsNotNull(idUsuario).stream()
+                .filter(tarea -> tarea.getEquipo() != null && tarea.getEquipo().getRolUsuario(usuario) != null)
+                .sorted(Comparator
+                        .comparing((Tarea tarea) -> tarea.getEquipo().getNombre(), String.CASE_INSENSITIVE_ORDER)
+                        .thenComparing(tarea -> tarea.getEquipo().getId())
+                        .thenComparing(Tarea::getId))
+                .collect(Collectors.toList());
+
+        Map<EquipoData, List<TareaData>> tareasPorEquipo = new LinkedHashMap<>();
+        for (Tarea tarea : tareasAsignadas) {
+            EquipoData equipoData = modelMapper.map(tarea.getEquipo(), EquipoData.class);
+            tareasPorEquipo.computeIfAbsent(equipoData, k -> new ArrayList<>())
+                    .add(tareaData(tarea));
+        }
+        return tareasPorEquipo;
+    }
+
+    @Transactional(readOnly = true)
+    public Map<EquipoData, List<TareaData>> buscarTareasEquipoAsignadasPorEquipo(Long idUsuario, String termino) {
+        if (termino == null) {
+            throw new TareaServiceException("La consulta no puede ser nula");
+        }
+        String terminoNormalizado = termino.trim().toLowerCase(Locale.ROOT);
+        Map<EquipoData, List<TareaData>> resultado = new LinkedHashMap<>();
+        for (Map.Entry<EquipoData, List<TareaData>> entry : tareasEquipoAsignadasPorEquipo(idUsuario).entrySet()) {
+            List<TareaData> coincidentes = entry.getValue().stream()
+                    .filter(tarea -> tarea.getTitulo().toLowerCase(Locale.ROOT).contains(terminoNormalizado))
+                    .collect(Collectors.toList());
+            if (!coincidentes.isEmpty()) {
+                resultado.put(entry.getKey(), coincidentes);
+            }
+        }
+        return resultado;
     }
 
     @Transactional(readOnly = true)

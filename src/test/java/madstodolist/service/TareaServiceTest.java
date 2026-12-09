@@ -1435,6 +1435,276 @@ public class TareaServiceTest {
     }
 
     @Test
+    public void tareasEquipoAsignadasPorEquipoVacioCuandoUsuarioNoTieneTareasDeEquipo() {
+        // GIVEN: un usuario con tareas personales que pertenece a un equipo sin tareas asignadas a él
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        equipoService.crearEquipo("Equipo Sin Tareas", usuarioId);
+
+        // WHEN: consultamos las tareas de equipo asignadas agrupadas por equipo
+        Map<EquipoData, List<TareaData>> tareasEquipo = tareaService.tareasEquipoAsignadasPorEquipo(usuarioId);
+
+        // THEN: el mapa de tareas de equipo está vacío y las tareas personales siguen intactas
+        assertThat(tareasEquipo).isEmpty();
+        assertThat(tareaService.allTareasUsuario(usuarioId))
+                .extracting(TareaData::getTitulo)
+                .containsExactly("Lavar coche", "Renovar DNI");
+    }
+
+    @Test
+    public void tareasEquipoAsignadasPorEquipoDeUsuarioInexistenteONuloLanzaExcepcion() {
+        // GIVEN: un identificador de usuario que no existe
+        Long usuarioInexistenteId = -1L;
+
+        // WHEN / THEN: consultar tareas de equipo asignadas lanza TareaServiceException
+        assertThatThrownBy(() -> tareaService.tareasEquipoAsignadasPorEquipo(usuarioInexistenteId))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessageContaining("Usuario " + usuarioInexistenteId + " no existe");
+        assertThatThrownBy(() -> tareaService.tareasEquipoAsignadasPorEquipo(null))
+                .isInstanceOf(TareaServiceException.class);
+    }
+
+    @Test
+    public void tareasEquipoAsignadasAgrupadasYOrdenadasEnMultiplesEquipos() {
+        // GIVEN: un usuario con tareas asignadas en dos equipos creados en orden inverso al alfabético
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail("usuario@ua");
+        usuario.setPassword("123");
+        Long usuarioId = usuarioService.registrar(usuario).getId();
+
+        EquipoData equipoZeta = equipoService.crearEquipo("Equipo Zeta", usuarioId);
+        EquipoData equipoAlfa = equipoService.crearEquipo("Equipo Alfa", usuarioId);
+
+        TareaData zeta1 = tareaService.nuevaTareaEquipo(
+                equipoZeta.getId(), usuarioId, "Configurar CI", "En progreso", "Alta", "High", 60, usuarioId);
+        TareaData alfa1 = tareaService.nuevaTareaEquipo(
+                equipoAlfa.getId(), usuarioId, "Diseñar BD", "Pendiente", "Moderada", "Critical", 90, usuarioId);
+        TareaData alfa2 = tareaService.nuevaTareaEquipo(
+                equipoAlfa.getId(), usuarioId, "Documentar API", "Completada", "Baja", "Low", 30, usuarioId);
+
+        // WHEN: consultamos las tareas de equipo asignadas agrupadas por equipo
+        Map<EquipoData, List<TareaData>> agrupadas = tareaService.tareasEquipoAsignadasPorEquipo(usuarioId);
+
+        // THEN: los equipos aparecen ordenados alfabéticamente y cada grupo mantiene sus tareas y atributos
+        assertThat(agrupadas.keySet())
+                .extracting(EquipoData::getNombre)
+                .containsExactly("Equipo Alfa", "Equipo Zeta");
+
+        List<TareaData> tareasAlfa = agrupadas.get(equipoAlfa);
+        assertThat(tareasAlfa).extracting(TareaData::getId).containsExactly(alfa1.getId(), alfa2.getId());
+        assertThat(tareasAlfa.get(0).getTitulo()).isEqualTo("Diseñar BD");
+        assertThat(tareasAlfa.get(0).getEstado()).isEqualTo("Pendiente");
+        assertThat(tareasAlfa.get(0).getDificultad()).isEqualTo("Moderada");
+        assertThat(tareasAlfa.get(0).getPrioridad()).isEqualTo("Critical");
+        assertThat(tareasAlfa.get(0).getDuracion()).isEqualTo(90);
+        assertThat(tareasAlfa.get(0).getEquipoId()).isEqualTo(equipoAlfa.getId());
+        assertThat(tareasAlfa.get(0).getUsuarioId()).isEqualTo(usuarioId);
+
+        List<TareaData> tareasZeta = agrupadas.get(equipoZeta);
+        assertThat(tareasZeta).extracting(TareaData::getId).containsExactly(zeta1.getId());
+        assertThat(tareasZeta.get(0).getTitulo()).isEqualTo("Configurar CI");
+        assertThat(tareasZeta.get(0).getEstado()).isEqualTo("En progreso");
+        assertThat(tareasZeta.get(0).getEquipoId()).isEqualTo(equipoZeta.getId());
+    }
+
+    @Test
+    public void tareasEquipoAsignadasExcluyeTareasSinAsignarDeOtrosUsuariosYPersonales() {
+        // GIVEN: dos miembros en un equipo con tareas personales, sin asignar, ajenas y asignadas al usuario actual
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail("usuario@ua");
+        usuario.setPassword("123");
+        Long usuarioId = usuarioService.registrar(usuario).getId();
+
+        UsuarioData otro = new UsuarioData();
+        otro.setEmail("otro@ua");
+        otro.setPassword("456");
+        Long otroId = usuarioService.registrar(otro).getId();
+
+        EquipoData equipo = equipoService.crearEquipo("Equipo Backend", usuarioId);
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), otroId);
+
+        tareaService.nuevaTareaUsuario(usuarioId, "Tarea personal", "Pendiente", "Trivial", "Low", 10);
+        tareaService.nuevaTareaEquipo(equipo.getId(), usuarioId, "Tarea sin asignar", "Pendiente", "Baja", "Low", 15, null);
+        tareaService.nuevaTareaEquipo(equipo.getId(), usuarioId, "Tarea de otro miembro", "En progreso", "Alta", "High", 45, otroId);
+        TareaData tareaPropia = tareaService.nuevaTareaEquipo(
+                equipo.getId(), usuarioId, "Tarea asignada al usuario", "Pendiente", "Moderada", "Medium", 30, usuarioId);
+
+        // WHEN: consultamos las tareas de equipo asignadas al usuario actual
+        Map<EquipoData, List<TareaData>> agrupadas = tareaService.tareasEquipoAsignadasPorEquipo(usuarioId);
+
+        // THEN: solo aparece la tarea de equipo asignada al usuario actual
+        assertThat(agrupadas).containsOnlyKeys(equipo);
+        assertThat(agrupadas.get(equipo))
+                .extracting(TareaData::getId)
+                .containsExactly(tareaPropia.getId());
+    }
+
+    @Test
+    public void equiposSinTareasAsignadasAlUsuarioNoAparecenEnElMapa() {
+        // GIVEN: un usuario que pertenece a tres equipos, pero solo tiene tareas asignadas en dos de ellos
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail("usuario@ua");
+        usuario.setPassword("123");
+        Long usuarioId = usuarioService.registrar(usuario).getId();
+
+        UsuarioData companero = new UsuarioData();
+        companero.setEmail("companero@ua");
+        companero.setPassword("456");
+        Long companeroId = usuarioService.registrar(companero).getId();
+
+        EquipoData equipoUno = equipoService.crearEquipo("Equipo Uno", usuarioId);
+        EquipoData equipoDos = equipoService.crearEquipo("Equipo Dos", usuarioId);
+        EquipoData equipoTres = equipoService.crearEquipo("Equipo Tres", usuarioId);
+        equipoService.añadirUsuarioAEquipo(equipoTres.getId(), companeroId);
+
+        tareaService.nuevaTareaEquipo(equipoUno.getId(), usuarioId, "Tarea en Uno", "Pendiente", "Baja", "Low", 20, usuarioId);
+        tareaService.nuevaTareaEquipo(equipoDos.getId(), usuarioId, "Tarea en Dos", "En progreso", "Moderada", "Medium", 40, usuarioId);
+        tareaService.nuevaTareaEquipo(equipoTres.getId(), usuarioId, "Tarea sin asignar en Tres", "Pendiente", "Trivial", "Low", 10, null);
+        tareaService.nuevaTareaEquipo(equipoTres.getId(), usuarioId, "Tarea del companero en Tres", "Pendiente", "Alta", "High", 30, companeroId);
+
+        // WHEN: consultamos las tareas de equipo asignadas al usuario
+        Map<EquipoData, List<TareaData>> agrupadas = tareaService.tareasEquipoAsignadasPorEquipo(usuarioId);
+
+        // THEN: Equipo Tres no aparece como bloque vacío en el mapa
+        assertThat(agrupadas.keySet())
+                .extracting(EquipoData::getNombre)
+                .containsExactly("Equipo Dos", "Equipo Uno");
+        assertThat(agrupadas).doesNotContainKey(equipoTres);
+    }
+
+    @Test
+    public void desasignarTareaDeEquipoLaEliminaDeTareasAsignadasDelUsuario() {
+        // GIVEN: un usuario con una tarea asignada en un equipo
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail("usuario@ua");
+        usuario.setPassword("123");
+        Long usuarioId = usuarioService.registrar(usuario).getId();
+
+        EquipoData equipo = equipoService.crearEquipo("Equipo QA", usuarioId);
+        TareaData tarea = tareaService.nuevaTareaEquipo(
+                equipo.getId(), usuarioId, "Escribir tests", "Pendiente", "Baja", "Medium", 25, usuarioId);
+
+        assertThat(tareaService.tareasEquipoAsignadasPorEquipo(usuarioId)).containsKey(equipo);
+
+        // WHEN: desasignamos la tarea del usuario
+        tareaService.asignarTareaEquipo(equipo.getId(), usuarioId, tarea.getId(), null);
+
+        // THEN: la tarea y el bloque del equipo desaparecen de sus tareas de equipo asignadas
+        assertThat(tareaService.tareasEquipoAsignadasPorEquipo(usuarioId)).isEmpty();
+    }
+
+    @Test
+    public void reasignarTareaDeEquipoAOtroMiembroActualizaAmbasVistasDeTareasAsignadas() {
+        // GIVEN: un equipo con propietario y colaborador, con una tarea asignada inicialmente al propietario
+        UsuarioData propietario = new UsuarioData();
+        propietario.setEmail("propietario@ua");
+        propietario.setPassword("123");
+        Long propietarioId = usuarioService.registrar(propietario).getId();
+
+        UsuarioData colaborador = new UsuarioData();
+        colaborador.setEmail("colaborador@ua");
+        colaborador.setPassword("456");
+        Long colaboradorId = usuarioService.registrar(colaborador).getId();
+
+        EquipoData equipo = equipoService.crearEquipo("Equipo Frontend", propietarioId);
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), colaboradorId);
+
+        TareaData tarea = tareaService.nuevaTareaEquipo(
+                equipo.getId(), propietarioId, "Maquetar vista", "Pendiente", "Moderada", "High", 50, propietarioId);
+
+        assertThat(tareaService.tareasEquipoAsignadasPorEquipo(propietarioId).get(equipo))
+                .extracting(TareaData::getId).containsExactly(tarea.getId());
+        assertThat(tareaService.tareasEquipoAsignadasPorEquipo(colaboradorId)).isEmpty();
+
+        // WHEN: reasignamos la tarea al colaborador
+        tareaService.asignarTareaEquipo(equipo.getId(), propietarioId, tarea.getId(), colaboradorId);
+
+        // THEN: desaparece del propietario y aparece en las tareas de equipo asignadas del colaborador
+        assertThat(tareaService.tareasEquipoAsignadasPorEquipo(propietarioId)).isEmpty();
+        assertThat(tareaService.tareasEquipoAsignadasPorEquipo(colaboradorId).get(equipo))
+                .extracting(TareaData::getId).containsExactly(tarea.getId());
+    }
+
+    @Test
+    public void eliminarTareaDeEquipoLaEliminaDeTareasAsignadasDelUsuario() {
+        // GIVEN: un equipo con propietario y una tarea asignada al propio propietario
+        UsuarioData propietario = new UsuarioData();
+        propietario.setEmail("propietario@ua");
+        propietario.setPassword("123");
+        Long propietarioId = usuarioService.registrar(propietario).getId();
+
+        EquipoData equipo = equipoService.crearEquipo("Equipo DevOps", propietarioId);
+        TareaData tarea = tareaService.nuevaTareaEquipo(
+                equipo.getId(), propietarioId, "Desplegar entorno", "Pendiente", "Alta", "Critical", 60, propietarioId);
+
+        assertThat(tareaService.tareasEquipoAsignadasPorEquipo(propietarioId).get(equipo))
+                .extracting(TareaData::getId).containsExactly(tarea.getId());
+
+        // WHEN: el propietario elimina la tarea del equipo
+        tareaService.eliminarTareaEquipo(equipo.getId(), propietarioId, tarea.getId());
+
+        // THEN: la tarea desaparece de las tareas de equipo asignadas del usuario
+        assertThat(tareaService.tareasEquipoAsignadasPorEquipo(propietarioId)).isEmpty();
+    }
+
+    @Test
+    public void usuarioEliminadoDeEquipoNoVeTareasDeEseEquipoEnSusTareasAsignadas() {
+        // GIVEN: un colaborador asignado a una tarea en un equipo del que luego es eliminado
+        UsuarioData propietario = new UsuarioData();
+        propietario.setEmail("propietario@ua");
+        propietario.setPassword("123");
+        Long propietarioId = usuarioService.registrar(propietario).getId();
+
+        UsuarioData colaborador = new UsuarioData();
+        colaborador.setEmail("colaborador@ua");
+        colaborador.setPassword("456");
+        Long colaboradorId = usuarioService.registrar(colaborador).getId();
+
+        EquipoData equipo = equipoService.crearEquipo("Equipo Seguridad", propietarioId);
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), colaboradorId);
+
+        tareaService.nuevaTareaEquipo(
+                equipo.getId(), propietarioId, "Revisar permisos", "Pendiente", "Alta", "High", 40, colaboradorId);
+
+        assertThat(tareaService.tareasEquipoAsignadasPorEquipo(colaboradorId)).containsKey(equipo);
+
+        // WHEN: el propietario elimina al colaborador del equipo
+        equipoService.eliminarMiembroDeEquipo(equipo.getId(), propietarioId, colaboradorId);
+
+        // THEN: las tareas de ese equipo ya no aparecen en las tareas asignadas del usuario
+        assertThat(tareaService.tareasEquipoAsignadasPorEquipo(colaboradorId)).isEmpty();
+    }
+
+    @Test
+    public void buscarTareasEquipoAsignadasPorEquipoFiltraYOcultaEquiposSinCoincidencias() {
+        // GIVEN: un usuario con tareas de equipo asignadas en dos equipos distintos
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail("usuario@ua");
+        usuario.setPassword("123");
+        Long usuarioId = usuarioService.registrar(usuario).getId();
+
+        EquipoData equipoApi = equipoService.crearEquipo("Equipo API", usuarioId);
+        EquipoData equipoMovil = equipoService.crearEquipo("Equipo Movil", usuarioId);
+
+        tareaService.nuevaTareaEquipo(equipoApi.getId(), usuarioId, "Diseñar endpoint login", "Pendiente", "Alta", "High", 45, usuarioId);
+        tareaService.nuevaTareaEquipo(equipoApi.getId(), usuarioId, "Optimizar consultas", "En progreso", "Moderada", "Medium", 30, usuarioId);
+        tareaService.nuevaTareaEquipo(equipoMovil.getId(), usuarioId, "Actualizar iconos", "Pendiente", "Baja", "Low", 15, usuarioId);
+
+        // WHEN: buscamos con espacios exteriores y mayúsculas el término "  LOGIN  "
+        Map<EquipoData, List<TareaData>> filtradas =
+                tareaService.buscarTareasEquipoAsignadasPorEquipo(usuarioId, "  LOGIN  ");
+
+        // THEN: solo aparece el equipo con coincidencias y las tareas que coinciden; término nulo lanza excepción
+        assertThat(filtradas).containsOnlyKeys(equipoApi);
+        assertThat(filtradas.get(equipoApi))
+                .extracting(TareaData::getTitulo)
+                .containsExactly("Diseñar endpoint login");
+
+        assertThatThrownBy(() -> tareaService.buscarTareasEquipoAsignadasPorEquipo(usuarioId, null))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessageContaining("consulta");
+    }
+
+    @Test
     public void crearTareaPersonalConFechaLimiteLaGuardaEnBD() {
         // GIVEN: un usuario registrado
         Long usuarioId = addUsuarioTareasBD().get("usuarioId");
