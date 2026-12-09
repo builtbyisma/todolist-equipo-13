@@ -287,7 +287,7 @@
                                 <th>Prioridad</th>
                                 <th>Duración</th>
                                 <th>Fecha límite</th>
-                                <th class="text-end" style="width: 170px;">Acción</th>
+                                <th class="text-end" style="width: 140px;">Acción</th>
                             </tr>
                             </thead>
                             <tbody>
@@ -321,10 +321,6 @@
                                         <a class="btn td-icon-btn td-icon-btn-view" title="Ver detalle" aria-label="Ver detalle"
                                            th:href="@{/tareas/{id}(id=${tarea.id},origen='mis-tareas')}">
                                             <i class="bi bi-eye"></i>
-                                        </a>
-                                        <a class="btn td-icon-btn" title="Ir al equipo" aria-label="Ir al equipo"
-                                           th:href="@{/equipos/{id}/tareas(id=${equipo.id})}">
-                                            <i class="bi bi-people"></i>
                                         </a>
                                         <a th:if="${puedeGestionar}"
                                            class="btn td-icon-btn td-icon-btn-edit" title="Editar tarea de equipo" aria-label="Editar tarea de equipo"
