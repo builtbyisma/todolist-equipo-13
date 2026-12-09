@@ -18,7 +18,8 @@ public class FotoPerfilService {
 
     @Transactional
     public void guardarFoto(Long usuarioId, byte[] contenido) {
-        Usuario usuario = usuarioRepository.findById(usuarioId).orElse(null);
+        Usuario usuario = usuarioRepository.findById(usuarioId)
+                .orElseThrow(() -> new FotoPerfilServiceException("El usuario no existe"));
         // Si el usuario ya tiene foto se sustituye su contenido
         FotoPerfil foto = fotoPerfilRepository.findById(usuarioId)
                 .orElseGet(() -> new FotoPerfil(usuario, contenido));

@@ -1,6 +1,7 @@
 package madstodolist.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
@@ -79,5 +80,18 @@ public class FotoPerfilServiceTest {
         FotoPerfil foto = fotoPerfilRepository.findById(usuarioId).orElse(null);
         assertThat(foto).isNotNull();
         assertThat(foto.getContenido()).isEqualTo(nuevaImagen);
+    }
+
+    @Test
+    public void guardarFotoPerfilDeUsuarioInexistenteLanzaExcepcion() throws IOException {
+        // GIVEN
+        // Una imagen y un identificador que no corresponde a ningún usuario
+        byte[] imagen = crearImagen("png", 1);
+
+        // WHEN, THEN
+        // Se lanza una excepción indicando el motivo
+        assertThatThrownBy(() -> fotoPerfilService.guardarFoto(Long.MAX_VALUE, imagen))
+                .isInstanceOf(FotoPerfilServiceException.class)
+                .hasMessage("El usuario no existe");
     }
 }
