@@ -1534,4 +1534,37 @@ public class TareaServiceTest {
                 .extracting(TareaData::getId)
                 .containsExactly(tareaPropia.getId());
     }
+
+    @Test
+    public void equiposSinTareasAsignadasAlUsuarioNoAparecenEnElMapa() {
+        // GIVEN: un usuario que pertenece a tres equipos, pero solo tiene tareas asignadas en dos de ellos
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail("usuario@ua");
+        usuario.setPassword("123");
+        Long usuarioId = usuarioService.registrar(usuario).getId();
+
+        UsuarioData companero = new UsuarioData();
+        companero.setEmail("companero@ua");
+        companero.setPassword("456");
+        Long companeroId = usuarioService.registrar(companero).getId();
+
+        EquipoData equipoUno = equipoService.crearEquipo("Equipo Uno", usuarioId);
+        EquipoData equipoDos = equipoService.crearEquipo("Equipo Dos", usuarioId);
+        EquipoData equipoTres = equipoService.crearEquipo("Equipo Tres", usuarioId);
+        equipoService.añadirUsuarioAEquipo(equipoTres.getId(), companeroId);
+
+        tareaService.nuevaTareaEquipo(equipoUno.getId(), usuarioId, "Tarea en Uno", "Pendiente", "Baja", "Low", 20, usuarioId);
+        tareaService.nuevaTareaEquipo(equipoDos.getId(), usuarioId, "Tarea en Dos", "En progreso", "Moderada", "Medium", 40, usuarioId);
+        tareaService.nuevaTareaEquipo(equipoTres.getId(), usuarioId, "Tarea sin asignar en Tres", "Pendiente", "Trivial", "Low", 10, null);
+        tareaService.nuevaTareaEquipo(equipoTres.getId(), usuarioId, "Tarea del companero en Tres", "Pendiente", "Alta", "High", 30, companeroId);
+
+        // WHEN: consultamos las tareas de equipo asignadas al usuario
+        Map<EquipoData, List<TareaData>> agrupadas = tareaService.tareasEquipoAsignadasPorEquipo(usuarioId);
+
+        // THEN: Equipo Tres no aparece como bloque vacío en el mapa
+        assertThat(agrupadas.keySet())
+                .extracting(EquipoData::getNombre)
+                .containsExactly("Equipo Dos", "Equipo Uno");
+        assertThat(agrupadas).doesNotContainKey(equipoTres);
+    }
 }
