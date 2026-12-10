@@ -3,11 +3,22 @@ package madstodolist.service;
 public class PomodoroTimer {
 
     public enum Periodo {
-        TRABAJO
+        TRABAJO(25 * 60),
+        DESCANSO_CORTO(5 * 60);
+
+        private final int segundos;
+
+        Periodo(int segundos) {
+            this.segundos = segundos;
+        }
+
+        public int getSegundos() {
+            return segundos;
+        }
     }
 
-    private final Periodo periodoActual = Periodo.TRABAJO;
-    private int segundosRestantes = 25 * 60;
+    private Periodo periodoActual = Periodo.TRABAJO;
+    private int segundosRestantes = periodoActual.getSegundos();
     private boolean enMarcha;
 
     public Periodo getPeriodoActual() {
@@ -28,6 +39,12 @@ public class PomodoroTimer {
 
     public void reanudar() {
         enMarcha = true;
+    }
+
+    public void completarPeriodo() {
+        enMarcha = false;
+        periodoActual = Periodo.DESCANSO_CORTO;
+        segundosRestantes = periodoActual.getSegundos();
     }
 
     public void tick() {
