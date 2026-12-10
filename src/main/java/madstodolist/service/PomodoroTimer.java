@@ -22,6 +22,10 @@ public class PomodoroTimer {
         enMarcha = true;
     }
 
+    public void pausar() {
+        enMarcha = false;
+    }
+
     public void tick() {
         if (enMarcha) {
             segundosRestantes--;
