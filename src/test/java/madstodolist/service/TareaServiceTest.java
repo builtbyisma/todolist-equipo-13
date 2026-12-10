@@ -1959,4 +1959,23 @@ public class TareaServiceTest {
         assertThat(tareaBD.getDuracion()).isEqualTo(75);
         assertThat(tareaBD.getFechaLimite()).isEqualTo(fechaLimite);
     }
+
+    @Test
+    public void modificarTareaSinIndicarDescripcionConservaLaDescripcionExistente() {
+        // GIVEN: una tarea personal con descripción persistida
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        TareaData creada = tareaService.nuevaTareaUsuario(
+                usuarioId, "Preparar examen", "Pendiente", "Alta", "High", 120,
+                LocalDate.of(2026, 12, 30), "Temas 1 a 5 completos.");
+
+        // WHEN: modificamos la tarea con sobrecarga sin descripción y luego cambiamos su estado
+        tareaService.modificaTarea(creada.getId(), "Preparar examen final", "En progreso", "Alta", "High", 150);
+        tareaService.cambiarEstadoTarea(usuarioId, creada.getId(), "Completada");
+
+        // THEN: la descripción original se conserva intacta
+        TareaData tareaBD = tareaService.findById(creada.getId());
+        assertThat(tareaBD.getTitulo()).isEqualTo("Preparar examen final");
+        assertThat(tareaBD.getEstado()).isEqualTo("Completada");
+        assertThat(tareaBD.getDescripcion()).isEqualTo("Temas 1 a 5 completos.");
+    }
 }
