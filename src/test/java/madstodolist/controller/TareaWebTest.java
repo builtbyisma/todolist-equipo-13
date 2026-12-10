@@ -584,6 +584,54 @@ public class TareaWebTest {
     }
 
     @Test
+    public void soloPropietarioPuedeEliminarTareaDesdeElEquipo() throws Exception {
+        UsuarioData propietario = new UsuarioData();
+        propietario.setEmail("propietario@ua");
+        propietario.setPassword("123");
+        propietario = usuarioService.registrar(propietario);
+        UsuarioData coordinador = new UsuarioData();
+        coordinador.setEmail("coordinador@ua");
+        coordinador.setPassword("456");
+        coordinador = usuarioService.registrar(coordinador);
+        EquipoData equipo = equipoService.crearEquipo("Proyecto", propietario.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), coordinador.getId());
+        equipoService.asignarRolCoordinador(equipo.getId(), propietario.getId(), coordinador.getId());
+        TareaData tarea = tareaService.nuevaTareaEquipo(
+                equipo.getId(), propietario.getId(), "Tarea eliminable", "Pendiente", "Trivial", "Low", 0);
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(propietario.getId());
+        mockMvc.perform(get("/equipos/" + equipo.getId() + "/tareas"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(">Acciones</th>")))
+                .andExpect(content().string(containsString("class=\"td-team-task-actions\" data-label=\"Acciones\"")))
+                .andExpect(content().string(containsString("class=\"td-team-task-action-buttons\"")))
+                .andExpect(content().string(containsString("td-team-action-preview")))
+                .andExpect(content().string(containsString("td-team-action-edit")))
+                .andExpect(content().string(containsString("td-team-action-delete")))
+                .andExpect(content().string(containsString("title=\"Previsualizar tarea\"")))
+                .andExpect(content().string(containsString("title=\"Modificar tarea\"")))
+                .andExpect(content().string(containsString("title=\"Eliminar tarea\"")))
+                .andExpect(content().string(containsString("id=\"modalEliminarTareaEquipo\"")));
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(coordinador.getId());
+        mockMvc.perform(get("/equipos/" + equipo.getId() + "/tareas"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("title=\"Eliminar tarea\""))))
+                .andExpect(content().string(not(containsString("id=\"modalEliminarTareaEquipo\""))));
+        mockMvc.perform(post("/equipos/" + equipo.getId() + "/tareas/" + tarea.getId() + "/eliminar"))
+                .andExpect(status().isForbidden())
+                .andExpect(status().reason("No tienes permiso para gestionar tareas de este equipo"));
+        assertThat(tareaService.findById(tarea.getId())).isNotNull();
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(propietario.getId());
+        mockMvc.perform(post("/equipos/" + equipo.getId() + "/tareas/" + tarea.getId() + "/eliminar"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/equipos/" + equipo.getId() + "/tareas"))
+                .andExpect(flash().attribute("mensaje", "Tarea eliminada correctamente"));
+        assertThat(tareaService.findById(tarea.getId())).isNull();
+    }
+
+    @Test
     public void colaboradorNoPuedeEditarTareaDeEquipoDesdePeticionDirecta() throws Exception {
         UsuarioData propietario = new UsuarioData();
         propietario.setEmail("propietario@ua");

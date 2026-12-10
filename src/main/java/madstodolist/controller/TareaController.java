@@ -193,18 +193,13 @@ public class TareaController {
         EquipoData equipo = equipoExistente(idEquipo);
         RolEquipo rol = rolDelUsuarioEnEquipo(idEquipo, usuario.getId());
         List<TareaData> tareas = tareaService.tareasEquipo(idEquipo, usuario.getId());
-        Map<Long, String> nombresMiembros = new HashMap<>();
-        for (UsuarioData miembro : equipoService.usuariosEquipo(idEquipo)) {
-            String nombreVisible = miembro.getNombre() == null || miembro.getNombre().trim().isEmpty()
-                    ? miembro.getEmail() : miembro.getNombre();
-            nombresMiembros.put(miembro.getId(), nombreVisible);
-        }
         model.addAttribute("usuario", usuario);
         model.addAttribute("equipo", equipo);
         model.addAttribute("tareas", tareas);
         model.addAttribute("puedeGestionarTareas", puedeGestionarTareas(rol));
         model.addAttribute("puedeAsignarsePropio", rol == RolEquipo.COLABORADOR);
-        model.addAttribute("nombresMiembros", nombresMiembros);
+        model.addAttribute("puedeEliminarTareas", rol == RolEquipo.PROPIETARIO);
+        model.addAttribute("nombresMiembros", nombresMiembrosEquipo(idEquipo));
         return "listaTareasEquipo";
     }
 
@@ -292,6 +287,20 @@ public class TareaController {
                 tareaData.getEstado(), tareaData.getDificultad(), tareaData.getPrioridad(),
                 tareaData.getDuracion(), tarea.getUsuarioId());
         flash.addFlashAttribute("mensaje", "Tarea modificada correctamente");
+        return "redirect:/equipos/" + idEquipo + "/tareas";
+    }
+
+    @PostMapping("/equipos/{id}/tareas/{idTarea}/eliminar")
+    public String eliminarTareaEquipo(@PathVariable("id") Long idEquipo,
+                                      @PathVariable("idTarea") Long idTarea,
+                                      RedirectAttributes flash) {
+        UsuarioData usuario = usuarioActual();
+        equipoExistente(idEquipo);
+        comprobarPermisoEliminarTareaEquipo(rolDelUsuarioEnEquipo(idEquipo, usuario.getId()));
+        tareaDeEquipo(idEquipo, idTarea);
+
+        tareaService.eliminarTareaEquipo(idEquipo, usuario.getId(), idTarea);
+        flash.addFlashAttribute("mensaje", "Tarea eliminada correctamente");
         return "redirect:/equipos/" + idEquipo + "/tareas";
     }
 

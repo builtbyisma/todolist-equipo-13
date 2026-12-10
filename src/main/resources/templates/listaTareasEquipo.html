@@ -381,6 +381,21 @@
 
 <script type="text/javascript" th:if="${puedeGestionarTareas}">
     document.addEventListener('DOMContentLoaded', function () {
+        var tareasResponsive = document.querySelector('.td-team-tasks-responsive');
+        if (tareasResponsive) {
+            var tarjetaTareas = tareasResponsive.closest('.td-team-tasks-card');
+            tareasResponsive.addEventListener('shown.bs.dropdown', function (event) {
+                if (!event.target.closest('.td-team-assignee-dropdown')) return;
+                tareasResponsive.classList.add('td-team-dropdown-open');
+                if (tarjetaTareas) tarjetaTareas.classList.add('td-team-dropdown-open');
+            });
+            tareasResponsive.addEventListener('hidden.bs.dropdown', function (event) {
+                if (!event.target.closest('.td-team-assignee-dropdown')) return;
+                tareasResponsive.classList.remove('td-team-dropdown-open');
+                if (tarjetaTareas) tarjetaTareas.classList.remove('td-team-dropdown-open');
+            });
+        }
+
         var modalNueva = document.getElementById('modalNuevaTareaEquipo');
         if (modalNueva) {
             modalNueva.addEventListener('shown.bs.modal', function () {
