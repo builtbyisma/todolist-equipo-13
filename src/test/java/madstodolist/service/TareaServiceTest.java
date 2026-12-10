@@ -1844,4 +1844,34 @@ public class TareaServiceTest {
         assertThat(sinFecha).extracting(TareaData::getTitulo)
                 .containsExactly("Lavar coche", "Renovar DNI");
     }
+
+    @Test
+    public void crearTareaPersonalConTituloYDescripcionSeGuardaEnBD() {
+        // GIVEN: un usuario registrado en la BD
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        // WHEN: creamos una tarea personal con título y descripción
+        TareaData creada = tareaService.nuevaTareaUsuario(
+                usuarioId,
+                "Estudiar patrones de diseño",
+                "Pendiente",
+                "Moderada",
+                "High",
+                90,
+                LocalDate.of(2026, 12, 20),
+                "Repasar Factory, Strategy y Observer con ejemplos prácticos.");
+
+        // THEN: la descripción queda persistida en BD y asociada a la tarea
+        TareaData tareaBD = tareaService.findById(creada.getId());
+        assertThat(creada.getDescripcion())
+                .isEqualTo("Repasar Factory, Strategy y Observer con ejemplos prácticos.");
+        assertThat(tareaBD).isNotNull();
+        assertThat(tareaBD.getTitulo()).isEqualTo("Estudiar patrones de diseño");
+        assertThat(tareaBD.getDescripcion())
+                .isEqualTo("Repasar Factory, Strategy y Observer con ejemplos prácticos.");
+        assertThat(tareaService.allTareasUsuario(usuarioId))
+                .filteredOn(t -> t.getId().equals(creada.getId()))
+                .extracting(TareaData::getDescripcion)
+                .containsExactly("Repasar Factory, Strategy y Observer con ejemplos prácticos.");
+    }
 }

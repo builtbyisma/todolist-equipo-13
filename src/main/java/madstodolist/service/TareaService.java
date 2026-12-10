@@ -52,6 +52,12 @@ public class TareaService {
     @Transactional
     public TareaData nuevaTareaUsuario(Long idUsuario, String tituloTarea, String estado, String dificultad,
                                        String prioridad, Integer duracion, LocalDate fechaLimite) {
+        return nuevaTareaUsuario(idUsuario, tituloTarea, estado, dificultad, prioridad, duracion, fechaLimite, null);
+    }
+
+    @Transactional
+    public TareaData nuevaTareaUsuario(Long idUsuario, String tituloTarea, String estado, String dificultad,
+                                       String prioridad, Integer duracion, LocalDate fechaLimite, String descripcion) {
         logger.debug("Añadiendo tarea " + tituloTarea + " al usuario " + idUsuario);
         Usuario usuario = usuarioRepository.findById(idUsuario).orElse(null);
         if (usuario == null) {
@@ -63,8 +69,17 @@ public class TareaService {
         Integer duracionTarea = (duracion == null || duracion < 0) ? 0 : duracion;
         Tarea tarea = new Tarea(usuario, tituloTarea, estadoTarea, dificultadTarea, prioridadTarea, duracionTarea);
         tarea.setFechaLimite(fechaLimite);
+        tarea.setDescripcion(normalizarDescripcion(descripcion));
         tareaRepository.save(tarea);
         return modelMapper.map(tarea, TareaData.class);
+    }
+
+    private String normalizarDescripcion(String descripcion) {
+        if (descripcion == null) {
+            return null;
+        }
+        String limpia = descripcion.trim();
+        return limpia.isEmpty() ? null : limpia;
     }
 
     @Transactional
