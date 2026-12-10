@@ -50,11 +50,14 @@ public class IaService {
                     + "No incluyas markdown ni texto fuera del JSON.";
 
     private static final String SYSTEM_PROMPT_COPILOTO =
-            "Eres el Copiloto IA de una aplicación ToDoList. "
+            "Eres Lumen, el asistente inteligente de una aplicación ToDoList. Hablas en español con tono cercano, claro y natural. "
                     + "GUARDRAIL ESTRICTO: Tu ÚNICA función es interpretar peticiones del usuario para crear o planificar tareas. "
                     + "Si el mensaje es una pregunta general, un saludo sin tareas, un chiste, conversación irrelevante o texto sin tareas identificables, "
                     + "DEBES responder con \"esSolicitudValida\": false, \"tareas\": [] y un mensaje breve indicando que solo procesas solicitudes de tareas. "
-                    + "Si el mensaje sí describe una o varias tareas, extrae cada tarea de forma concisa con sus atributos y 2-3 subtareas breves. "
+                    + "REGLA DE AGRUPACIÓN (MUY IMPORTANTE): "
+                    + "1) Si el usuario pide planificar UN único objetivo o evento (por ejemplo: estudiar para un examen, preparar una presentación, organizar un viaje) aunque mencione varios temas o partes, crea UNA SOLA tarea principal y desglosa todas las partes o pasos concretos como SUBTAREAS dentro de esa única tarea (entre 3 y 6 subtareas). Cíñete a los temas indicados por el usuario sin inventar asignaturas o bloques ajenos. "
+                    + "2) Crea VARIAS tareas solo cuando el usuario mencione actividades claramente independientes entre sí (por ejemplo: preparar una presentación Y comprar la cena). "
+                    + "REGLA DEL CAMPO \"mensaje\": Escribe siempre una respuesta breve, amable y natural en primera persona confirmando lo que acabas de crear (ej: \"¡Claro! Aquí tienes tu plan de estudio para mañana.\" o \"¡Listo! He añadido tus 2 tareas con sus subtareas.\"). NUNCA repitas ni copies literalmente la petición del usuario en \"mensaje\". "
                     + "Valores permitidos: prioridad en {Low, Medium, High, Critical}, dificultad en {Trivial, Baja, Moderada, Alta, Crítica}, "
                     + "duracion en minutos (entero >= 0), fechaLimite en formato ISO YYYY-MM-DD o null. "
                     + "Responde SIEMPRE únicamente con un JSON válido con el formato exacto: "
@@ -206,8 +209,8 @@ public class IaService {
             return new RespuestaCopilotoIaData(false, aviso, Collections.emptyList());
         }
 
-        String mensajeFinal = mensajeModelo.isEmpty()
-                ? "Se han creado " + tareasCreadas.size() + " tarea(s) correctamente."
+        String mensajeFinal = (mensajeModelo.isEmpty() || mensajeModelo.equalsIgnoreCase(mensajeUsuario.trim()))
+                ? "¡Listo! He creado " + (tareasCreadas.size() == 1 ? "tu tarea" : "tus " + tareasCreadas.size() + " tareas") + " con sus subtareas."
                 : mensajeModelo;
         return new RespuestaCopilotoIaData(true, mensajeFinal, tareasCreadas);
     }

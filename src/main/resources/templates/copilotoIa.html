@@ -216,7 +216,9 @@
                         subWrap.className = 'td-lumen-subtasks';
                         var subLabel = document.createElement('div');
                         subLabel.className = 'td-lumen-subtasks-label';
-                        subLabel.textContent = subtareas.length + ' subtareas creadas';
+                        subLabel.textContent = subtareas.length === 1
+                            ? '1 subtarea creada'
+                            : (subtareas.length + ' subtareas creadas');
                         subWrap.appendChild(subLabel);
 
                         var ul = document.createElement('ul');
