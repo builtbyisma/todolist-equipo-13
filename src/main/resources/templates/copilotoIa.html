@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="fragments :: head (titulo='Copiloto IA')"></head>
+
+<body>
+<nav th:replace="fragments :: menuUsuario(${usuario})"></nav>
+
+<main class="td-page" style="max-width: 960px;">
+    <div class="td-chat-shell" id="copilotoChat">
+        <div class="td-chat-header">
+            <div class="d-flex align-items-center gap-3 min-w-0">
+                <div class="d-inline-flex align-items-center justify-content-center rounded-3 flex-shrink-0"
+                     style="width: 40px; height: 40px; background: linear-gradient(135deg, #2563eb, #7c3aed); color: #fff;">
+                    <i class="bi bi-stars fs-5"></i>
+                </div>
+                <div class="min-w-0">
+                    <h1 class="h5 mb-0 d-flex align-items-center gap-2 flex-wrap">
+                        <span>Copiloto IA</span>
+                        <span class="td-chat-model-pill" id="copilotoModeloPill">
+                            <i class="bi bi-cpu"></i>
+                            <span th:text="${modeloIa + ' · ' + proveedorIa}">granite4:3b · ollama</span>
+                        </span>
+                    </h1>
+                    <p class="text-muted small mb-0 text-truncate">
+                        Describe tus pendientes en lenguaje natural y crearé las tareas y subtareas por ti.
+                    </p>
+                </div>
+            </div>
+            <a class="btn btn-ghost btn-sm d-inline-flex align-items-center gap-1 flex-shrink-0"
+               th:href="@{/usuarios/{id}/tareas(id=${usuario.id})}">
+                <i class="bi bi-list-task"></i>
+                <span class="d-none d-sm-inline">Mis tareas</span>
+            </a>
+        </div>
+
+        <div class="td-chat-messages" id="copilotoMensajes" aria-live="polite">
+            <div class="td-chat-row td-chat-row-assistant">
+                <div class="td-chat-bubble">
+                    <div class="fw-semibold mb-1 d-flex align-items-center gap-1">
+                        <i class="bi bi-stars text-primary"></i>
+                        <span>¡Hola, <span th:text="${usuario.nombre}">usuario</span>!</span>
+                    </div>
+                    <div>
+                        Cuéntame qué tareas necesitas organizar (puedes incluir varias a la vez, prioridad o fecha límite)
+                        y las añadiré automáticamente a tu lista con su descripción y subtareas.
+                    </div>
+                    <div class="small text-muted mt-2">
+                        <i class="bi bi-shield-check me-1"></i>
+                        Solo proceso solicitudes de creación o planificación de tareas.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="td-chat-suggestions" id="copilotoSugerencias">
+            <button type="button" class="td-chat-chip"
+                    data-prompt="Tengo que preparar la presentación del viernes con prioridad alta y comprar ingredientes para la cena de hoy">
+                <i class="bi bi-lightning-charge me-1"></i>Presentación viernes + cena de hoy
+            </button>
+            <button type="button" class="td-chat-chip"
+                    data-prompt="Planifica el estudio para el examen de bases de datos de la semana que viene con prioridad crítica">
+                <i class="bi bi-journal-check me-1"></i>Planificar examen
+            </button>
+            <button type="button" class="td-chat-chip"
+                    data-prompt="¿Qué tiempo hace hoy?">
+                <i class="bi bi-shield-exclamation me-1"></i>Probar guardrail
+            </button>
+        </div>
+
+        <form class="td-chat-composer" id="copilotoForm">
+            <div class="input-group">
+                <textarea class="form-control" id="copilotoInput" rows="2" maxlength="1500"
+                          placeholder="Ej: Tengo que preparar la presentación del viernes con prioridad alta y comprar ingredientes para la cena de hoy..."
+                          aria-label="Mensaje para el Copiloto IA" required></textarea>
+                <button class="btn btn-primary px-3 d-inline-flex align-items-center gap-2" type="submit" id="copilotoEnviarBtn">
+                    <i class="bi bi-send"></i>
+                    <span class="d-none d-sm-inline">Enviar</span>
+                </button>
+            </div>
+            <div class="d-flex justify-content-between align-items-center mt-1">
+                <small class="text-muted">Pulsa Enter para enviar · Shift+Enter para salto de línea</small>
+                <small class="text-muted">Inferencia local en CPU</small>
+            </div>
+        </form>
+    </div>
+</main>
+
+<div th:replace="fragments :: javascript"></div>
+
+<script type="text/javascript">
+    document.addEventListener('DOMContentLoaded', function () {
+        var mensajesEl = document.getElementById('copilotoMensajes');
+        var formEl = document.getElementById('copilotoForm');
+        var inputEl = document.getElementById('copilotoInput');
+        var enviarBtn = document.getElementById('copilotoEnviarBtn');
+        var ocupado = false;
+
+        function scrollAlFinal() {
+            mensajesEl.scrollTop = mensajesEl.scrollHeight;
+        }
+
+        function crearBurbujaUsuario(texto) {
+            var row = document.createElement('div');
+            row.className = 'td-chat-row td-chat-row-user';
+            var bubble = document.createElement('div');
+            bubble.className = 'td-chat-bubble';
+            bubble.textContent = texto;
+            row.appendChild(bubble);
+            mensajesEl.appendChild(row);
+            scrollAlFinal();
+        }
+
+        function crearBurbujaCargando() {
+            var row = document.createElement('div');
+            row.className = 'td-chat-row td-chat-row-assistant';
+            var bubble = document.createElement('div');
+            bubble.className = 'td-chat-bubble d-inline-flex align-items-center gap-2 text-muted';
+            bubble.innerHTML = '<span class="spinner-border spinner-border-sm text-primary" role="status" aria-hidden="true"></span>'
+                + '<span>Analizando tu petición en CPU local (puede tardar unos segundos)...</span>';
+            row.appendChild(bubble);
+            mensajesEl.appendChild(row);
+            scrollAlFinal();
+            return row;
+        }
+
+        function crearBadgeMeta(icono, texto) {
+            var span = document.createElement('span');
+            span.className = 'badge rounded-pill text-bg-secondary bg-opacity-25 text-body fw-normal d-inline-flex align-items-center gap-1';
+            var i = document.createElement('i');
+            i.className = 'bi ' + icono;
+            span.appendChild(i);
+            span.appendChild(document.createTextNode(texto));
+            return span;
+        }
+
+        function crearBurbujaAsistente(datos, tipo) {
+            var row = document.createElement('div');
+            row.className = 'td-chat-row td-chat-row-assistant';
+
+            var bubble = document.createElement('div');
+            bubble.className = 'td-chat-bubble';
+            if (tipo === 'guardrail') {
+                bubble.classList.add('td-chat-bubble-guardrail');
+            } else if (tipo === 'error') {
+                bubble.classList.add('td-chat-bubble-error');
+            }
+
+            var header = document.createElement('div');
+            header.className = 'd-flex align-items-start gap-2';
+            var icon = document.createElement('i');
+            icon.className = tipo === 'guardrail'
+                ? 'bi bi-shield-exclamation text-warning mt-1 flex-shrink-0'
+                : (tipo === 'error' ? 'bi bi-exclamation-triangle text-danger mt-1 flex-shrink-0' : 'bi bi-check-circle-fill text-success mt-1 flex-shrink-0');
+            var textDiv = document.createElement('div');
+            textDiv.textContent = datos.mensaje || '';
+            header.appendChild(icon);
+            header.appendChild(textDiv);
+            bubble.appendChild(header);
+
+            if (datos.tareasCreadas && datos.tareasCreadas.length > 0) {
+                var list = document.createElement('div');
+                list.className = 'td-chat-task-list';
+
+                datos.tareasCreadas.forEach(function (item) {
+                    var tarea = item.tarea || {};
+                    var subtareas = item.subtareas || [];
+
+                    var card = document.createElement('div');
+                    card.className = 'td-chat-task-card';
+
+                    var top = document.createElement('div');
+                    top.className = 'd-flex justify-content-between align-items-start gap-2 mb-1';
+                    var titleLink = document.createElement('a');
+                    titleLink.className = 'fw-semibold text-decoration-none';
+                    titleLink.href = '/tareas/' + tarea.id + '/descripcion?origen=mis-tareas';
+                    titleLink.textContent = tarea.titulo || 'Tarea sin título';
+                    top.appendChild(titleLink);
+
+                    var openBtn = document.createElement('a');
+                    openBtn.className = 'small text-primary text-decoration-none flex-shrink-0';
+                    openBtn.href = '/tareas/' + tarea.id + '/descripcion?origen=mis-tareas';
+                    openBtn.innerHTML = 'Ver <i class="bi bi-arrow-up-right"></i>';
+                    top.appendChild(openBtn);
+                    card.appendChild(top);
+
+                    if (tarea.descripcion) {
+                        var desc = document.createElement('div');
+                        desc.className = 'small text-muted mb-2';
+                        desc.textContent = tarea.descripcion;
+                        card.appendChild(desc);
+                    }
+
+                    var meta = document.createElement('div');
+                    meta.className = 'd-flex flex-wrap gap-1 mb-2';
+                    if (tarea.prioridad) meta.appendChild(crearBadgeMeta('bi-flag', tarea.prioridad));
+                    if (tarea.dificultad) meta.appendChild(crearBadgeMeta('bi-bar-chart', tarea.dificultad));
+                    if (tarea.duracion && tarea.duracion > 0) meta.appendChild(crearBadgeMeta('bi-clock', tarea.duracion + ' min'));
+                    if (tarea.fechaLimite) meta.appendChild(crearBadgeMeta('bi-calendar-event', tarea.fechaLimite));
+                    card.appendChild(meta);
+
+                    if (subtareas.length > 0) {
+                        var subWrap = document.createElement('div');
+                        subWrap.className = 'pt-2 border-top';
+                        var subLabel = document.createElement('div');
+                        subLabel.className = 'small fw-semibold text-muted mb-1';
+                        subLabel.textContent = 'Subtareas creadas (' + subtareas.length + '):';
+                        subWrap.appendChild(subLabel);
+
+                        var ul = document.createElement('ul');
+                        ul.className = 'list-unstyled mb-0 small';
+                        subtareas.forEach(function (sub) {
+                            var li = document.createElement('li');
+                            li.className = 'd-flex align-items-start gap-1 py-1';
+                            var ci = document.createElement('i');
+                            ci.className = 'bi bi-circle text-muted mt-1';
+                            ci.style.fontSize = '0.7rem';
+                            var span = document.createElement('span');
+                            span.textContent = sub.titulo + (sub.descripcion ? ' — ' + sub.descripcion : '');
+                            li.appendChild(ci);
+                            li.appendChild(span);
+                            ul.appendChild(li);
+                        });
+                        subWrap.appendChild(ul);
+                        card.appendChild(subWrap);
+                    }
+
+                    list.appendChild(card);
+                });
+
+                bubble.appendChild(list);
+            }
+
+            row.appendChild(bubble);
+            mensajesEl.appendChild(row);
+            scrollAlFinal();
+        }
+
+        function enviarMensaje(texto) {
+            var limpio = (texto || '').trim();
+            if (!limpio || ocupado) return;
+
+            ocupado = true;
+            inputEl.value = '';
+            inputEl.disabled = true;
+            enviarBtn.disabled = true;
+
+            crearBurbujaUsuario(limpio);
+            var loadingRow = crearBurbujaCargando();
+
+            fetch('/ia/copiloto/mensaje', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: JSON.stringify({ mensaje: limpio })
+            })
+                .then(function (resp) {
+                    return resp.json().then(function (data) {
+                        return { ok: resp.ok, data: data };
+                    });
+                })
+                .then(function (res) {
+                    loadingRow.remove();
+                    if (!res.ok) {
+                        crearBurbujaAsistente({
+                            mensaje: (res.data && res.data.error) || 'No se pudo procesar tu solicitud con el asistente de IA.'
+                        }, 'error');
+                        return;
+                    }
+                    if (res.data.aceptada) {
+                        crearBurbujaAsistente(res.data, 'ok');
+                    } else {
+                        crearBurbujaAsistente(res.data, 'guardrail');
+                    }
+                })
+                .catch(function () {
+                    loadingRow.remove();
+                    crearBurbujaAsistente({
+                        mensaje: 'Error de comunicación con el servidor. Comprueba tu conexión o el estado de Ollama.'
+                    }, 'error');
+                })
+                .finally(function () {
+                    ocupado = false;
+                    inputEl.disabled = false;
+                    enviarBtn.disabled = false;
+                    inputEl.focus();
+                });
+        }
+
+        formEl.addEventListener('submit', function (e) {
+            e.preventDefault();
+            enviarMensaje(inputEl.value);
+        });
+
+        inputEl.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                enviarMensaje(inputEl.value);
+            }
+        });
+
+        document.querySelectorAll('.td-chat-chip').forEach(function (chip) {
+            chip.addEventListener('click', function () {
+                var prompt = chip.getAttribute('data-prompt') || '';
+                if (!ocupado && prompt) {
+                    enviarMensaje(prompt);
+                }
+            });
+        });
+    });
+</script>
+</body>
+</html>
