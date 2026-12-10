@@ -30,10 +30,18 @@
                 </div>
 
                 <div class="mb-3">
-                    <label class="form-label" for="descripcion">Descripción</label>
+                    <div class="d-flex align-items-center justify-content-between mb-1">
+                        <label class="form-label mb-0" for="descripcion">Descripción</label>
+                        <button type="button" class="btn-ia td-btn-ia-descripcion" id="btnIaDescripcionNueva"
+                                data-ia-titulo="titulo" data-ia-descripcion="descripcion" data-ia-error="iaErrorNueva">
+                            <i class="bi bi-stars"></i>
+                            <span>Generar con IA</span>
+                        </button>
+                    </div>
                     <textarea class="form-control" id="descripcion" name="descripcion" rows="3" maxlength="2000"
                               placeholder="Añade detalles, instrucciones o notas adicionales (opcional)"
                               th:field="*{descripcion}"></textarea>
+                    <div class="alert alert-danger py-1 px-2 small mt-2 mb-0 d-none" role="alert" id="iaErrorNueva"></div>
                 </div>
 
                 <div class="row g-3 mb-3">

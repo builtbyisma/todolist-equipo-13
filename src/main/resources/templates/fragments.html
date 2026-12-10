@@ -190,6 +190,70 @@
                     }
                 }, 4000);
             });
+
+            // Acción compartida para generar descripción de tarea con IA
+            document.querySelectorAll('.td-btn-ia-descripcion').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    var tituloEl = document.getElementById(btn.getAttribute('data-ia-titulo'));
+                    var descEl = document.getElementById(btn.getAttribute('data-ia-descripcion'));
+                    var errorEl = document.getElementById(btn.getAttribute('data-ia-error'));
+                    if (!tituloEl || !descEl) return;
+
+                    var titulo = (tituloEl.value || '').trim();
+                    if (errorEl) {
+                        errorEl.textContent = '';
+                        errorEl.classList.add('d-none');
+                    }
+                    if (!titulo) {
+                        if (errorEl) {
+                            errorEl.textContent = 'Introduce primero un título para que la IA pueda generar la descripción.';
+                            errorEl.classList.remove('d-none');
+                        }
+                        tituloEl.focus();
+                        return;
+                    }
+
+                    var originalHtml = btn.innerHTML;
+                    btn.disabled = true;
+                    btn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span><span>Generando...</span>';
+
+                    fetch('/ia/tareas/descripcion', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest'
+                        },
+                        body: JSON.stringify({
+                            titulo: titulo,
+                            contexto: descEl.value || ''
+                        })
+                    })
+                        .then(function (resp) {
+                            return resp.json().then(function (data) {
+                                return { ok: resp.ok, data: data };
+                            });
+                        })
+                        .then(function (res) {
+                            if (!res.ok) {
+                                throw new Error((res.data && res.data.error) || 'No se pudo generar la descripción con IA.');
+                            }
+                            if (res.data && res.data.descripcion) {
+                                descEl.value = res.data.descripcion;
+                                descEl.focus();
+                            }
+                        })
+                        .catch(function (err) {
+                            if (errorEl) {
+                                errorEl.textContent = err.message || 'No se pudo conectar con el servicio de IA.';
+                                errorEl.classList.remove('d-none');
+                            }
+                        })
+                        .finally(function () {
+                            btn.disabled = false;
+                            btn.innerHTML = originalHtml;
+                        });
+                });
+            });
         });
     </script>
 </div>

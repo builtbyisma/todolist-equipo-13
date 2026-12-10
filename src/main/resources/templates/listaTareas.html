@@ -396,9 +396,17 @@
                                placeholder="Ej. Preparar presentación" required type="text"/>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label" for="nuevaDescripcion">Descripción</label>
+                        <div class="d-flex align-items-center justify-content-between mb-1">
+                            <label class="form-label mb-0" for="nuevaDescripcion">Descripción</label>
+                            <button type="button" class="btn-ia td-btn-ia-descripcion" id="btnIaDescripcionModalNueva"
+                                    data-ia-titulo="nuevaTitulo" data-ia-descripcion="nuevaDescripcion" data-ia-error="iaErrorModalNueva">
+                                <i class="bi bi-stars"></i>
+                                <span>Generar con IA</span>
+                            </button>
+                        </div>
                         <textarea class="form-control" id="nuevaDescripcion" name="descripcion" rows="3" maxlength="2000"
                                   placeholder="Añade detalles, instrucciones o notas adicionales (opcional)"></textarea>
+                        <div class="alert alert-danger py-1 px-2 small mt-2 mb-0 d-none" role="alert" id="iaErrorModalNueva"></div>
                     </div>
                     <div class="row g-3 mb-3">
                         <div class="col-sm-4">
@@ -470,10 +478,18 @@
                         <input class="form-control" id="editarTitulo" name="titulo" required type="text"/>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label" for="editarDescripcion">Descripción</label>
+                        <div class="d-flex align-items-center justify-content-between mb-1">
+                            <label class="form-label mb-0" for="editarDescripcion">Descripción</label>
+                            <button type="button" class="btn-ia td-btn-ia-descripcion" id="btnIaDescripcionModalEditar"
+                                    data-ia-titulo="editarTitulo" data-ia-descripcion="editarDescripcion" data-ia-error="iaErrorModalEditar">
+                                <i class="bi bi-stars"></i>
+                                <span>Generar con IA</span>
+                            </button>
+                        </div>
                         <textarea class="form-control" id="editarDescripcion" name="descripcion" rows="3" maxlength="2000"
                                   placeholder="Añade detalles, instrucciones o notas adicionales (opcional)"></textarea>
                         <div class="form-text">Déjalo vacío para eliminar la descripción.</div>
+                        <div class="alert alert-danger py-1 px-2 small mt-2 mb-0 d-none" role="alert" id="iaErrorModalEditar"></div>
                     </div>
                     <div class="row g-3 mb-3">
                         <div class="col-sm-4">
