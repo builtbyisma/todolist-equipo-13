@@ -9,9 +9,11 @@ import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.test.context.jdbc.Sql;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @SpringBootTest
@@ -54,5 +56,25 @@ public class IaServiceTest {
 
         assertThat(descripcion).isEqualTo("Preparar las diapositivas de arquitectura, ensayar tiempos y revisar la demo en directo.");
         verify(llmProvider).generarJson(anyString(), contains("Preparar presentación del proyecto"));
+    }
+
+    @Test
+    public void generarDescripcionTareaFallaSiJsonEsMalformadoOTituloVacio() {
+        UsuarioData usuario = crearUsuario("ia-err@ua.es");
+
+        assertThatThrownBy(() -> iaService.generarDescripcionTarea(usuario.getId(), "   ", null))
+                .isInstanceOf(IaServiceException.class)
+                .hasMessageContaining("título");
+        verifyNoInteractions(llmProvider);
+
+        when(llmProvider.generarJson(anyString(), anyString())).thenReturn("{json-roto");
+        assertThatThrownBy(() -> iaService.generarDescripcionTarea(usuario.getId(), "Revisar memoria", null))
+                .isInstanceOf(IaServiceException.class)
+                .hasMessageContaining("JSON");
+
+        when(llmProvider.generarJson(anyString(), anyString())).thenReturn("{\"otroCampo\":\"valor\"}");
+        assertThatThrownBy(() -> iaService.generarDescripcionTarea(usuario.getId(), "Revisar memoria", null))
+                .isInstanceOf(IaServiceException.class)
+                .hasMessageContaining("descripción");
     }
 }
