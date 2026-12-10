@@ -207,4 +207,29 @@ public class IaServiceTest {
         assertThat(compra.getPrioridad()).isEqualTo("Medium");
         assertThat(subtareaService.subtareasTarea(compra.getId())).hasSize(1);
     }
+
+    @Test
+    public void copilotoAplicaGuardrailsYNoCreaNadaAntePeticionIrrelevante() {
+        UsuarioData usuario = crearUsuario("guardrail@ua.es");
+
+        // Caso 1: el modelo rechaza explícitamente la solicitud fuera de ámbito
+        when(llmProvider.generarJson(anyString(), anyString()))
+                .thenReturn("{\"esSolicitudValida\": false, \"mensaje\": \"Solo puedo ayudarte a crear o gestionar tareas.\", \"tareas\": []}");
+
+        RespuestaCopilotoIaData rechazo1 = iaService.procesarMensajeCopiloto(usuario.getId(), "¿Qué tiempo hace hoy?");
+        assertThat(rechazo1.isAceptada()).isFalse();
+        assertThat(rechazo1.getTareasCreadas()).isEmpty();
+        assertThat(rechazo1.getMensaje()).contains("tareas");
+        assertThat(tareaService.allTareasUsuario(usuario.getId())).isEmpty();
+
+        // Caso 2: guardrail en backend si el modelo marca válida pero no aporta ninguna tarea con título válido
+        when(llmProvider.generarJson(anyString(), anyString()))
+                .thenReturn("{\"esSolicitudValida\": true, \"mensaje\": \"\", \"tareas\": [{\"titulo\": \"   \"}]}");
+
+        RespuestaCopilotoIaData rechazo2 = iaService.procesarMensajeCopiloto(usuario.getId(), "Cuéntame un chiste");
+        assertThat(rechazo2.isAceptada()).isFalse();
+        assertThat(rechazo2.getTareasCreadas()).isEmpty();
+        assertThat(rechazo2.getMensaje()).isEqualTo(IaService.MENSAJE_GUARDRAIL_POR_DEFECTO);
+        assertThat(tareaService.allTareasUsuario(usuario.getId())).isEmpty();
+    }
 }
