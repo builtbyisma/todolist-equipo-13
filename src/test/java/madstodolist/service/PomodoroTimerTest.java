@@ -1,0 +1,16 @@
+package madstodolist.service;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import org.junit.jupiter.api.Test;
+
+public class PomodoroTimerTest {
+
+    @Test
+    public void iniciaConUnaSesionDeTrabajoDe25Minutos() {
+        PomodoroTimer temporizador = new PomodoroTimer();
+
+        assertThat(temporizador.getPeriodoActual()).isEqualTo(PomodoroTimer.Periodo.TRABAJO);
+        assertThat(temporizador.getSegundosRestantes()).isEqualTo(25 * 60);
+    }
+}
