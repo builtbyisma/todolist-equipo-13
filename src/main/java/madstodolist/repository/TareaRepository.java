@@ -7,4 +7,5 @@ import java.util.List;
 
 public interface TareaRepository extends CrudRepository<Tarea, Long> {
     List<Tarea> findByEquipo_Id(Long idEquipo);
+    List<Tarea> findByUsuario_IdAndEquipoIsNotNull(Long idUsuario);
 }

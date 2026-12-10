@@ -3,7 +3,12 @@ package madstodolist.model;
 import javax.persistence.*;
 import javax.validation.constraints.NotNull;
 import java.io.Serializable;
+import java.time.LocalDate;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
 import java.util.Objects;
+import java.util.ArrayList;
 
 @Entity
 @Table(name = "tareas")
@@ -11,11 +16,29 @@ public class Tarea implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
+    public static final String ESTADO_PENDIENTE = "Pendiente";
+    public static final String ESTADO_EN_PROGRESO = "En progreso";
+    public static final String ESTADO_COMPLETADA = "Completada";
+    public static final String ESTADO_CANCELADA = "Cancelada";
+
+    public static final List<String> ESTADOS_TABLERO = Collections.unmodifiableList(Arrays.asList(
+            ESTADO_PENDIENTE,
+            ESTADO_EN_PROGRESO,
+            ESTADO_COMPLETADA,
+            ESTADO_CANCELADA
+    ));
+
+    public static boolean esEstadoValido(String estado) {
+        return estado != null && ESTADOS_TABLERO.contains(estado);
+    }
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     @NotNull
     private String titulo;
+    @Column(length = 2000)
+    private String descripcion; // Descripción opcional de la tarea
     @NotNull
     private String estado; // Nuevo atributo para el estado de la tarea {Pendiente, En progreso, Completada, Cancelada}
     @NotNull
@@ -24,6 +47,7 @@ public class Tarea implements Serializable {
     private String prioridad; // Nuevo atributo para la prioridad de la tarea {Low, Medium, High, Critical}
     @NotNull
     private Integer duracion; // Nuevo atributo para la duración de la tarea en minutos
+    private LocalDate fechaLimite; // Fecha límite opcional de la tarea
 
     // Relación muchos-a-uno entre tareas y usuario
     @ManyToOne
@@ -35,6 +59,11 @@ public class Tarea implements Serializable {
     @ManyToOne
     @JoinColumn(name = "equipo_id")
     private Equipo equipo;
+
+    // La relación es lazy por defecto,
+    // es necesario acceder a la lista de subtareas para que se carguen
+    @OneToMany(mappedBy = "tarea", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<Subtarea> subtareas = new ArrayList<>();
 
     // Constructor vacío necesario para JPA/Hibernate.
     // No debe usarse desde la aplicación.
@@ -79,6 +108,14 @@ public class Tarea implements Serializable {
 
     public void setTitulo(String titulo) {
         this.titulo = titulo;
+    }
+
+    public String getDescripcion() {
+        return descripcion;
+    }
+
+    public void setDescripcion(String descripcion) {
+        this.descripcion = descripcion;
     }
 
     // Getters y setters de la relación muchos-a-uno con Usuario
@@ -126,8 +163,22 @@ public class Tarea implements Serializable {
         this.prioridad = prioridad;
     }
 
+    // Getters y helper de la relación uno-a-muchos con Subtarea
+
+    public List<Subtarea> getSubtareas() {
+        return subtareas;
+    }
+
+    // Método helper para añadir una subtarea a la lista
+    public void addSubtarea(Subtarea subtarea) {
+        if (!subtareas.contains(subtarea)) subtareas.add(subtarea);
+    }
+
     public Integer getDuracion() { return duracion; }
     public void setDuracion(Integer duracion) { this.duracion = duracion;}
+
+    public LocalDate getFechaLimite() { return fechaLimite; }
+    public void setFechaLimite(LocalDate fechaLimite) { this.fechaLimite = fechaLimite; }
 
     @Override
     public boolean equals(Object o) {

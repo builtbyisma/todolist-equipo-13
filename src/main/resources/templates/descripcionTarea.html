@@ -6,12 +6,24 @@
 <body>
 <nav th:replace="fragments :: menuUsuario(${usuario})"></nav>
 
-<main class="td-page-narrow" style="max-width: 640px;">
+<main class="td-page-narrow" style="max-width: 640px;"
+      th:with="urlVolver=${origenMisTareas}
+                  ? @{/usuarios/{id}/tareas(id=${usuario.id})}
+                  : (${tareaDescripcion.equipoId != null}
+                      ? @{/equipos/{id}/tareas(id=${tareaDescripcion.equipoId})}
+                      : (${mesCalendario != null}
+                          ? @{/usuarios/{id}/tareas/calendario(id=${tareaDescripcion.usuarioId},mes=${mesCalendario})}
+                          : @{/usuarios/{id}/tareas(id=${tareaDescripcion.usuarioId})})),
+               textoVolver=${origenMisTareas}
+                  ? 'Volver a mis tareas'
+                  : (${tareaDescripcion.equipoId != null}
+                      ? 'Volver a las tareas del equipo'
+                      : (${mesCalendario != null} ? 'Volver al calendario' : 'Volver al listado'))">
     <div class="mb-3">
         <a class="text-muted text-decoration-none small d-inline-flex align-items-center gap-1"
-           th:href="@{/usuarios/{id}/tareas(id=${tareaDescripcion.usuarioId})}">
+           th:href="${urlVolver}">
             <i class="bi bi-arrow-left"></i>
-            <span>Volver al listado</span>
+            <span th:text="${textoVolver}">Volver al listado</span>
         </a>
     </div>
 
@@ -29,6 +41,15 @@
                 <dt class="col-sm-4 text-muted fw-medium small">Título</dt>
                 <dd class="col-sm-8 mb-2 fw-medium" th:text="${tareaDescripcion.titulo}"></dd>
 
+                <dt class="col-sm-4 text-muted fw-medium small">Descripción</dt>
+                <dd class="col-sm-8 mb-2" id="descripcionContenido">
+                    <span th:if="${!#strings.isEmpty(tareaDescripcion.descripcion)}"
+                          style="white-space: pre-line;"
+                          th:text="${tareaDescripcion.descripcion}"></span>
+                    <span th:if="${#strings.isEmpty(tareaDescripcion.descripcion)}"
+                          class="text-muted fst-italic">Sin descripción</span>
+                </dd>
+
                 <dt class="col-sm-4 text-muted fw-medium small">Estado</dt>
                 <dd class="col-sm-8 mb-2">
                     <span th:replace="fragments :: badgeEstado(${tareaDescripcion.estado})"></span>
@@ -44,6 +65,11 @@
                     <span th:replace="fragments :: badgePrioridad(${tareaDescripcion.prioridad})"></span>
                 </dd>
 
+                <dt class="col-sm-4 text-muted fw-medium small">Fecha límite</dt>
+                <dd class="col-sm-8 mb-2">
+                    <span th:replace="fragments :: fechaLimiteTarea(${tareaDescripcion.fechaLimite})"></span>
+                </dd>
+
                 <dt class="col-sm-4 text-muted fw-medium small">Duración</dt>
                 <dd class="col-sm-8 mb-0">
                     <div th:replace="fragments :: duracionTareaAmplia(${tareaDescripcion.duracion})"></div>
@@ -51,14 +77,129 @@
             </dl>
 
             <div class="d-flex align-items-center gap-2 pt-3 border-top">
-                <a class="btn btn-primary d-inline-flex align-items-center gap-2"
-                   th:href="@{/tareas/{id}/editar(id=${tareaDescripcion.id})}">
+                <a th:if="${puedeEditarTarea}"
+                   class="btn btn-primary d-inline-flex align-items-center gap-2"
+                   th:href="${tareaDescripcion.equipoId != null}
+                            ? @{/equipos/{id}/tareas/{idTarea}/editar(id=${tareaDescripcion.equipoId},idTarea=${tareaDescripcion.id})}
+                            : (${mesCalendario != null}
+                                ? @{/tareas/{id}/editar(id=${tareaDescripcion.id},origen='calendario',mes=${mesCalendario})}
+                                : @{/tareas/{id}/editar(id=${tareaDescripcion.id})})">
                     <i class="bi bi-pencil"></i>
                     <span>Editar tarea</span>
                 </a>
-                <a class="btn btn-ghost"
-                   th:href="@{/usuarios/{id}/tareas(id=${tareaDescripcion.usuarioId})}">Volver al listado</a>
+                <a class="btn btn-ghost" th:href="${urlVolver}" th:text="${textoVolver}">Volver al listado</a>
             </div>
+        </div>
+    </div>
+
+    <!-- Subtareas de la tarea principal -->
+    <div class="td-card mt-4" id="subtareas">
+        <div class="td-card-body p-4">
+            <h2 class="h5 mb-3">Subtareas</h2>
+            <div class="mb-3" id="progresoSubtareas" th:unless="${#lists.isEmpty(subtareas)}"
+                 th:with="total=${#lists.size(subtareas)},
+                          completadas=${#lists.size(subtareas.?[completada])},
+                          porcentaje=${T(java.lang.Math).round(#lists.size(subtareas.?[completada]) * 100.0 / #lists.size(subtareas))}">
+                <div class="progress" style="height: 8px;" role="progressbar"
+                     aria-label="Progreso de las subtareas"
+                     th:attr="aria-valuenow=${porcentaje},aria-valuemin=0,aria-valuemax=100">
+                    <div class="progress-bar bg-success" th:style="'width: ' + ${porcentaje} + '%'"></div>
+                </div>
+                <div class="small text-muted mt-1" id="textoProgresoSubtareas">
+                    <span th:text="${completadas} + ' de ' + ${total} + ' completadas (' + ${porcentaje} + ' %)'">1 de 3 completadas (33 %)</span>
+                </div>
+            </div>
+            <div class="alert alert-success py-2 small" role="status" th:if="${mensajeSubtarea != null}"
+                 th:text="${mensajeSubtarea}"></div>
+            <div class="alert alert-danger py-2 small" role="alert" th:if="${errorSubtarea != null}"
+                 th:text="${errorSubtarea}"></div>
+
+            <p class="text-muted small mb-0" th:if="${#lists.isEmpty(subtareas)}">
+                Esta tarea todavía no tiene subtareas.
+            </p>
+
+            <ul class="list-unstyled mb-0" th:unless="${#lists.isEmpty(subtareas)}">
+                <li class="py-2 border-bottom" th:each="subtarea : ${subtareas}">
+                    <div class="d-flex align-items-start gap-2">
+                        <form method="post" class="flex-shrink-0 m-0" th:if="${puedeModificarSubtareas}"
+                              th:action="@{/tareas/{idTarea}/subtareas/{id}/estado(idTarea=${tareaDescripcion.id},id=${subtarea.id})}">
+                            <input type="hidden" name="completada" th:value="${!subtarea.completada}"/>
+                            <button type="submit" class="btn btn-link p-0 border-0 lh-1 mt-1"
+                                    th:title="${subtarea.completada} ? 'Marcar como pendiente' : 'Marcar como completada'"
+                                    th:attr="aria-label=${subtarea.completada} ? 'Marcar como pendiente' : 'Marcar como completada'">
+                                <i class="bi"
+                                   th:classappend="${subtarea.completada} ? 'bi-check-circle-fill text-success' : 'bi-circle text-muted'"></i>
+                            </button>
+                        </form>
+                        <i class="bi flex-shrink-0 mt-1" th:unless="${puedeModificarSubtareas}"
+                           th:classappend="${subtarea.completada} ? 'bi-check-circle-fill text-success' : 'bi-circle text-muted'"></i>
+                        <div class="flex-grow-1 min-w-0 text-break">
+                            <div class="fw-medium"
+                                 th:classappend="${subtarea.completada} ? 'text-decoration-line-through text-muted'"
+                                 th:text="${subtarea.titulo}">Título de subtarea</div>
+                            <div class="small text-muted"
+                                 th:if="${subtarea.descripcion != null and !#strings.isEmpty(subtarea.descripcion)}"
+                                 th:text="${subtarea.descripcion}">Descripción</div>
+                        </div>
+                        <span th:replace="fragments :: badgeEstado(${subtarea.completada} ? 'Completada' : 'Pendiente')"></span>
+                        <div class="d-inline-flex gap-1" th:if="${puedeModificarSubtareas}">
+                            <button class="btn td-icon-btn td-icon-btn-edit" type="button"
+                                    title="Editar subtarea" aria-label="Editar subtarea"
+                                    data-bs-toggle="collapse"
+                                    th:attr="data-bs-target=${'#editarSubtarea' + subtarea.id}">
+                                <i class="bi bi-pencil"></i>
+                            </button>
+                            <form method="post" class="d-inline"
+                                  th:action="@{/tareas/{idTarea}/subtareas/{id}/eliminar(idTarea=${tareaDescripcion.id},id=${subtarea.id})}"
+                                  onsubmit="return confirm('¿Eliminar esta subtarea?');">
+                                <button class="btn td-icon-btn td-icon-btn-delete" type="submit"
+                                        title="Eliminar subtarea" aria-label="Eliminar subtarea">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <form class="collapse mt-2" method="post" th:if="${puedeModificarSubtareas}"
+                          th:id="${'editarSubtarea' + subtarea.id}"
+                          th:action="@{/tareas/{idTarea}/subtareas/{id}/editar(idTarea=${tareaDescripcion.id},id=${subtarea.id})}">
+                        <div class="mb-2">
+                            <input class="form-control form-control-sm" name="titulo" required type="text"
+                                   aria-label="Título de la subtarea" th:value="${subtarea.titulo}"/>
+                        </div>
+                        <div class="mb-2">
+                            <textarea class="form-control form-control-sm" name="descripcion" rows="2"
+                                      aria-label="Descripción de la subtarea" placeholder="Descripción (opcional)"
+                                      th:text="${subtarea.descripcion}"></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-sm">Guardar cambios</button>
+                        <button type="button" class="btn btn-ghost btn-sm" data-bs-toggle="collapse"
+                                th:attr="data-bs-target=${'#editarSubtarea' + subtarea.id}">Cancelar</button>
+                    </form>
+                </li>
+            </ul>
+
+            <form method="post" class="mt-3" th:if="${puedeModificarSubtareas}"
+                  th:action="@{/tareas/{id}/subtareas(id=${tareaDescripcion.id})}">
+                <label class="form-label small text-muted" for="nuevaSubtareaTitulo">Nueva subtarea</label>
+                <div class="mb-2">
+                    <input class="form-control" id="nuevaSubtareaTitulo" name="titulo" required type="text"
+                           placeholder="Título de la subtarea"/>
+                </div>
+                <div class="mb-2">
+                    <textarea class="form-control" name="descripcion" rows="2"
+                              aria-label="Descripción de la nueva subtarea"
+                              placeholder="Descripción (opcional)"></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm d-inline-flex align-items-center gap-2">
+                    <i class="bi bi-plus-lg"></i>
+                    <span>Añadir subtarea</span>
+                </button>
+            </form>
+
+            <p class="text-muted small mt-3 mb-0" th:unless="${puedeModificarSubtareas}">
+                Solo puedes consultar las subtareas de esta tarea.
+            </p>
         </div>
     </div>
 </main>

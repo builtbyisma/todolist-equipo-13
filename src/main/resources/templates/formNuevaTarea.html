@@ -29,6 +29,13 @@
                            required th:field="*{titulo}" type="text"/>
                 </div>
 
+                <div class="mb-3">
+                    <label class="form-label" for="descripcion">Descripción</label>
+                    <textarea class="form-control" id="descripcion" name="descripcion" rows="3" maxlength="2000"
+                              placeholder="Añade detalles, instrucciones o notas adicionales (opcional)"
+                              th:field="*{descripcion}"></textarea>
+                </div>
+
                 <div class="row g-3 mb-3">
                     <div class="col-sm-4">
                         <label class="form-label" for="estado">Estado</label>
@@ -36,6 +43,7 @@
                             <option value="Pendiente" th:selected="${#strings.isEmpty(tareaData.estado)}">Pendiente</option>
                             <option value="En progreso">En progreso</option>
                             <option value="Completada">Completada</option>
+                            <option value="Cancelada">Cancelada</option>
                         </select>
                     </div>
                     <div class="col-sm-4">
@@ -57,6 +65,12 @@
                             <option value="Critical">Critical</option>
                         </select>
                     </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label" for="fechaLimite">Fecha límite</label>
+                    <input class="form-control" id="fechaLimite" name="fechaLimite" type="date" th:field="*{fechaLimite}"/>
+                    <div class="form-text">Opcional. Las tareas con fecha aparecen en el calendario.</div>
                 </div>
 
                 <div class="mb-4">

@@ -29,7 +29,12 @@
                     <label class="form-label" for="titulo">Título de la tarea</label>
                     <input class="form-control" id="titulo" name="titulo" required th:field="*{titulo}" type="text"/>
                 </div>
-
+                <div class="mb-3">
+                    <label class="form-label" for="descripcion">Descripción</label>
+                    <textarea class="form-control" id="descripcion" name="descripcion" rows="3" maxlength="2000"
+                              placeholder="Añade detalles, instrucciones o notas adicionales (opcional)"
+                              th:field="*{descripcion}"></textarea>
+                </div>
                 <div class="row g-3 mb-3">
                     <div class="col-sm-4">
                         <label class="form-label" for="estado">Estado</label>
@@ -37,6 +42,7 @@
                             <option value="Pendiente">Pendiente</option>
                             <option value="En progreso">En progreso</option>
                             <option value="Completada">Completada</option>
+                            <option value="Cancelada">Cancelada</option>
                         </select>
                     </div>
                     <div class="col-sm-4">
@@ -59,6 +65,11 @@
                         </select>
                     </div>
                 </div>
+                <div class="mb-3">
+                    <label class="form-label" for="fechaLimite">Fecha límite</label>
+                    <input class="form-control" id="fechaLimite" name="fechaLimite" type="date" th:field="*{fechaLimite}"/>
+                    <div class="form-text">Opcional. Las tareas con fecha aparecen en el calendario.</div>
+                </div>
 
                 <div class="mb-4">
                     <label class="form-label" for="duracion">Duración estimada</label>
@@ -67,9 +78,7 @@
                                min="0" step="5" placeholder="Sin duración estimada" th:field="*{duracion}"/>
                         <span class="input-group-text">minutos</span>
                     </div>
-                    <div class="form-text">Déjalo vacío si la tarea no tiene duración estimada.</div>
                 </div>
-
                 <div class="d-flex align-items-center gap-2 pt-2 border-top">
                     <button class="btn btn-primary" type="submit">Modificar tarea</button>
                     <a class="btn btn-ghost" th:href="@{/equipos/{id}/tareas(id=${equipo.id})}">Cancelar</a>

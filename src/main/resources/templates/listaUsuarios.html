@@ -26,7 +26,12 @@
                 <tbody>
                 <tr th:each="usuario : ${usuarios}">
                     <td th:text="${usuario.id}"></td>
-                    <td th:text="${usuario.email}"></td>
+                    <td>
+                        <div class="d-flex align-items-center gap-2">
+                            <img th:replace="~{fragments :: fotoPerfil(${usuario}, 32)}"/>
+                            <span th:text="${usuario.email}"></span>
+                        </div>
+                    </td>
                     <td>
                         <span class="badge rounded-pill td-badge-estado"
                               th:classappend="${usuario.bloqueado} ? 'td-prio-critical' : 'td-estado-completada'"
@@ -38,6 +43,7 @@
                            data-bs-toggle="modal" data-bs-target="#modalDescripcionUsuario"
                            th:data-id="${usuario.id}"
                            th:data-email="${usuario.email}"
+                           th:data-foto="@{/usuarios/{id}/foto(id=${usuario.id})}"
                            th:data-nombre="${#strings.isEmpty(usuario.nombre) ? 'Sin especificar' : usuario.nombre}"
                            th:data-fecha="${usuario.fechaNacimiento != null ? #dates.format(usuario.fechaNacimiento, 'dd/MM/yyyy') : 'Sin especificar'}"
                            th:href="@{/registrados/{id}(id=${usuario.id})}">Ver descripción</a>
@@ -75,10 +81,8 @@
         <div class="modal-content border-0 shadow" style="border-radius: var(--td-radius-lg);">
             <div class="modal-header border-bottom px-4 py-3">
                 <div class="d-flex align-items-center gap-3">
-                    <div class="d-inline-flex align-items-center justify-content-center rounded-circle flex-shrink-0"
-                         style="width: 40px; height: 40px; background-color: var(--td-primary-soft); color: var(--td-primary);">
-                        <i class="bi bi-person-badge fs-5"></i>
-                    </div>
+                    <img class="td-avatar" id="modalUsuarioFoto" width="56" height="56"
+                         th:src="@{/img/perfil-predeterminado.svg}" alt="Foto de perfil"/>
                     <div>
                         <h2 class="modal-title h5 mb-0" id="modalDescripcionUsuarioLabel">Descripción de usuario</h2>
                         <div class="text-muted small" id="modalUsuarioSubtitulo"></div>
@@ -142,6 +146,9 @@
                 var trigger = event.relatedTarget;
                 if (!trigger) return;
                 var email = trigger.getAttribute('data-email') || '';
+                var foto = document.getElementById('modalUsuarioFoto');
+                foto.src = trigger.getAttribute('data-foto');
+                foto.alt = 'Foto de perfil de ' + email;
                 document.getElementById('modalUsuarioSubtitulo').textContent = email;
                 document.getElementById('modalUsuarioId').textContent = trigger.getAttribute('data-id') || '';
                 document.getElementById('modalUsuarioEmail').textContent = email;

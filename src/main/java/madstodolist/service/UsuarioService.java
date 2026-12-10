@@ -33,6 +33,8 @@ public class UsuarioService {
     private ModelMapper modelMapper;
     @Autowired
     private TareaRepository tareaRepository;
+    @Autowired
+    private FotoPerfilService fotoPerfilService;
 
     @Transactional(readOnly = true)
     public LoginStatus login(String eMail, String password) {
@@ -198,6 +200,9 @@ public class UsuarioService {
 
         // Eliminar las tareas personales
         tareaRepository.deleteAll(tareasPersonales);
+
+        // Eliminar la foto de perfil
+        fotoPerfilService.eliminarFoto(usuarioId);
 
         // Eliminar la cuenta
         usuarioRepository.delete(usuario);

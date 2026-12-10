@@ -5,6 +5,7 @@ import madstodolist.dto.EquipoData;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
 import madstodolist.service.EquipoService;
+import madstodolist.service.SubtareaService;
 import madstodolist.service.TareaService;
 import madstodolist.service.UsuarioService;
 import org.junit.jupiter.api.Test;
@@ -41,6 +42,9 @@ public class TareaWebTest {
 
     @Autowired
     private UsuarioService usuarioService;
+
+    @Autowired
+    private SubtareaService subtareaService;
 
     // Moqueamos el managerUserSession para poder moquear el usuario logeado
     @MockBean
@@ -1391,5 +1395,746 @@ public class TareaWebTest {
                 .andExpect(content().string(containsString("width:100%")))
                 .andExpect(content().string(containsString("Sin duración")))
                 .andExpect(content().string(containsString("linear-gradient(90deg,#00e5ff,#39ff14)")));
+    }
+
+    @Test
+    public void vistaTableroTareasPersonalesMuestraCuatroColumnasYTareas() throws Exception {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        tareaService.nuevaTareaUsuario(usuarioId, "Diseñar Kanban", "En progreso", "Moderada", "High", 60);
+        tareaService.nuevaTareaUsuario(usuarioId, "Descartar prueba", "Cancelada", "Baja", "Low", 15);
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas").param("vista", "tablero"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("id=\"tableroTareas\""),
+                        containsString("id=\"btnVistaLista\""),
+                        containsString("id=\"btnVistaTablero\""),
+                        containsString("data-estado=\"Pendiente\""),
+                        containsString("data-estado=\"En progreso\""),
+                        containsString("data-estado=\"Completada\""),
+                        containsString("data-estado=\"Cancelada\""),
+                        containsString("Lavar coche"),
+                        containsString("Diseñar Kanban"),
+                        containsString("Renovar DNI"),
+                        containsString("Descartar prueba")
+                )));
+    }
+
+    @Test
+    public void cambiarEstadoTareaPersonalPorAjaxYFormularioPersisteEnBD() throws Exception {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // Cambio por AJAX (drag & drop)
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/estado")
+                        .header("X-Requested-With", "XMLHttpRequest")
+                        .param("estado", "En progreso"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("En progreso")));
+        assertThat(tareaService.findById(tareaId).getEstado()).isEqualTo("En progreso");
+
+        // Cambio por formulario preservando vista=tablero
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/estado")
+                        .param("estado", "Cancelada")
+                        .param("vista", "tablero"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/tareas?vista=tablero"));
+        assertThat(tareaService.findById(tareaId).getEstado()).isEqualTo("Cancelada");
+
+        // Estado inválido devuelve 400 Bad Request y mantiene el estado anterior
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/estado")
+                        .header("X-Requested-With", "XMLHttpRequest")
+                        .param("estado", "Invalido"))
+                .andExpect(status().isBadRequest());
+        assertThat(tareaService.findById(tareaId).getEstado()).isEqualTo("Cancelada");
+    }
+
+    @Test
+    public void cambiarEstadoTareaPersonalDeOtroUsuarioDevuelveUnauthorized() throws Exception {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId + 999L);
+
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/estado")
+                        .header("X-Requested-With", "XMLHttpRequest")
+                        .param("estado", "Completada"))
+                .andExpect(status().isUnauthorized());
+
+        assertThat(tareaService.findById(tareaId).getEstado()).isEqualTo("Pendiente");
+    }
+
+    @Test
+    public void crearTareaPersonalDesdeTableroConEstadoEspecificoRedirigeATablero() throws Exception {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(post("/usuarios/" + usuarioId + "/tareas/nueva")
+                        .param("titulo", "Tarea desde tablero")
+                        .param("estado", "Cancelada")
+                        .param("dificultad", "Baja")
+                        .param("prioridad", "Medium")
+                        .param("duracion", "30")
+                        .param("vista", "tablero"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/tareas?vista=tablero"));
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas").param("vista", "tablero"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Tarea desde tablero")));
+    }
+
+    @Test
+    public void vistaTableroTareasEquipoMuestraColumnasResponsablesYPermisosSegunRol() throws Exception {
+        UsuarioData propietario = new UsuarioData();
+        propietario.setEmail("prop-board@ua");
+        propietario.setPassword("123");
+        propietario.setNombre("Ana Propietaria");
+        propietario = usuarioService.registrar(propietario);
+
+        UsuarioData colaborador = new UsuarioData();
+        colaborador.setEmail("colab-board@ua");
+        colaborador.setPassword("456");
+        colaborador.setNombre("Luis Colaborador");
+        colaborador = usuarioService.registrar(colaborador);
+
+        EquipoData equipo = equipoService.crearEquipo("Equipo Kanban", propietario.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), colaborador.getId());
+        tareaService.nuevaTareaEquipo(equipo.getId(), propietario.getId(), "Tarea de Ana", "Pendiente", "Alta", "High", 45, propietario.getId());
+        tareaService.nuevaTareaEquipo(equipo.getId(), propietario.getId(), "Tarea de Luis", "En progreso", "Baja", "Medium", 20, colaborador.getId());
+
+        // Propietario ve tablero, responsables, creación y eliminación
+        when(managerUserSession.usuarioLogeado()).thenReturn(propietario.getId());
+        this.mockMvc.perform(get("/equipos/" + equipo.getId() + "/tareas").param("vista", "tablero"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("id=\"tableroTareasEquipo\""),
+                        containsString("data-estado=\"Pendiente\""),
+                        containsString("data-estado=\"En progreso\""),
+                        containsString("data-estado=\"Completada\""),
+                        containsString("data-estado=\"Cancelada\""),
+                        containsString("Tarea de Ana"),
+                        containsString("Tarea de Luis"),
+                        containsString("Ana Propietaria"),
+                        containsString("Luis Colaborador"),
+                        containsString("id=\"modalNuevaTareaEquipo\""),
+                        containsString("id=\"modalEliminarTareaEquipo\"")
+                )));
+
+        // Colaborador ve el tablero pero no los modales de creación/eliminación, y solo puede arrastrar su tarea
+        when(managerUserSession.usuarioLogeado()).thenReturn(colaborador.getId());
+        this.mockMvc.perform(get("/equipos/" + equipo.getId() + "/tareas").param("vista", "tablero"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("id=\"tableroTareasEquipo\""),
+                        containsString("Tarea de Ana"),
+                        containsString("Tarea de Luis"),
+                        containsString("draggable=\"true\""),
+                        containsString("draggable=\"false\""),
+                        not(containsString("id=\"modalNuevaTareaEquipo\"")),
+                        not(containsString("id=\"modalEliminarTareaEquipo\""))
+                )));
+    }
+
+    @Test
+    public void cambiarEstadoTareaEquipoRespetaPermisosDeRolYEstadoValido() throws Exception {
+        UsuarioData propietario = new UsuarioData();
+        propietario.setEmail("prop-est@ua");
+        propietario.setPassword("123");
+        propietario = usuarioService.registrar(propietario);
+
+        UsuarioData coordinador = new UsuarioData();
+        coordinador.setEmail("coord-est@ua");
+        coordinador.setPassword("456");
+        coordinador = usuarioService.registrar(coordinador);
+
+        UsuarioData colaborador = new UsuarioData();
+        colaborador.setEmail("colab-est@ua");
+        colaborador.setPassword("789");
+        colaborador = usuarioService.registrar(colaborador);
+
+        EquipoData equipo = equipoService.crearEquipo("Equipo Permisos", propietario.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), coordinador.getId());
+        equipoService.asignarRolCoordinador(equipo.getId(), propietario.getId(), coordinador.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), colaborador.getId());
+
+        TareaData tareaColab = tareaService.nuevaTareaEquipo(
+                equipo.getId(), propietario.getId(), "Tarea Col", "Pendiente", "Baja", "Low", 0, colaborador.getId());
+        TareaData tareaProp = tareaService.nuevaTareaEquipo(
+                equipo.getId(), propietario.getId(), "Tarea Prop", "Pendiente", "Alta", "High", 0, propietario.getId());
+
+        // Propietario puede mover la tarea del colaborador
+        when(managerUserSession.usuarioLogeado()).thenReturn(propietario.getId());
+        this.mockMvc.perform(post("/equipos/" + equipo.getId() + "/tareas/" + tareaColab.getId() + "/estado")
+                        .header("X-Requested-With", "XMLHttpRequest")
+                        .param("estado", "En progreso"))
+                .andExpect(status().isOk());
+        assertThat(tareaService.findById(tareaColab.getId()).getEstado()).isEqualTo("En progreso");
+
+        // Coordinador puede mover la tarea del colaborador
+        when(managerUserSession.usuarioLogeado()).thenReturn(coordinador.getId());
+        this.mockMvc.perform(post("/equipos/" + equipo.getId() + "/tareas/" + tareaColab.getId() + "/estado")
+                        .header("X-Requested-With", "XMLHttpRequest")
+                        .param("estado", "Pendiente"))
+                .andExpect(status().isOk());
+        assertThat(tareaService.findById(tareaColab.getId()).getEstado()).isEqualTo("Pendiente");
+
+        // Colaborador puede mover su propia tarea pero recibe 403 en la del propietario
+        when(managerUserSession.usuarioLogeado()).thenReturn(colaborador.getId());
+        this.mockMvc.perform(post("/equipos/" + equipo.getId() + "/tareas/" + tareaColab.getId() + "/estado")
+                        .header("X-Requested-With", "XMLHttpRequest")
+                        .param("estado", "Completada"))
+                .andExpect(status().isOk());
+        assertThat(tareaService.findById(tareaColab.getId()).getEstado()).isEqualTo("Completada");
+
+        this.mockMvc.perform(post("/equipos/" + equipo.getId() + "/tareas/" + tareaProp.getId() + "/estado")
+                        .header("X-Requested-With", "XMLHttpRequest")
+                        .param("estado", "Completada"))
+                .andExpect(status().isForbidden());
+        assertThat(tareaService.findById(tareaProp.getId()).getEstado()).isEqualTo("Pendiente");
+
+        // Estado inválido devuelve 400
+        when(managerUserSession.usuarioLogeado()).thenReturn(propietario.getId());
+        this.mockMvc.perform(post("/equipos/" + equipo.getId() + "/tareas/" + tareaProp.getId() + "/estado")
+                        .header("X-Requested-With", "XMLHttpRequest")
+                        .param("estado", "NoExiste"))
+                .andExpect(status().isBadRequest());
+        assertThat(tareaService.findById(tareaProp.getId()).getEstado()).isEqualTo("Pendiente");
+    }
+
+    @Test
+    public void eliminarTareaEquipoSoloPermitidoParaPropietario() throws Exception {
+        UsuarioData propietario = new UsuarioData();
+        propietario.setEmail("prop-del@ua");
+        propietario.setPassword("123");
+        propietario = usuarioService.registrar(propietario);
+
+        UsuarioData coordinador = new UsuarioData();
+        coordinador.setEmail("coord-del@ua");
+        coordinador.setPassword("456");
+        coordinador = usuarioService.registrar(coordinador);
+
+        UsuarioData colaborador = new UsuarioData();
+        colaborador.setEmail("colab-del@ua");
+        colaborador.setPassword("789");
+        colaborador = usuarioService.registrar(colaborador);
+
+        EquipoData equipo = equipoService.crearEquipo("Equipo Borrado", propietario.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), coordinador.getId());
+        equipoService.asignarRolCoordinador(equipo.getId(), propietario.getId(), coordinador.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), colaborador.getId());
+
+        TareaData tarea = tareaService.nuevaTareaEquipo(
+                equipo.getId(), propietario.getId(), "Tarea a borrar", "Pendiente", "Baja", "Low", 0);
+
+        // Colaborador y coordinador reciben 403 Forbidden
+        when(managerUserSession.usuarioLogeado()).thenReturn(colaborador.getId());
+        this.mockMvc.perform(delete("/equipos/" + equipo.getId() + "/tareas/" + tarea.getId()))
+                .andExpect(status().isForbidden());
+        assertThat(tareaService.findById(tarea.getId())).isNotNull();
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(coordinador.getId());
+        this.mockMvc.perform(delete("/equipos/" + equipo.getId() + "/tareas/" + tarea.getId()))
+                .andExpect(status().isForbidden());
+        assertThat(tareaService.findById(tarea.getId())).isNotNull();
+
+        // Propietario elimina correctamente
+        when(managerUserSession.usuarioLogeado()).thenReturn(propietario.getId());
+        this.mockMvc.perform(delete("/equipos/" + equipo.getId() + "/tareas/" + tarea.getId()))
+                .andExpect(status().isOk());
+        assertThat(tareaService.findById(tarea.getId())).isNull();
+    }
+
+    @Test
+    public void editarTareaEquipoDesdeModalActualizaAsignacionYRedirigeATablero() throws Exception {
+        UsuarioData propietario = new UsuarioData();
+        propietario.setEmail("prop-edit-asig@ua");
+        propietario.setPassword("123");
+        propietario = usuarioService.registrar(propietario);
+
+        UsuarioData colaborador = new UsuarioData();
+        colaborador.setEmail("colab-edit-asig@ua");
+        colaborador.setPassword("456");
+        colaborador = usuarioService.registrar(colaborador);
+
+        EquipoData equipo = equipoService.crearEquipo("Equipo Asignación", propietario.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), colaborador.getId());
+        TareaData tarea = tareaService.nuevaTareaEquipo(
+                equipo.getId(), propietario.getId(), "Tarea inicial", "Pendiente", "Baja", "Low", 20, propietario.getId());
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(propietario.getId());
+
+        // Reasignar al colaborador desde el modal de edición en vista tablero
+        this.mockMvc.perform(post("/equipos/" + equipo.getId() + "/tareas/" + tarea.getId() + "/editar")
+                        .param("titulo", "Tarea reasignada")
+                        .param("estado", "En progreso")
+                        .param("dificultad", "Alta")
+                        .param("prioridad", "High")
+                        .param("duracion", "45")
+                        .param("actualizarAsignacion", "true")
+                        .param("idUsuarioAsignado", colaborador.getId().toString())
+                        .param("vista", "tablero"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/equipos/" + equipo.getId() + "/tareas?vista=tablero"));
+
+        TareaData actualizada = tareaService.findById(tarea.getId());
+        assertThat(actualizada.getTitulo()).isEqualTo("Tarea reasignada");
+        assertThat(actualizada.getEstado()).isEqualTo("En progreso");
+        assertThat(actualizada.getUsuarioId()).isEqualTo(colaborador.getId());
+
+        // Desasignar dejando idUsuarioAsignado vacío
+        this.mockMvc.perform(post("/equipos/" + equipo.getId() + "/tareas/" + tarea.getId() + "/editar")
+                        .param("titulo", "Tarea sin asignar")
+                        .param("estado", "En progreso")
+                        .param("dificultad", "Alta")
+                        .param("prioridad", "High")
+                        .param("duracion", "45")
+                        .param("actualizarAsignacion", "true")
+                        .param("idUsuarioAsignado", "")
+                        .param("vista", "tablero"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/equipos/" + equipo.getId() + "/tareas?vista=tablero"));
+
+        assertThat(tareaService.findById(tarea.getId()).getUsuarioId()).isNull();
+    }
+
+    @Test
+    public void vistaInicialSinTareasDeEquipoMuestraPersonalesYMensajeInformativo() throws Exception {
+        // GIVEN: un usuario con tareas personales pero sin tareas de equipo asignadas
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        equipoService.crearEquipo("Equipo Sin Asignaciones", usuarioId);
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN / THEN: la vista inicial muestra tareas personales y el mensaje informativo en la sección de equipo
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("id=\"seccionTareasPersonales\""),
+                        containsString("Tareas personales"),
+                        containsString("Lavar coche"),
+                        containsString("Renovar DNI"),
+                        containsString("id=\"seccionTareasEquipo\""),
+                        containsString("Tareas de equipo asignadas"),
+                        containsString("id=\"sinTareasEquipoAsignadas\""),
+                        containsString("No tienes tareas de equipo asignadas en este momento."),
+                        not(containsString("Equipo Sin Asignaciones"))
+                )));
+    }
+
+    @Test
+    public void vistaInicialMuestraTareasDeEquipoAgrupadasPorEquipoYExcluyeAjenasOSinAsignar() throws Exception {
+        // GIVEN: un usuario con tareas asignadas en dos equipos, otro equipo sin tareas asignadas y tareas ajenas/libres
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        UsuarioData companero = new UsuarioData();
+        companero.setEmail("companero-vista@ua");
+        companero.setPassword("456");
+        Long companeroId = usuarioService.registrar(companero).getId();
+
+        EquipoData equipoZeta = equipoService.crearEquipo("Equipo Zeta", usuarioId);
+        EquipoData equipoAlfa = equipoService.crearEquipo("Equipo Alfa", usuarioId);
+        EquipoData equipoVacio = equipoService.crearEquipo("Equipo Vacio", usuarioId);
+        equipoService.añadirUsuarioAEquipo(equipoAlfa.getId(), companeroId);
+        equipoService.añadirUsuarioAEquipo(equipoVacio.getId(), companeroId);
+
+        TareaData tareaAlfa = tareaService.nuevaTareaEquipo(
+                equipoAlfa.getId(), usuarioId, "Implementar login", "En progreso", "Alta", "High", 60, usuarioId);
+        TareaData tareaZeta = tareaService.nuevaTareaEquipo(
+                equipoZeta.getId(), usuarioId, "Preparar deploy", "Pendiente", "Moderada", "Critical", 45, usuarioId);
+        tareaService.nuevaTareaEquipo(
+                equipoAlfa.getId(), usuarioId, "Tarea sin asignar", "Pendiente", "Baja", "Low", 15, null);
+        tareaService.nuevaTareaEquipo(
+                equipoAlfa.getId(), usuarioId, "Tarea de otro usuario", "Pendiente", "Alta", "High", 30, companeroId);
+        tareaService.nuevaTareaEquipo(
+                equipoVacio.getId(), usuarioId, "Tarea ajena en equipo vacio", "Pendiente", "Baja", "Low", 10, companeroId);
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN / THEN: aparecen agrupadas por equipo, sin tareas ajenas/sin asignar ni bloques vacíos
+        String html = this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Equipo Alfa"),
+                        containsString("Equipo Zeta"),
+                        containsString("Implementar login"),
+                        containsString("Preparar deploy"),
+                        containsString("/tareas/" + tareaAlfa.getId() + "?origen=mis-tareas"),
+                        containsString("/tareas/" + tareaZeta.getId() + "?origen=mis-tareas"),
+                        containsString("/equipos/" + equipoAlfa.getId() + "/tareas"),
+                        containsString("/equipos/" + equipoZeta.getId() + "/tareas"),
+                        not(containsString("Tarea sin asignar")),
+                        not(containsString("Tarea de otro usuario")),
+                        not(containsString("Equipo Vacio")),
+                        not(containsString("id=\"sinTareasEquipoAsignadas\""))
+                )))
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(html.indexOf("Equipo Alfa")).isLessThan(html.indexOf("Equipo Zeta"));
+    }
+
+    @Test
+    public void desasignarOReasignarTareaDeEquipoDesapareceInmediatamenteDeVistaInicial() throws Exception {
+        // GIVEN: un equipo con propietario y colaborador y dos tareas asignadas al propietario
+        Long propietarioId = addUsuarioTareasBD().get("usuarioId");
+        UsuarioData colaborador = new UsuarioData();
+        colaborador.setEmail("colab-reasig@ua");
+        colaborador.setPassword("456");
+        Long colaboradorId = usuarioService.registrar(colaborador).getId();
+
+        EquipoData equipo = equipoService.crearEquipo("Equipo Dinamico", propietarioId);
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), colaboradorId);
+
+        TareaData tareaDesasignar = tareaService.nuevaTareaEquipo(
+                equipo.getId(), propietarioId, "Tarea para desasignar", "Pendiente", "Baja", "Low", 20, propietarioId);
+        TareaData tareaReasignar = tareaService.nuevaTareaEquipo(
+                equipo.getId(), propietarioId, "Tarea para reasignar", "En progreso", "Alta", "High", 40, propietarioId);
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(propietarioId);
+        this.mockMvc.perform(get("/usuarios/" + propietarioId + "/tareas"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Tarea para desasignar"),
+                        containsString("Tarea para reasignar")
+                )));
+
+        // WHEN: desasignamos la primera y reasignamos la segunda al colaborador
+        tareaService.asignarTareaEquipo(equipo.getId(), propietarioId, tareaDesasignar.getId(), null);
+        tareaService.asignarTareaEquipo(equipo.getId(), propietarioId, tareaReasignar.getId(), colaboradorId);
+
+        // THEN: ambas desaparecen de la vista inicial del propietario y la reasignada aparece en la del colaborador
+        this.mockMvc.perform(get("/usuarios/" + propietarioId + "/tareas"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("id=\"sinTareasEquipoAsignadas\""),
+                        not(containsString("Tarea para desasignar")),
+                        not(containsString("Tarea para reasignar")),
+                        not(containsString("Equipo Dinamico"))
+                )));
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(colaboradorId);
+        this.mockMvc.perform(get("/usuarios/" + colaboradorId + "/tareas"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Equipo Dinamico"),
+                        containsString("Tarea para reasignar"),
+                        not(containsString("Tarea para desasignar"))
+                )));
+    }
+
+    @Test
+    public void vistaInicialRespetaPermisosPorRolYPermiteNavegarADetalleYEquipo() throws Exception {
+        // GIVEN: un usuario con distintos roles en tres equipos (PROPIETARIO, COORDINADOR, COLABORADOR)
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail("roles-vista@ua");
+        usuario.setNombre("Usuario Roles");
+        usuario.setPassword("123");
+        Long usuarioId = usuarioService.registrar(usuario).getId();
+
+        UsuarioData otroPropietario = new UsuarioData();
+        otroPropietario.setEmail("otro-prop-vista@ua");
+        otroPropietario.setPassword("456");
+        Long otroPropietarioId = usuarioService.registrar(otroPropietario).getId();
+
+        EquipoData equipoPropio = equipoService.crearEquipo("Equipo Propio", usuarioId);
+        EquipoData equipoCoord = equipoService.crearEquipo("Equipo Coord", otroPropietarioId);
+        EquipoData equipoColab = equipoService.crearEquipo("Equipo Colab", otroPropietarioId);
+
+        equipoService.añadirUsuarioAEquipo(equipoCoord.getId(), usuarioId);
+        equipoService.asignarRolCoordinador(equipoCoord.getId(), otroPropietarioId, usuarioId);
+        equipoService.añadirUsuarioAEquipo(equipoColab.getId(), usuarioId);
+
+        TareaData tareaPropio = tareaService.nuevaTareaEquipo(
+                equipoPropio.getId(), usuarioId, "Tarea como propietario", "Pendiente", "Alta", "High", 30, usuarioId);
+        TareaData tareaCoord = tareaService.nuevaTareaEquipo(
+                equipoCoord.getId(), otroPropietarioId, "Tarea como coordinador", "Pendiente", "Moderada", "Medium", 20, usuarioId);
+        TareaData tareaColab = tareaService.nuevaTareaEquipo(
+                equipoColab.getId(), otroPropietarioId, "Tarea como colaborador", "Pendiente", "Baja", "Low", 15, usuarioId);
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN / THEN: las acciones visibles en la vista inicial respetan cada rol
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        // Propietario: editar y borrar
+                        containsString("/equipos/" + equipoPropio.getId() + "/tareas/" + tareaPropio.getId() + "/editar"),
+                        containsString("data-delete-url=\"/equipos/" + equipoPropio.getId() + "/tareas/" + tareaPropio.getId() + "\""),
+                        // Coordinador: editar pero NO borrar
+                        containsString("/equipos/" + equipoCoord.getId() + "/tareas/" + tareaCoord.getId() + "/editar"),
+                        not(containsString("data-delete-url=\"/equipos/" + equipoCoord.getId() + "/tareas/" + tareaCoord.getId() + "\"")),
+                        // Colaborador: ni editar ni borrar
+                        not(containsString("/equipos/" + equipoColab.getId() + "/tareas/" + tareaColab.getId() + "/editar")),
+                        not(containsString("data-delete-url=\"/equipos/" + equipoColab.getId() + "/tareas/" + tareaColab.getId() + "\""))
+                )));
+
+        // Navegar al detalle desde "mis-tareas" como colaborador no muestra botón Editar y permite volver a "Mis tareas"
+        this.mockMvc.perform(get("/tareas/" + tareaColab.getId()).param("origen", "mis-tareas"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Tarea como colaborador"),
+                        containsString("Volver a mis tareas"),
+                        containsString("/usuarios/" + usuarioId + "/tareas"),
+                        not(containsString("Editar tarea"))
+                )));
+
+        // Navegar al detalle desde "mis-tareas" como coordinador sí muestra botón Editar
+        this.mockMvc.perform(get("/tareas/" + tareaCoord.getId()).param("origen", "mis-tareas"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Tarea como coordinador"),
+                        containsString("Volver a mis tareas"),
+                        containsString("Editar tarea"),
+                        containsString("/equipos/" + equipoCoord.getId() + "/tareas/" + tareaCoord.getId() + "/editar")
+                )));
+    }
+
+    @Test
+    public void crearTareaConYSinDescripcionYConsultarEnDetalle() throws Exception {
+        // GIVEN: un usuario logeado
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN: crea una tarea con descripción y otra sin descripción
+        this.mockMvc.perform(post("/usuarios/" + usuarioId + "/tareas/nueva")
+                        .param("titulo", "Preparar demo final")
+                        .param("descripcion", "Probar flujo completo y preparar diapositivas.")
+                        .param("estado", "Pendiente")
+                        .param("dificultad", "Moderada")
+                        .param("prioridad", "High")
+                        .param("duracion", "60"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/tareas"));
+
+        this.mockMvc.perform(post("/usuarios/" + usuarioId + "/tareas/nueva")
+                        .param("titulo", "Tarea sin descripcion")
+                        .param("descripcion", "")
+                        .param("estado", "Pendiente")
+                        .param("dificultad", "Trivial")
+                        .param("prioridad", "Low")
+                        .param("duracion", "15"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/tareas"));
+
+        // THEN: ambas se persisten y su detalle muestra la descripción o el aviso "Sin descripción"
+        TareaData conDesc = tareaService.buscarTareaPorTitulo(usuarioId, "Preparar demo final");
+        TareaData sinDesc = tareaService.buscarTareaPorTitulo(usuarioId, "Tarea sin descripcion");
+        assertThat(conDesc.getDescripcion()).isEqualTo("Probar flujo completo y preparar diapositivas.");
+        assertThat(sinDesc.getDescripcion()).isNull();
+
+        this.mockMvc.perform(get("/tareas/" + conDesc.getId()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Preparar demo final"),
+                        containsString("Probar flujo completo y preparar diapositivas.")
+                )));
+
+        this.mockMvc.perform(get("/tareas/" + sinDesc.getId()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Tarea sin descripcion"),
+                        containsString("Sin descripción")
+                )));
+    }
+
+    @Test
+    public void modificarYVaciarDescripcionDeTareaConservandoRestoDeDatos() throws Exception {
+        // GIVEN: una tarea personal con descripción inicial
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        TareaData tarea = tareaService.nuevaTareaUsuario(
+                usuarioId, "Documentar proyecto", "En progreso", "Alta", "High", 90,
+                null, "Primera version de la documentacion.");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // El formulario de edición precarga la descripción actual
+        this.mockMvc.perform(get("/tareas/" + tarea.getId() + "/editar"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Primera version de la documentacion.")));
+
+        // WHEN: modificamos la descripción
+        this.mockMvc.perform(post("/tareas/" + tarea.getId() + "/editar")
+                        .param("titulo", "Documentar proyecto")
+                        .param("descripcion", "Versión definitiva revisada.")
+                        .param("estado", "En progreso")
+                        .param("dificultad", "Alta")
+                        .param("prioridad", "High")
+                        .param("duracion", "90"))
+                .andExpect(status().is3xxRedirection());
+
+        // THEN: la nueva descripción sustituye a la anterior
+        assertThat(tareaService.findById(tarea.getId()).getDescripcion())
+                .isEqualTo("Versión definitiva revisada.");
+
+        // WHEN: vaciamos la descripción
+        this.mockMvc.perform(post("/tareas/" + tarea.getId() + "/editar")
+                        .param("titulo", "Documentar proyecto")
+                        .param("descripcion", "")
+                        .param("estado", "En progreso")
+                        .param("dificultad", "Alta")
+                        .param("prioridad", "High")
+                        .param("duracion", "90"))
+                .andExpect(status().is3xxRedirection());
+
+        // THEN: queda sin descripción conservando el título y el resto de datos
+        TareaData vaciada = tareaService.findById(tarea.getId());
+        assertThat(vaciada.getDescripcion()).isNull();
+        assertThat(vaciada.getTitulo()).isEqualTo("Documentar proyecto");
+        assertThat(vaciada.getEstado()).isEqualTo("En progreso");
+        assertThat(vaciada.getDificultad()).isEqualTo("Alta");
+        assertThat(vaciada.getPrioridad()).isEqualTo("High");
+        assertThat(vaciada.getDuracion()).isEqualTo(90);
+    }
+
+    @Test
+    public void otroUsuarioNoPuedeConsultarNiModificarDescripcionDeTareaAjena() throws Exception {
+        // GIVEN: dos usuarios y una tarea personal del primero con descripción
+        Long propietarioId = addUsuarioTareasBD().get("usuarioId");
+        TareaData tareaPrivada = tareaService.nuevaTareaUsuario(
+                propietarioId, "Tarea confidencial", "Pendiente", "Baja", "Low", 20,
+                null, "Solo visible para su propietario.");
+
+        UsuarioData otro = new UsuarioData();
+        otro.setEmail("otro-web-desc@ua");
+        otro.setPassword("456");
+        Long otroId = usuarioService.registrar(otro).getId();
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(otroId);
+
+        // WHEN / THEN: el otro usuario recibe 401 al consultar o intentar modificar la descripción
+        this.mockMvc.perform(get("/tareas/" + tareaPrivada.getId()))
+                .andExpect(status().isUnauthorized());
+
+        this.mockMvc.perform(get("/tareas/" + tareaPrivada.getId() + "/editar"))
+                .andExpect(status().isUnauthorized());
+
+        this.mockMvc.perform(post("/tareas/" + tareaPrivada.getId() + "/editar")
+                        .param("titulo", "Tarea confidencial")
+                        .param("descripcion", "Intento no autorizado")
+                        .param("estado", "Pendiente")
+                        .param("dificultad", "Baja")
+                        .param("prioridad", "Low")
+                        .param("duracion", "20"))
+                .andExpect(status().isUnauthorized());
+
+        assertThat(tareaService.findById(tareaPrivada.getId()).getDescripcion())
+                .isEqualTo("Solo visible para su propietario.");
+    }
+
+    @Test
+    public void crearYModificarDescripcionEnTareaDeEquipoDesdeControlador() throws Exception {
+        // GIVEN: un equipo con propietario y colaborador
+        Long propietarioId = addUsuarioTareasBD().get("usuarioId");
+        UsuarioData colaborador = new UsuarioData();
+        colaborador.setEmail("colab-web-desc@ua");
+        colaborador.setPassword("456");
+        Long colaboradorId = usuarioService.registrar(colaborador).getId();
+
+        EquipoData equipo = equipoService.crearEquipo("Equipo Web Desc", propietarioId);
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), colaboradorId);
+
+        // WHEN: el propietario crea una tarea de equipo con descripción y luego la edita
+        when(managerUserSession.usuarioLogeado()).thenReturn(propietarioId);
+        this.mockMvc.perform(post("/equipos/" + equipo.getId() + "/tareas/nueva")
+                        .param("titulo", "Configurar servidor")
+                        .param("descripcion", "Instalar Java 11 y PostgreSQL.")
+                        .param("estado", "Pendiente")
+                        .param("dificultad", "Alta")
+                        .param("prioridad", "High")
+                        .param("duracion", "60"))
+                .andExpect(status().is3xxRedirection());
+
+        TareaData creada = tareaService.tareasEquipo(equipo.getId(), propietarioId).get(0);
+        assertThat(creada.getDescripcion()).isEqualTo("Instalar Java 11 y PostgreSQL.");
+
+        this.mockMvc.perform(post("/equipos/" + equipo.getId() + "/tareas/" + creada.getId() + "/editar")
+                        .param("titulo", "Configurar servidor")
+                        .param("descripcion", "Añadir también copia de seguridad diaria.")
+                        .param("estado", "En progreso")
+                        .param("dificultad", "Alta")
+                        .param("prioridad", "High")
+                        .param("duracion", "90"))
+                .andExpect(status().is3xxRedirection());
+        assertThat(tareaService.findById(creada.getId()).getDescripcion())
+                .isEqualTo("Añadir también copia de seguridad diaria.");
+
+        // THEN: un colaborador no puede modificar la descripción de la tarea de equipo
+        when(managerUserSession.usuarioLogeado()).thenReturn(colaboradorId);
+        this.mockMvc.perform(post("/equipos/" + equipo.getId() + "/tareas/" + creada.getId() + "/editar")
+                        .param("titulo", "Configurar servidor")
+                        .param("descripcion", "Cambio sin permiso"))
+                .andExpect(status().isForbidden());
+        assertThat(tareaService.findById(creada.getId()).getDescripcion())
+                .isEqualTo("Añadir también copia de seguridad diaria.");
+    }
+
+    @Test
+    public void gestionarSubtareasDeTareaPersonalDesdeModalFlotanteYBadgeDeProgreso() throws Exception {
+        // GIVEN: un usuario con una tarea personal y otro usuario ajeno
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+
+        UsuarioData otro = new UsuarioData();
+        otro.setEmail("ajeno-submodal@ua");
+        otro.setPassword("456");
+        Long otroId = usuarioService.registrar(otro).getId();
+
+        // Otro usuario no puede consultar el JSON de subtareas de una tarea personal ajena
+        when(managerUserSession.usuarioLogeado()).thenReturn(otroId);
+        this.mockMvc.perform(get("/tareas/" + tareaId + "/subtareas/json"))
+                .andExpect(status().isUnauthorized());
+
+        // WHEN: el propietario crea, completa, edita y consulta subtareas vía AJAX (modal flotante)
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/subtareas")
+                        .header("X-Requested-With", "XMLHttpRequest")
+                        .param("titulo", "Subtarea modal")
+                        .param("descripcion", "Detalle inicial"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Subtarea modal"),
+                        containsString("\"total\":1"),
+                        containsString("\"completadas\":0")
+                )));
+
+        Long subtareaId = subtareaService.subtareasTarea(tareaId).get(0).getId();
+
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/subtareas/" + subtareaId + "/estado")
+                        .header("X-Requested-With", "XMLHttpRequest")
+                        .param("completada", "true"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("\"completadas\":1"),
+                        containsString("\"porcentaje\":100")
+                )));
+
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/subtareas/" + subtareaId + "/editar")
+                        .header("X-Requested-With", "XMLHttpRequest")
+                        .param("titulo", "Subtarea modal editada")
+                        .param("descripcion", "Detalle actualizado"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Subtarea modal editada"),
+                        containsString("Detalle actualizado")
+                )));
+
+        // THEN: el listado muestra el badge de progreso, el desplegable inline y el modal de subtareas
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("id=\"modalDetalleSubtareas\""),
+                        containsString("id=\"formModalNuevaSubtarea\""),
+                        containsString("data-subtareas-toggle-tarea-id=\"" + tareaId + "\""),
+                        containsString("id=\"subtareasExpand-" + tareaId + "\""),
+                        containsString("1/1")
+                )));
+
+        // Eliminar subtarea vía AJAX
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/subtareas/" + subtareaId + "/eliminar")
+                        .header("X-Requested-With", "XMLHttpRequest"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("\"total\":0")));
     }
 }

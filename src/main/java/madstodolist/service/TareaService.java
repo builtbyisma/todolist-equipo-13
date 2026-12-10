@@ -7,6 +7,7 @@ import madstodolist.repository.TareaRepository;
 import madstodolist.model.Usuario;
 import madstodolist.repository.EquipoRepository;
 import madstodolist.repository.UsuarioRepository;
+import madstodolist.dto.EquipoData;
 import madstodolist.dto.TareaData;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -15,9 +16,16 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.modelmapper.ModelMapper;
 
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.TreeMap;
 
 import java.util.stream.Collectors;
 
@@ -38,6 +46,18 @@ public class TareaService {
 
     @Transactional
     public TareaData nuevaTareaUsuario(Long idUsuario, String tituloTarea, String estado, String dificultad, String prioridad, Integer duracion) {
+        return nuevaTareaUsuario(idUsuario, tituloTarea, estado, dificultad, prioridad, duracion, null);
+    }
+
+    @Transactional
+    public TareaData nuevaTareaUsuario(Long idUsuario, String tituloTarea, String estado, String dificultad,
+                                       String prioridad, Integer duracion, LocalDate fechaLimite) {
+        return nuevaTareaUsuario(idUsuario, tituloTarea, estado, dificultad, prioridad, duracion, fechaLimite, null);
+    }
+
+    @Transactional
+    public TareaData nuevaTareaUsuario(Long idUsuario, String tituloTarea, String estado, String dificultad,
+                                       String prioridad, Integer duracion, LocalDate fechaLimite, String descripcion) {
         logger.debug("Añadiendo tarea " + tituloTarea + " al usuario " + idUsuario);
         Usuario usuario = usuarioRepository.findById(idUsuario).orElse(null);
         if (usuario == null) {
@@ -48,19 +68,46 @@ public class TareaService {
         String prioridadTarea = (prioridad == null || prioridad.trim().isEmpty()) ? "Low" : prioridad;
         Integer duracionTarea = (duracion == null || duracion < 0) ? 0 : duracion;
         Tarea tarea = new Tarea(usuario, tituloTarea, estadoTarea, dificultadTarea, prioridadTarea, duracionTarea);
+        tarea.setFechaLimite(fechaLimite);
+        tarea.setDescripcion(normalizarDescripcion(descripcion));
         tareaRepository.save(tarea);
         return modelMapper.map(tarea, TareaData.class);
     }
 
-    @Transactional
-    public TareaData nuevaTareaEquipo(Long idEquipo, Long idUsuarioCreador, String tituloTarea, String estado, String dificultad, String prioridad, Integer duracion) {
-        return nuevaTareaEquipo(idEquipo, idUsuarioCreador, tituloTarea, estado, dificultad, prioridad, duracion, idUsuarioCreador);
+    private String normalizarDescripcion(String descripcion) {
+        if (descripcion == null) {
+            return null;
+        }
+        String limpia = descripcion.trim();
+        return limpia.isEmpty() ? null : limpia;
     }
 
     @Transactional
-    public TareaData nuevaTareaEquipo(Long idEquipo, Long idUsuarioCreador, String tituloTarea,
-                                      String estado, String dificultad, String prioridad,
-                                      Integer duracion, Long idUsuarioAsignado) {
+    public TareaData nuevaTareaEquipo(Long idEquipo, Long idUsuarioCreador, String tituloTarea, String estado, String dificultad, String prioridad, Integer duracion) {
+        return nuevaTareaEquipo(idEquipo, idUsuarioCreador, tituloTarea, estado, dificultad, prioridad,
+                duracion, idUsuarioCreador);
+    }
+
+    @Transactional
+    public TareaData nuevaTareaEquipo(Long idEquipo, Long idUsuarioCreador, String tituloTarea, String estado,
+                                      String dificultad, String prioridad, Integer duracion,
+                                      Long idUsuarioAsignado) {
+        return nuevaTareaEquipo(idEquipo, idUsuarioCreador, tituloTarea, estado, dificultad, prioridad,
+                duracion, idUsuarioAsignado, null);
+    }
+
+    @Transactional
+    public TareaData nuevaTareaEquipo(Long idEquipo, Long idUsuarioCreador, String tituloTarea, String estado,
+                                      String dificultad, String prioridad, Integer duracion,
+                                      Long idUsuarioAsignado, LocalDate fechaLimite) {
+        return nuevaTareaEquipo(idEquipo, idUsuarioCreador, tituloTarea, estado, dificultad, prioridad,
+                duracion, idUsuarioAsignado, fechaLimite, null);
+    }
+
+    @Transactional
+    public TareaData nuevaTareaEquipo(Long idEquipo, Long idUsuarioCreador, String tituloTarea, String estado,
+                                      String dificultad, String prioridad, Integer duracion,
+                                      Long idUsuarioAsignado, LocalDate fechaLimite, String descripcion) {
         if (idEquipo == null || idUsuarioCreador == null) {
             throw new TareaServiceException("Los identificadores del equipo y del creador son obligatorios");
         }
@@ -70,13 +117,22 @@ public class TareaService {
                 .orElseThrow(() -> new TareaServiceException("Usuario " + idUsuarioCreador + " no existe al crear tarea de equipo"));
         comprobarPermisoGestionarTareasEquipo(equipo, creador, "crear");
 
+        Usuario responsable = null;
+        if (idUsuarioAsignado != null) {
+            responsable = usuarioRepository.findById(idUsuarioAsignado)
+                    .orElseThrow(() -> new TareaServiceException(
+                            "Usuario " + idUsuarioAsignado + " no existe al asignar tarea de equipo"));
+            if (equipo.getUsuarios().stream().noneMatch(miembro -> idUsuarioAsignado.equals(miembro.getId()))) {
+                throw new TareaServiceException("El usuario asignado no pertenece al equipo");
+            }
+        }
+
         String estadoTarea = (estado == null || estado.trim().isEmpty()) ? "Pendiente" : estado;
         String dificultadTarea = (dificultad == null || dificultad.trim().isEmpty()) ? "Trivial" : dificultad;
         String prioridadTarea = (prioridad == null || prioridad.trim().isEmpty()) ? "Low" : prioridad;
         Integer duracionTarea = (duracion == null || duracion < 0) ? 0 : duracion;
-        Usuario usuarioAsignado = null;
         if (idUsuarioAsignado != null) {
-            usuarioAsignado = usuarioRepository.findById(idUsuarioAsignado)
+            responsable = usuarioRepository.findById(idUsuarioAsignado)
                     .orElseThrow(() -> new TareaServiceException(
                             "No existe usuario con id " + idUsuarioAsignado));
             boolean esMiembro = equipo.getUsuarios().stream()
@@ -85,7 +141,7 @@ public class TareaService {
                 throw new TareaServiceException("El usuario asignado no pertenece al equipo");
             }
         }
-        Tarea tarea = new Tarea(usuarioAsignado, equipo, tituloTarea, estadoTarea, dificultadTarea, prioridadTarea, duracionTarea);
+        Tarea tarea = new Tarea(responsable, equipo, tituloTarea, estadoTarea, dificultadTarea, prioridadTarea, duracionTarea);
         tareaRepository.save(tarea);
         return tareaData(tarea);
     }
@@ -160,6 +216,28 @@ public class TareaService {
     }
 
     @Transactional(readOnly = true)
+    public Map<String, List<TareaData>> tareasUsuarioPorEstado(Long idUsuario) {
+        if (idUsuario == null) {
+            throw new TareaServiceException("El identificador del usuario es obligatorio");
+        }
+        return agruparTareasPorEstado(allTareasUsuario(idUsuario));
+    }
+
+    private Map<String, List<TareaData>> agruparTareasPorEstado(List<TareaData> tareas) {
+        Map<String, List<TareaData>> tablero = new LinkedHashMap<>();
+        for (String estado : Tarea.ESTADOS_TABLERO) {
+            tablero.put(estado, new ArrayList<>());
+        }
+        for (TareaData tarea : tareas) {
+            String estado = Tarea.esEstadoValido(tarea.getEstado())
+                    ? tarea.getEstado()
+                    : Tarea.ESTADO_PENDIENTE;
+            tablero.get(estado).add(tarea);
+        }
+        return tablero;
+    }
+
+    @Transactional(readOnly = true)
     public List<TareaData> tareasEquipo(Long idEquipo, Long idUsuario) {
         if (idEquipo == null || idUsuario == null) {
             throw new TareaServiceException("Los identificadores del equipo y del usuario son obligatorios");
@@ -179,6 +257,54 @@ public class TareaService {
     }
 
     @Transactional(readOnly = true)
+    public Map<String, List<TareaData>> tareasEquipoPorEstado(Long idEquipo, Long idUsuario) {
+        return agruparTareasPorEstado(tareasEquipo(idEquipo, idUsuario));
+    }
+
+    @Transactional(readOnly = true)
+    public Map<EquipoData, List<TareaData>> tareasEquipoAsignadasPorEquipo(Long idUsuario) {
+        if (idUsuario == null) {
+            throw new TareaServiceException("El identificador del usuario es obligatorio");
+        }
+        Usuario usuario = usuarioRepository.findById(idUsuario)
+                .orElseThrow(() -> new TareaServiceException("Usuario " + idUsuario + " no existe al listar tareas de equipo"));
+
+        List<Tarea> tareasAsignadas = tareaRepository.findByUsuario_IdAndEquipoIsNotNull(idUsuario).stream()
+                .filter(tarea -> tarea.getEquipo() != null && tarea.getEquipo().getRolUsuario(usuario) != null)
+                .sorted(Comparator
+                        .comparing((Tarea tarea) -> tarea.getEquipo().getNombre(), String.CASE_INSENSITIVE_ORDER)
+                        .thenComparing(tarea -> tarea.getEquipo().getId())
+                        .thenComparing(Tarea::getId))
+                .collect(Collectors.toList());
+
+        Map<EquipoData, List<TareaData>> tareasPorEquipo = new LinkedHashMap<>();
+        for (Tarea tarea : tareasAsignadas) {
+            EquipoData equipoData = modelMapper.map(tarea.getEquipo(), EquipoData.class);
+            tareasPorEquipo.computeIfAbsent(equipoData, k -> new ArrayList<>())
+                    .add(tareaData(tarea));
+        }
+        return tareasPorEquipo;
+    }
+
+    @Transactional(readOnly = true)
+    public Map<EquipoData, List<TareaData>> buscarTareasEquipoAsignadasPorEquipo(Long idUsuario, String termino) {
+        if (termino == null) {
+            throw new TareaServiceException("La consulta no puede ser nula");
+        }
+        String terminoNormalizado = termino.trim().toLowerCase(Locale.ROOT);
+        Map<EquipoData, List<TareaData>> resultado = new LinkedHashMap<>();
+        for (Map.Entry<EquipoData, List<TareaData>> entry : tareasEquipoAsignadasPorEquipo(idUsuario).entrySet()) {
+            List<TareaData> coincidentes = entry.getValue().stream()
+                    .filter(tarea -> tarea.getTitulo().toLowerCase(Locale.ROOT).contains(terminoNormalizado))
+                    .collect(Collectors.toList());
+            if (!coincidentes.isEmpty()) {
+                resultado.put(entry.getKey(), coincidentes);
+            }
+        }
+        return resultado;
+    }
+
+    @Transactional(readOnly = true)
     public List<TareaData> buscarTareasUsuario(Long idUsuario, String termino) {
         if (termino == null) {
             throw new TareaServiceException("La consulta no puede ser nula");
@@ -190,11 +316,68 @@ public class TareaService {
     }
 
     @Transactional(readOnly = true)
+    public Map<String, List<TareaData>> buscarTareasUsuarioPorEstado(Long idUsuario, String termino) {
+        if (idUsuario == null) {
+            throw new TareaServiceException("El identificador del usuario es obligatorio");
+        }
+        return agruparTareasPorEstado(buscarTareasUsuario(idUsuario, termino));
+    }
+
+    // Tareas personales del usuario y de sus equipos con fecha límite en el mes indicado, agrupadas por día
+    @Transactional(readOnly = true)
+    public Map<LocalDate, List<TareaData>> tareasCalendarioUsuario(Long idUsuario, YearMonth mes) {
+        if (idUsuario == null) {
+            throw new TareaServiceException("El identificador del usuario es obligatorio");
+        }
+        if (mes == null) {
+            throw new TareaServiceException("El mes del calendario es obligatorio");
+        }
+        List<TareaData> tareas = new ArrayList<>(allTareasUsuario(idUsuario));
+        Usuario usuario = usuarioRepository.findById(idUsuario).orElse(null);
+        for (Equipo equipo : usuario.getEquipos()) {
+            for (Tarea tareaEquipo : tareaRepository.findByEquipo_Id(equipo.getId())) {
+                tareas.add(tareaData(tareaEquipo));
+            }
+        }
+        Map<LocalDate, List<TareaData>> calendario = new TreeMap<>();
+        for (TareaData tarea : tareas) {
+            if (tarea.getFechaLimite() != null && YearMonth.from(tarea.getFechaLimite()).equals(mes)) {
+                calendario.computeIfAbsent(tarea.getFechaLimite(), dia -> new ArrayList<>()).add(tarea);
+            }
+        }
+        return calendario;
+    }
+
+    // Tareas personales del usuario sin fecha límite, para mostrarlas aparte del calendario
+    @Transactional(readOnly = true)
+    public List<TareaData> tareasSinFechaUsuario(Long idUsuario) {
+        return allTareasUsuario(idUsuario).stream()
+                .filter(tarea -> tarea.getFechaLimite() == null)
+                .collect(Collectors.toList());
+    }
+
+    @Transactional(readOnly = true)
     public TareaData findById(Long tareaId) {
         logger.debug("Buscando tarea " + tareaId);
         Tarea tarea = tareaRepository.findById(tareaId).orElse(null);
         if (tarea == null) return null;
         else return tareaData(tarea);
+    }
+
+    @Transactional(readOnly = true)
+    public TareaData obtenerTareaUsuario(Long idUsuario, Long idTarea) {
+        if (idUsuario == null || idTarea == null) {
+            throw new TareaServiceException("Los identificadores del usuario y de la tarea son obligatorios");
+        }
+        Tarea tarea = tareaRepository.findById(idTarea)
+                .orElseThrow(() -> new TareaServiceException("No existe tarea con id " + idTarea));
+        if (tarea.getEquipo() != null) {
+            throw new TareaServiceException("La tarea pertenece a un equipo");
+        }
+        if (tarea.getUsuario() == null || !idUsuario.equals(tarea.getUsuario().getId())) {
+            throw new TareaServiceException("La tarea no pertenece al usuario");
+        }
+        return tareaData(tarea);
     }
 
     private TareaData tareaData(Tarea tarea) {
@@ -212,18 +395,113 @@ public class TareaService {
 
     @Transactional
     public TareaData modificaTarea(Long idTarea, String nuevoTitulo, String nuevoEstado, String nuevaDificultad, String nuevaPrioridad, Integer nuevaDuracion) {
+        // Sin fecha límite nueva, se conserva la que ya tuviera la tarea
+        Tarea tareaActual = tareaRepository.findById(idTarea).orElse(null);
+        LocalDate fechaLimiteActual = tareaActual == null ? null : tareaActual.getFechaLimite();
+        return modificaTarea(idTarea, nuevoTitulo, nuevoEstado, nuevaDificultad, nuevaPrioridad, nuevaDuracion,
+                fechaLimiteActual);
+    }
+
+    @Transactional
+    public TareaData modificaTarea(Long idTarea, String nuevoTitulo, String nuevoEstado, String nuevaDificultad,
+                                   String nuevaPrioridad, Integer nuevaDuracion, LocalDate nuevaFechaLimite) {
+        // Sin descripción nueva, se conserva la que ya tuviera la tarea
+        Tarea tareaActual = tareaRepository.findById(idTarea).orElse(null);
+        String descripcionActual = tareaActual == null ? null : tareaActual.getDescripcion();
+        return modificaTarea(idTarea, nuevoTitulo, nuevoEstado, nuevaDificultad, nuevaPrioridad, nuevaDuracion,
+                nuevaFechaLimite, descripcionActual);
+    }
+
+    @Transactional
+    public TareaData modificaTarea(Long idTarea, String nuevoTitulo, String nuevoEstado, String nuevaDificultad,
+                                   String nuevaPrioridad, Integer nuevaDuracion, LocalDate nuevaFechaLimite,
+                                   String nuevaDescripcion) {
         logger.debug("Modificando tarea " + idTarea + " - " + nuevoTitulo);
         Tarea tarea = tareaRepository.findById(idTarea).orElse(null);
         if (tarea == null) {
             throw new TareaServiceException("No existe tarea con id " + idTarea);
         }
+        tarea.setFechaLimite(nuevaFechaLimite);
         tarea.setTitulo(nuevoTitulo);
+        tarea.setDescripcion(normalizarDescripcion(nuevaDescripcion));
         tarea.setEstado((nuevoEstado == null || nuevoEstado.trim().isEmpty()) ? "Pendiente" : nuevoEstado);
         tarea.setDificultad((nuevaDificultad == null || nuevaDificultad.trim().isEmpty()) ? "Trivial" : nuevaDificultad);
         tarea.setPrioridad((nuevaPrioridad == null || nuevaPrioridad.trim().isEmpty()) ? "Low" : nuevaPrioridad);
         tarea.setDuracion((nuevaDuracion == null) ? 0 : nuevaDuracion);
         tarea = tareaRepository.save(tarea);
         return modelMapper.map(tarea, TareaData.class);
+    }
+
+    @Transactional
+    public TareaData actualizarDescripcionTarea(Long idUsuario, Long idTarea, String nuevaDescripcion) {
+        if (idUsuario == null || idTarea == null) {
+            throw new TareaServiceException("Los identificadores del usuario y de la tarea son obligatorios");
+        }
+        Tarea tarea = tareaRepository.findById(idTarea)
+                .orElseThrow(() -> new TareaServiceException("No existe tarea con id " + idTarea));
+        if (tarea.getEquipo() != null) {
+            throw new TareaServiceException("La tarea pertenece a un equipo");
+        }
+        if (tarea.getUsuario() == null || !idUsuario.equals(tarea.getUsuario().getId())) {
+            throw new TareaServiceException("La tarea no pertenece al usuario");
+        }
+        tarea.setDescripcion(normalizarDescripcion(nuevaDescripcion));
+        tarea = tareaRepository.save(tarea);
+        return tareaData(tarea);
+    }
+
+    @Transactional
+    public TareaData cambiarEstadoTarea(Long idUsuario, Long idTarea, String nuevoEstado) {
+        if (idUsuario == null || idTarea == null) {
+            throw new TareaServiceException("Los identificadores del usuario y de la tarea son obligatorios");
+        }
+        if (!Tarea.esEstadoValido(nuevoEstado)) {
+            throw new TareaServiceException("Estado de tarea no válido: " + nuevoEstado);
+        }
+        Tarea tarea = tareaRepository.findById(idTarea)
+                .orElseThrow(() -> new TareaServiceException("No existe tarea con id " + idTarea));
+        if (tarea.getEquipo() != null) {
+            throw new TareaServiceException("La tarea pertenece a un equipo");
+        }
+        if (tarea.getUsuario() == null || !idUsuario.equals(tarea.getUsuario().getId())) {
+            throw new TareaServiceException("La tarea no pertenece al usuario");
+        }
+        tarea.setEstado(nuevoEstado);
+        tarea = tareaRepository.save(tarea);
+        return tareaData(tarea);
+    }
+
+    @Transactional
+    public TareaData cambiarEstadoTareaEquipo(Long idEquipo, Long idUsuario, Long idTarea, String nuevoEstado) {
+        if (idEquipo == null || idUsuario == null || idTarea == null) {
+            throw new TareaServiceException("Los identificadores del equipo, usuario y tarea son obligatorios");
+        }
+        if (!Tarea.esEstadoValido(nuevoEstado)) {
+            throw new TareaServiceException("Estado de tarea no válido: " + nuevoEstado);
+        }
+        Equipo equipo = equipoRepository.findById(idEquipo)
+                .orElseThrow(() -> new TareaServiceException("No existe equipo con id " + idEquipo));
+        Usuario usuario = usuarioRepository.findById(idUsuario)
+                .orElseThrow(() -> new TareaServiceException("No existe usuario con id " + idUsuario));
+        RolEquipo rol = equipo.getRolUsuario(usuario);
+        if (rol == null) {
+            throw new TareaServiceException("El usuario no pertenece al equipo");
+        }
+        Tarea tarea = tareaRepository.findById(idTarea)
+                .orElseThrow(() -> new TareaServiceException("No existe tarea con id " + idTarea));
+        if (tarea.getEquipo() == null || !idEquipo.equals(tarea.getEquipo().getId())) {
+            throw new TareaServiceException("La tarea no pertenece al equipo");
+        }
+        boolean puedeGestionar = rol == RolEquipo.PROPIETARIO || rol == RolEquipo.COORDINADOR;
+        boolean esTareaPropia = rol == RolEquipo.COLABORADOR
+                && tarea.getUsuario() != null
+                && idUsuario.equals(tarea.getUsuario().getId());
+        if (!puedeGestionar && !esTareaPropia) {
+            throw new TareaServiceException("Solo puedes cambiar el estado de tus propias tareas de equipo");
+        }
+        tarea.setEstado(nuevoEstado);
+        tarea = tareaRepository.save(tarea);
+        return tareaData(tarea);
     }
 
     @Transactional
@@ -248,10 +526,33 @@ public class TareaService {
     }
 
     @Transactional
-    public TareaData modificarTareaEquipo(Long idEquipo, Long idUsuario, Long idTarea,
-                                          String nuevoTitulo, String nuevoEstado,
-                                          String nuevaDificultad, String nuevaPrioridad,
+    public TareaData modificarTareaEquipo(Long idEquipo, Long idUsuario, Long idTarea, String nuevoTitulo,
+                                          String nuevoEstado, String nuevaDificultad, String nuevaPrioridad,
                                           Integer nuevaDuracion, Long idUsuarioAsignado) {
+        // Sin fecha límite nueva, se conserva la que ya tuviera la tarea
+        Tarea tareaActual = idTarea == null ? null : tareaRepository.findById(idTarea).orElse(null);
+        LocalDate fechaLimiteActual = tareaActual == null ? null : tareaActual.getFechaLimite();
+        return modificarTareaEquipo(idEquipo, idUsuario, idTarea, nuevoTitulo, nuevoEstado, nuevaDificultad,
+                nuevaPrioridad, nuevaDuracion, idUsuarioAsignado, fechaLimiteActual);
+    }
+
+    @Transactional
+    public TareaData modificarTareaEquipo(Long idEquipo, Long idUsuario, Long idTarea, String nuevoTitulo,
+                                          String nuevoEstado, String nuevaDificultad, String nuevaPrioridad,
+                                          Integer nuevaDuracion, Long idUsuarioAsignado,
+                                          LocalDate nuevaFechaLimite) {
+        // Sin descripción nueva, se conserva la que ya tuviera la tarea
+        Tarea tareaActual = idTarea == null ? null : tareaRepository.findById(idTarea).orElse(null);
+        String descripcionActual = tareaActual == null ? null : tareaActual.getDescripcion();
+        return modificarTareaEquipo(idEquipo, idUsuario, idTarea, nuevoTitulo, nuevoEstado, nuevaDificultad,
+                nuevaPrioridad, nuevaDuracion, idUsuarioAsignado, nuevaFechaLimite, descripcionActual);
+    }
+
+    @Transactional
+    public TareaData modificarTareaEquipo(Long idEquipo, Long idUsuario, Long idTarea, String nuevoTitulo,
+                                          String nuevoEstado, String nuevaDificultad, String nuevaPrioridad,
+                                          Integer nuevaDuracion, Long idUsuarioAsignado,
+                                          LocalDate nuevaFechaLimite, String nuevaDescripcion) {
         if (idEquipo == null || idUsuario == null || idTarea == null) {
             throw new TareaServiceException("Los identificadores del equipo, usuario y tarea son obligatorios");
         }
@@ -267,24 +568,26 @@ public class TareaService {
             throw new TareaServiceException("La tarea no pertenece al equipo");
         }
 
-        Usuario usuarioAsignado = null;
+        Usuario responsable = null;
         if (idUsuarioAsignado != null) {
-            usuarioAsignado = usuarioRepository.findById(idUsuarioAsignado)
+            responsable = usuarioRepository.findById(idUsuarioAsignado)
                     .orElseThrow(() -> new TareaServiceException(
                             "No existe usuario con id " + idUsuarioAsignado));
-            boolean esMiembro = equipo.getUsuarios().stream()
-                    .anyMatch(miembro -> idUsuarioAsignado.equals(miembro.getId()));
-            if (!esMiembro) {
+            if (equipo.getUsuarios().stream().noneMatch(miembro -> idUsuarioAsignado.equals(miembro.getId()))) {
                 throw new TareaServiceException("El usuario asignado no pertenece al equipo");
             }
         }
 
         tarea.setTitulo(nuevoTitulo);
-        tarea.setEstado(nuevoEstado == null || nuevoEstado.trim().isEmpty() ? "Pendiente" : nuevoEstado);
-        tarea.setDificultad(nuevaDificultad == null || nuevaDificultad.trim().isEmpty() ? "Trivial" : nuevaDificultad);
-        tarea.setPrioridad(nuevaPrioridad == null || nuevaPrioridad.trim().isEmpty() ? "Low" : nuevaPrioridad);
+        tarea.setDescripcion(normalizarDescripcion(nuevaDescripcion));
+        tarea.setEstado((nuevoEstado == null || nuevoEstado.trim().isEmpty()) ? "Pendiente" : nuevoEstado);
+        tarea.setDificultad((nuevaDificultad == null || nuevaDificultad.trim().isEmpty())
+                ? "Trivial" : nuevaDificultad);
+        tarea.setPrioridad((nuevaPrioridad == null || nuevaPrioridad.trim().isEmpty())
+                ? "Low" : nuevaPrioridad);
         tarea.setDuracion(nuevaDuracion == null || nuevaDuracion < 0 ? 0 : nuevaDuracion);
-        tarea.setUsuario(usuarioAsignado);
+        tarea.setUsuario(responsable);
+        tarea.setFechaLimite(nuevaFechaLimite);
         tareaRepository.save(tarea);
         return tareaData(tarea);
     }
@@ -298,7 +601,9 @@ public class TareaService {
                 .orElseThrow(() -> new TareaServiceException("No existe equipo con id " + idEquipo));
         Usuario usuario = usuarioRepository.findById(idUsuario)
                 .orElseThrow(() -> new TareaServiceException("No existe usuario con id " + idUsuario));
-        comprobarPermisoGestionarTareasEquipo(equipo, usuario, "eliminar");
+        if (equipo.getRolUsuario(usuario) != RolEquipo.PROPIETARIO) {
+            throw new TareaServiceException("Solo el propietario puede eliminar tareas de equipo");
+        }
 
         Tarea tarea = tareaRepository.findById(idTarea)
                 .orElseThrow(() -> new TareaServiceException("No existe tarea con id " + idTarea));

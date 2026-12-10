@@ -14,10 +14,7 @@
     <div class="td-card">
         <div class="td-card-body p-4 p-sm-5">
             <div class="d-flex align-items-center gap-3 mb-4 pb-3 border-bottom">
-                <div class="d-inline-flex align-items-center justify-content-center rounded-circle flex-shrink-0"
-                     style="width: 52px; height: 52px; background-color: var(--td-primary-soft); color: var(--td-primary);">
-                    <i class="bi bi-person-badge fs-4"></i>
-                </div>
+                <img th:replace="~{fragments :: fotoPerfil(${usuarioDescripcion}, 72)}"/>
                 <div>
                     <h1 class="h4 mb-0">Descripción de usuario</h1>
                     <p class="text-muted small mb-0" th:text="${usuarioDescripcion.email}"></p>

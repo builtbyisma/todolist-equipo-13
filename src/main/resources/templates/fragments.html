@@ -15,7 +15,7 @@
     </script>
     <link rel="stylesheet" th:href="@{/css/bootstrap.min.css}"/>
     <link rel="stylesheet" th:href="@{/css/bootstrap-icons.min.css}"/>
-    <link rel="stylesheet" th:href="@{/css/custom.css(v=8)}"/>
+    <link rel="stylesheet" th:href="@{/css/custom.css(v=13)}"/>
 </head>
 
 <nav th:fragment="menuVisitante" class="navbar navbar-expand td-navbar" aria-label="Navegación principal">
@@ -71,6 +71,9 @@
                 <a class="nav-link td-sidebar-link td-nav-ico-tareas" th:href="@{/usuarios/{id}/tareas(id=${usuario.id})}">Tareas</a>
             </li>
             <li>
+                <a class="nav-link td-sidebar-link td-nav-ico-calendario" th:href="@{/usuarios/{id}/tareas/calendario(id=${usuario.id})}">Calendario</a>
+            </li>
+            <li>
                 <a class="nav-link td-sidebar-link td-nav-ico-equipos" th:href="@{/equipos}">Equipos</a>
             </li>
             <li th:if="${usuario.administrador}">
@@ -81,9 +84,7 @@
         <div class="td-sidebar-footer">
             <div class="dropup w-100">
                 <button class="btn td-sidebar-user dropdown-toggle" type="button" id="menuUsuario"
-                        data-bs-toggle="dropdown" aria-expanded="false"
-                        th:data-initial="${#strings.isEmpty(usuario.nombre) ? 'U' : #strings.toUpperCase(#strings.substring(usuario.nombre, 0, 1))}"
-                        th:text="${usuario.nombre}">Nombre del usuario</button>
+                        data-bs-toggle="dropdown" aria-expanded="false"><img th:replace="~{fragments :: fotoPerfil(${usuario}, 28)}"/>[[${usuario.nombre}]]</button>
                 <div class="dropdown-menu td-sidebar-dropdown w-100" aria-labelledby="menuUsuario">
                     <div class="px-3 py-2 border-bottom mb-1">
                         <div class="fw-semibold small text-truncate" th:text="${usuario.nombre}">Usuario</div>
@@ -138,7 +139,8 @@
             document.querySelectorAll('.td-navbar .nav-link, .td-sidebar .nav-link').forEach(function (link) {
                 var href = link.getAttribute('href') || '';
                 if (!href) return;
-                if ((href.indexOf('/tareas') !== -1 && path.indexOf('/tareas') !== -1 && path.indexOf('/equipos') === -1) ||
+                var esCalendario = href.indexOf('/calendario') !== -1 || path.indexOf('/calendario') !== -1;
+                if ((!esCalendario && href.indexOf('/tareas') !== -1 && path.indexOf('/tareas') !== -1 && path.indexOf('/equipos') === -1) ||
                     (href === '/equipos' && path.indexOf('/equipos') === 0) ||
                     (href === '/registrados' && path.indexOf('/registrados') === 0) ||
                     (href === path)) {
@@ -185,10 +187,16 @@
     </script>
 </div>
 
+<!-- Foto de perfil de un usuario, o la predeterminada si no tiene. Tamaño en píxeles -->
+<img th:fragment="fotoPerfil(persona, tamano)" class="td-avatar"
+     th:src="@{/usuarios/{id}/foto(id=${persona.id})}"
+     th:alt="${'Foto de perfil de ' + (#strings.isEmpty(persona.nombre) ? persona.email : persona.nombre)}"
+     th:width="${tamano}" th:height="${tamano}"/>
+
 <!-- Badge con el color asociado a cada estado de la tarea -->
 <span th:fragment="badgeEstado(estado)" class="badge rounded-pill td-badge-estado"
-      th:classappend="${estado == 'Completada' ? 'td-estado-completada' : estado == 'En progreso' ? 'td-estado-progreso' : 'td-estado-pendiente'}"
-      th:style="${estado == 'Completada' ? 'background-color:#39ff14;color:#111' : estado == 'En progreso' ? 'background-color:#ff00cc;color:#111' : 'background-color:#ccff00;color:#111'}"
+      th:classappend="${estado == 'Completada' ? 'td-estado-completada' : estado == 'En progreso' ? 'td-estado-progreso' : estado == 'Cancelada' ? 'td-estado-cancelada' : 'td-estado-pendiente'}"
+      th:style="${estado == 'Completada' ? 'background-color:#39ff14;color:#111' : estado == 'En progreso' ? 'background-color:#ff00cc;color:#111' : estado == 'Cancelada' ? 'background-color:#ff4d4d;color:#fff' : 'background-color:#ccff00;color:#111'}"
       th:text="${estado}">Pendiente</span>
 
 <!-- Badge con el color asociado a cada dificultad de la tarea -->
@@ -217,6 +225,14 @@
     </div>
     <small th:unless="${duracion != null and duracion > 0}" class="text-muted">Sin duración</small>
 </div>
+
+<!-- Fecha límite de la tarea (dd/MM/yyyy) con icono de calendario -->
+<span th:fragment="fechaLimiteTarea(fecha)" class="td-fecha-limite"
+      th:classappend="${fecha == null ? 'td-fecha-limite-vacia' : ''}"
+      th:title="${fecha != null ? 'Fecha límite' : 'Sin fecha límite'}">
+    <i class="bi bi-calendar-event"></i>
+    <span th:text="${fecha != null ? #temporals.format(fecha, 'dd/MM/yyyy') : 'Sin fecha'}">15/12/2026</span>
+</span>
 
 <!-- Versión amplia de la duración para la ficha de la tarea -->
 <div th:fragment="duracionTareaAmplia(duracion)" class="duracion-tarea duracion-tarea-amplia">
