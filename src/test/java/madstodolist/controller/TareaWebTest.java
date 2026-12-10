@@ -5,6 +5,7 @@ import madstodolist.dto.EquipoData;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
 import madstodolist.service.EquipoService;
+import madstodolist.service.SubtareaService;
 import madstodolist.service.TareaService;
 import madstodolist.service.UsuarioService;
 import org.junit.jupiter.api.Test;
@@ -41,6 +42,9 @@ public class TareaWebTest {
 
     @Autowired
     private UsuarioService usuarioService;
+
+    @Autowired
+    private SubtareaService subtareaService;
 
     // Moqueamos el managerUserSession para poder moquear el usuario logeado
     @MockBean
@@ -1787,5 +1791,252 @@ public class TareaWebTest {
                         containsString("Editar tarea"),
                         containsString("/equipos/" + equipoCoord.getId() + "/tareas/" + tareaCoord.getId() + "/editar")
                 )));
+    }
+
+    @Test
+    public void crearTareaConYSinDescripcionYConsultarEnDetalle() throws Exception {
+        // GIVEN: un usuario logeado
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN: crea una tarea con descripción y otra sin descripción
+        this.mockMvc.perform(post("/usuarios/" + usuarioId + "/tareas/nueva")
+                        .param("titulo", "Preparar demo final")
+                        .param("descripcion", "Probar flujo completo y preparar diapositivas.")
+                        .param("estado", "Pendiente")
+                        .param("dificultad", "Moderada")
+                        .param("prioridad", "High")
+                        .param("duracion", "60"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/tareas"));
+
+        this.mockMvc.perform(post("/usuarios/" + usuarioId + "/tareas/nueva")
+                        .param("titulo", "Tarea sin descripcion")
+                        .param("descripcion", "")
+                        .param("estado", "Pendiente")
+                        .param("dificultad", "Trivial")
+                        .param("prioridad", "Low")
+                        .param("duracion", "15"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/tareas"));
+
+        // THEN: ambas se persisten y su detalle muestra la descripción o el aviso "Sin descripción"
+        TareaData conDesc = tareaService.buscarTareaPorTitulo(usuarioId, "Preparar demo final");
+        TareaData sinDesc = tareaService.buscarTareaPorTitulo(usuarioId, "Tarea sin descripcion");
+        assertThat(conDesc.getDescripcion()).isEqualTo("Probar flujo completo y preparar diapositivas.");
+        assertThat(sinDesc.getDescripcion()).isNull();
+
+        this.mockMvc.perform(get("/tareas/" + conDesc.getId()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Preparar demo final"),
+                        containsString("Probar flujo completo y preparar diapositivas.")
+                )));
+
+        this.mockMvc.perform(get("/tareas/" + sinDesc.getId()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Tarea sin descripcion"),
+                        containsString("Sin descripción")
+                )));
+    }
+
+    @Test
+    public void modificarYVaciarDescripcionDeTareaConservandoRestoDeDatos() throws Exception {
+        // GIVEN: una tarea personal con descripción inicial
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        TareaData tarea = tareaService.nuevaTareaUsuario(
+                usuarioId, "Documentar proyecto", "En progreso", "Alta", "High", 90,
+                null, "Primera version de la documentacion.");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // El formulario de edición precarga la descripción actual
+        this.mockMvc.perform(get("/tareas/" + tarea.getId() + "/editar"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Primera version de la documentacion.")));
+
+        // WHEN: modificamos la descripción
+        this.mockMvc.perform(post("/tareas/" + tarea.getId() + "/editar")
+                        .param("titulo", "Documentar proyecto")
+                        .param("descripcion", "Versión definitiva revisada.")
+                        .param("estado", "En progreso")
+                        .param("dificultad", "Alta")
+                        .param("prioridad", "High")
+                        .param("duracion", "90"))
+                .andExpect(status().is3xxRedirection());
+
+        // THEN: la nueva descripción sustituye a la anterior
+        assertThat(tareaService.findById(tarea.getId()).getDescripcion())
+                .isEqualTo("Versión definitiva revisada.");
+
+        // WHEN: vaciamos la descripción
+        this.mockMvc.perform(post("/tareas/" + tarea.getId() + "/editar")
+                        .param("titulo", "Documentar proyecto")
+                        .param("descripcion", "")
+                        .param("estado", "En progreso")
+                        .param("dificultad", "Alta")
+                        .param("prioridad", "High")
+                        .param("duracion", "90"))
+                .andExpect(status().is3xxRedirection());
+
+        // THEN: queda sin descripción conservando el título y el resto de datos
+        TareaData vaciada = tareaService.findById(tarea.getId());
+        assertThat(vaciada.getDescripcion()).isNull();
+        assertThat(vaciada.getTitulo()).isEqualTo("Documentar proyecto");
+        assertThat(vaciada.getEstado()).isEqualTo("En progreso");
+        assertThat(vaciada.getDificultad()).isEqualTo("Alta");
+        assertThat(vaciada.getPrioridad()).isEqualTo("High");
+        assertThat(vaciada.getDuracion()).isEqualTo(90);
+    }
+
+    @Test
+    public void otroUsuarioNoPuedeConsultarNiModificarDescripcionDeTareaAjena() throws Exception {
+        // GIVEN: dos usuarios y una tarea personal del primero con descripción
+        Long propietarioId = addUsuarioTareasBD().get("usuarioId");
+        TareaData tareaPrivada = tareaService.nuevaTareaUsuario(
+                propietarioId, "Tarea confidencial", "Pendiente", "Baja", "Low", 20,
+                null, "Solo visible para su propietario.");
+
+        UsuarioData otro = new UsuarioData();
+        otro.setEmail("otro-web-desc@ua");
+        otro.setPassword("456");
+        Long otroId = usuarioService.registrar(otro).getId();
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(otroId);
+
+        // WHEN / THEN: el otro usuario recibe 401 al consultar o intentar modificar la descripción
+        this.mockMvc.perform(get("/tareas/" + tareaPrivada.getId()))
+                .andExpect(status().isUnauthorized());
+
+        this.mockMvc.perform(get("/tareas/" + tareaPrivada.getId() + "/editar"))
+                .andExpect(status().isUnauthorized());
+
+        this.mockMvc.perform(post("/tareas/" + tareaPrivada.getId() + "/editar")
+                        .param("titulo", "Tarea confidencial")
+                        .param("descripcion", "Intento no autorizado")
+                        .param("estado", "Pendiente")
+                        .param("dificultad", "Baja")
+                        .param("prioridad", "Low")
+                        .param("duracion", "20"))
+                .andExpect(status().isUnauthorized());
+
+        assertThat(tareaService.findById(tareaPrivada.getId()).getDescripcion())
+                .isEqualTo("Solo visible para su propietario.");
+    }
+
+    @Test
+    public void crearYModificarDescripcionEnTareaDeEquipoDesdeControlador() throws Exception {
+        // GIVEN: un equipo con propietario y colaborador
+        Long propietarioId = addUsuarioTareasBD().get("usuarioId");
+        UsuarioData colaborador = new UsuarioData();
+        colaborador.setEmail("colab-web-desc@ua");
+        colaborador.setPassword("456");
+        Long colaboradorId = usuarioService.registrar(colaborador).getId();
+
+        EquipoData equipo = equipoService.crearEquipo("Equipo Web Desc", propietarioId);
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), colaboradorId);
+
+        // WHEN: el propietario crea una tarea de equipo con descripción y luego la edita
+        when(managerUserSession.usuarioLogeado()).thenReturn(propietarioId);
+        this.mockMvc.perform(post("/equipos/" + equipo.getId() + "/tareas/nueva")
+                        .param("titulo", "Configurar servidor")
+                        .param("descripcion", "Instalar Java 11 y PostgreSQL.")
+                        .param("estado", "Pendiente")
+                        .param("dificultad", "Alta")
+                        .param("prioridad", "High")
+                        .param("duracion", "60"))
+                .andExpect(status().is3xxRedirection());
+
+        TareaData creada = tareaService.tareasEquipo(equipo.getId(), propietarioId).get(0);
+        assertThat(creada.getDescripcion()).isEqualTo("Instalar Java 11 y PostgreSQL.");
+
+        this.mockMvc.perform(post("/equipos/" + equipo.getId() + "/tareas/" + creada.getId() + "/editar")
+                        .param("titulo", "Configurar servidor")
+                        .param("descripcion", "Añadir también copia de seguridad diaria.")
+                        .param("estado", "En progreso")
+                        .param("dificultad", "Alta")
+                        .param("prioridad", "High")
+                        .param("duracion", "90"))
+                .andExpect(status().is3xxRedirection());
+        assertThat(tareaService.findById(creada.getId()).getDescripcion())
+                .isEqualTo("Añadir también copia de seguridad diaria.");
+
+        // THEN: un colaborador no puede modificar la descripción de la tarea de equipo
+        when(managerUserSession.usuarioLogeado()).thenReturn(colaboradorId);
+        this.mockMvc.perform(post("/equipos/" + equipo.getId() + "/tareas/" + creada.getId() + "/editar")
+                        .param("titulo", "Configurar servidor")
+                        .param("descripcion", "Cambio sin permiso"))
+                .andExpect(status().isForbidden());
+        assertThat(tareaService.findById(creada.getId()).getDescripcion())
+                .isEqualTo("Añadir también copia de seguridad diaria.");
+    }
+
+    @Test
+    public void gestionarSubtareasDeTareaPersonalDesdeModalFlotanteYBadgeDeProgreso() throws Exception {
+        // GIVEN: un usuario con una tarea personal y otro usuario ajeno
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+
+        UsuarioData otro = new UsuarioData();
+        otro.setEmail("ajeno-submodal@ua");
+        otro.setPassword("456");
+        Long otroId = usuarioService.registrar(otro).getId();
+
+        // Otro usuario no puede consultar el JSON de subtareas de una tarea personal ajena
+        when(managerUserSession.usuarioLogeado()).thenReturn(otroId);
+        this.mockMvc.perform(get("/tareas/" + tareaId + "/subtareas/json"))
+                .andExpect(status().isUnauthorized());
+
+        // WHEN: el propietario crea, completa, edita y consulta subtareas vía AJAX (modal flotante)
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/subtareas")
+                        .header("X-Requested-With", "XMLHttpRequest")
+                        .param("titulo", "Subtarea modal")
+                        .param("descripcion", "Detalle inicial"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Subtarea modal"),
+                        containsString("\"total\":1"),
+                        containsString("\"completadas\":0")
+                )));
+
+        Long subtareaId = subtareaService.subtareasTarea(tareaId).get(0).getId();
+
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/subtareas/" + subtareaId + "/estado")
+                        .header("X-Requested-With", "XMLHttpRequest")
+                        .param("completada", "true"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("\"completadas\":1"),
+                        containsString("\"porcentaje\":100")
+                )));
+
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/subtareas/" + subtareaId + "/editar")
+                        .header("X-Requested-With", "XMLHttpRequest")
+                        .param("titulo", "Subtarea modal editada")
+                        .param("descripcion", "Detalle actualizado"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Subtarea modal editada"),
+                        containsString("Detalle actualizado")
+                )));
+
+        // THEN: el listado muestra el badge de progreso, el desplegable inline y el modal de subtareas
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("id=\"modalDetalleSubtareas\""),
+                        containsString("id=\"formModalNuevaSubtarea\""),
+                        containsString("data-subtareas-toggle-tarea-id=\"" + tareaId + "\""),
+                        containsString("id=\"subtareasExpand-" + tareaId + "\""),
+                        containsString("1/1")
+                )));
+
+        // Eliminar subtarea vía AJAX
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/subtareas/" + subtareaId + "/eliminar")
+                        .header("X-Requested-With", "XMLHttpRequest"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("\"total\":0")));
     }
 }

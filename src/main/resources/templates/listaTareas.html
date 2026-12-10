@@ -88,17 +88,32 @@
                     </tr>
                     </thead>
                     <tbody id="tablaTareas">
-                    <tr class="fila-tarea" th:each="tarea: ${tareas}"
+                    <th:block th:each="tarea: ${tareas}">
+                    <tr class="fila-tarea"
                         th:classappend="${tarea.estado == 'Completada'} ? 'td-tarea-completada' : ''">
                         <td class="titulo-tarea fw-medium">
-                            <a class="text-decoration-none text-dark d-inline-flex align-items-center gap-2"
-                               th:href="@{/tareas/{id}(id=${tarea.id})}"
-                               data-bs-toggle="modal" data-bs-target="#modalDetalleTarea"
-                               th:attr="data-id=${tarea.id},data-titulo=${tarea.titulo},data-estado=${tarea.estado},data-dificultad=${tarea.dificultad},data-prioridad=${tarea.prioridad},data-duracion=${tarea.duracion},data-fecha-limite=${tarea.fechaLimite},data-edit-action=@{/tareas/{id}/editar(id=${tarea.id})}">
-                                <i class="bi bi-check-circle-fill text-success flex-shrink-0"
-                                   th:if="${tarea.estado == 'Completada'}"></i>
-                                <span th:text="${tarea.titulo}"></span>
-                            </a>
+                            <div class="d-inline-flex align-items-center gap-2 flex-wrap">
+                                <a class="text-decoration-none text-dark d-inline-flex align-items-center gap-2"
+                                   th:href="@{/tareas/{id}(id=${tarea.id})}"
+                                   data-bs-toggle="modal" data-bs-target="#modalDetalleTarea"
+                                   th:attr="data-id=${tarea.id},data-titulo=${tarea.titulo},data-descripcion=${tarea.descripcion},data-estado=${tarea.estado},data-dificultad=${tarea.dificultad},data-prioridad=${tarea.prioridad},data-duracion=${tarea.duracion},data-fecha-limite=${tarea.fechaLimite},data-edit-action=@{/tareas/{id}/editar(id=${tarea.id})}">
+                                    <i class="bi bi-check-circle-fill text-success flex-shrink-0"
+                                       th:if="${tarea.estado == 'Completada'}"></i>
+                                    <span th:text="${tarea.titulo}"></span>
+                                </a>
+                                <button type="button"
+                                        class="badge rounded-pill text-bg-light border small td-subtareas-badge td-subtareas-toggle"
+                                        aria-expanded="false"
+                                        title="Mostrar u ocultar subtareas"
+                                        th:with="prog=${progresoSubtareasPorTarea != null ? progresoSubtareasPorTarea.get(tarea.id) : null}"
+                                        th:attr="data-subtareas-badge-tarea-id=${tarea.id},data-subtareas-toggle-tarea-id=${tarea.id},data-tarea-titulo=${tarea.titulo}"
+                                        th:style="${prog == null or prog.total == 0} ? 'display:none;' : ''">
+                                    <i class="bi bi-list-check me-1"></i>
+                                    <span class="td-subtareas-badge-text"
+                                          th:text="${prog != null ? (prog.completadas + '/' + prog.total) : '0/0'}">0/0</span>
+                                    <i class="bi bi-chevron-down ms-1 td-subtareas-chevron"></i>
+                                </button>
+                            </div>
                         </td>
                         <td>
                             <span th:replace="fragments :: badgeEstado(${tarea.estado})"></span>
@@ -120,13 +135,13 @@
                                 <a class="btn td-icon-btn td-icon-btn-view" title="Ver detalle" aria-label="Ver detalle"
                                    th:href="@{/tareas/{id}(id=${tarea.id})}"
                                    data-bs-toggle="modal" data-bs-target="#modalDetalleTarea"
-                                   th:attr="data-id=${tarea.id},data-titulo=${tarea.titulo},data-estado=${tarea.estado},data-dificultad=${tarea.dificultad},data-prioridad=${tarea.prioridad},data-duracion=${tarea.duracion},data-fecha-limite=${tarea.fechaLimite},data-edit-action=@{/tareas/{id}/editar(id=${tarea.id})}">
+                                   th:attr="data-id=${tarea.id},data-titulo=${tarea.titulo},data-descripcion=${tarea.descripcion},data-estado=${tarea.estado},data-dificultad=${tarea.dificultad},data-prioridad=${tarea.prioridad},data-duracion=${tarea.duracion},data-fecha-limite=${tarea.fechaLimite},data-edit-action=@{/tareas/{id}/editar(id=${tarea.id})}">
                                     <i class="bi bi-eye"></i>
                                 </a>
                                 <a class="btn td-icon-btn td-icon-btn-edit" title="Editar tarea" aria-label="Editar tarea"
                                    th:href="@{/tareas/{id}/editar(id=${tarea.id})}"
                                    data-bs-toggle="modal" data-bs-target="#modalEditarTarea"
-                                   th:attr="data-id=${tarea.id},data-titulo=${tarea.titulo},data-estado=${tarea.estado},data-dificultad=${tarea.dificultad},data-prioridad=${tarea.prioridad},data-duracion=${tarea.duracion},data-fecha-limite=${tarea.fechaLimite},data-edit-action=@{/tareas/{id}/editar(id=${tarea.id})}">
+                                   th:attr="data-id=${tarea.id},data-titulo=${tarea.titulo},data-descripcion=${tarea.descripcion},data-estado=${tarea.estado},data-dificultad=${tarea.dificultad},data-prioridad=${tarea.prioridad},data-duracion=${tarea.duracion},data-fecha-limite=${tarea.fechaLimite},data-edit-action=@{/tareas/{id}/editar(id=${tarea.id})}">
                                     <i class="bi bi-pencil"></i>
                                 </a>
                                 <button class="btn td-icon-btn td-icon-btn-delete" type="button" title="Borrar tarea" aria-label="Borrar tarea"
@@ -137,6 +152,16 @@
                             </div>
                         </td>
                     </tr>
+                    <tr class="fila-subtareas-inline" th:attr="data-subtareas-row-tarea-id=${tarea.id}">
+                        <td colspan="7" class="p-0 border-0">
+                            <div class="td-subtareas-expand" th:attr="id=${'subtareasExpand-' + tarea.id}">
+                                <div class="td-subtareas-expand-inner">
+                                    <div class="td-subtareas-inline-panel" th:attr="id=${'subtareasInlinePanel-' + tarea.id}"></div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    </th:block>
                     </tbody>
                 </table>
             </div>
@@ -181,7 +206,7 @@
                         <a class="td-kanban-card-title d-inline-flex align-items-start gap-2"
                            th:href="@{/tareas/{id}(id=${tarea.id})}"
                            data-bs-toggle="modal" data-bs-target="#modalDetalleTarea"
-                           th:attr="data-id=${tarea.id},data-titulo=${tarea.titulo},data-estado=${tarea.estado},data-dificultad=${tarea.dificultad},data-prioridad=${tarea.prioridad},data-duracion=${tarea.duracion},data-fecha-limite=${tarea.fechaLimite},data-edit-action=@{/tareas/{id}/editar(id=${tarea.id})}">
+                           th:attr="data-id=${tarea.id},data-titulo=${tarea.titulo},data-descripcion=${tarea.descripcion},data-estado=${tarea.estado},data-dificultad=${tarea.dificultad},data-prioridad=${tarea.prioridad},data-duracion=${tarea.duracion},data-fecha-limite=${tarea.fechaLimite},data-edit-action=@{/tareas/{id}/editar(id=${tarea.id})}">
                             <i class="bi bi-check-circle-fill text-success flex-shrink-0 mt-1"
                                th:if="${tarea.estado == 'Completada'}"></i>
                             <span th:text="${tarea.titulo}">Título de tarea</span>
@@ -190,6 +215,14 @@
                         <div class="td-kanban-card-meta">
                             <span th:replace="fragments :: badgeDificultad(${tarea.dificultad})"></span>
                             <span th:replace="fragments :: badgePrioridad(${tarea.prioridad})"></span>
+                            <span class="badge rounded-pill text-bg-light border small td-subtareas-badge"
+                                  th:with="prog=${progresoSubtareasPorTarea != null ? progresoSubtareasPorTarea.get(tarea.id) : null}"
+                                  th:attr="data-subtareas-badge-tarea-id=${tarea.id}"
+                                  th:style="${prog == null or prog.total == 0} ? 'display:none;' : ''">
+                                <i class="bi bi-list-check me-1"></i>
+                                <span class="td-subtareas-badge-text"
+                                      th:text="${prog != null ? (prog.completadas + '/' + prog.total) : '0/0'}">0/0</span>
+                            </span>
                         </div>
 
                         <div th:if="${tarea.duracion != null and tarea.duracion > 0}">
@@ -205,13 +238,13 @@
                                 <a class="btn td-icon-btn td-icon-btn-view" title="Ver detalle" aria-label="Ver detalle"
                                    th:href="@{/tareas/{id}(id=${tarea.id})}"
                                    data-bs-toggle="modal" data-bs-target="#modalDetalleTarea"
-                                   th:attr="data-id=${tarea.id},data-titulo=${tarea.titulo},data-estado=${tarea.estado},data-dificultad=${tarea.dificultad},data-prioridad=${tarea.prioridad},data-duracion=${tarea.duracion},data-fecha-limite=${tarea.fechaLimite},data-edit-action=@{/tareas/{id}/editar(id=${tarea.id})}">
+                                   th:attr="data-id=${tarea.id},data-titulo=${tarea.titulo},data-descripcion=${tarea.descripcion},data-estado=${tarea.estado},data-dificultad=${tarea.dificultad},data-prioridad=${tarea.prioridad},data-duracion=${tarea.duracion},data-fecha-limite=${tarea.fechaLimite},data-edit-action=@{/tareas/{id}/editar(id=${tarea.id})}">
                                     <i class="bi bi-eye"></i>
                                 </a>
                                 <a class="btn td-icon-btn td-icon-btn-edit" title="Editar tarea" aria-label="Editar tarea"
                                    th:href="@{/tareas/{id}/editar(id=${tarea.id})}"
                                    data-bs-toggle="modal" data-bs-target="#modalEditarTarea"
-                                   th:attr="data-id=${tarea.id},data-titulo=${tarea.titulo},data-estado=${tarea.estado},data-dificultad=${tarea.dificultad},data-prioridad=${tarea.prioridad},data-duracion=${tarea.duracion},data-fecha-limite=${tarea.fechaLimite},data-edit-action=@{/tareas/{id}/editar(id=${tarea.id})}">
+                                   th:attr="data-id=${tarea.id},data-titulo=${tarea.titulo},data-descripcion=${tarea.descripcion},data-estado=${tarea.estado},data-dificultad=${tarea.dificultad},data-prioridad=${tarea.prioridad},data-duracion=${tarea.duracion},data-fecha-limite=${tarea.fechaLimite},data-edit-action=@{/tareas/{id}/editar(id=${tarea.id})}">
                                     <i class="bi bi-pencil"></i>
                                 </a>
                                 <button class="btn td-icon-btn td-icon-btn-delete" type="button" title="Borrar tarea" aria-label="Borrar tarea"
@@ -362,6 +395,11 @@
                         <input class="form-control" id="nuevaTitulo" name="titulo"
                                placeholder="Ej. Preparar presentación" required type="text"/>
                     </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="nuevaDescripcion">Descripción</label>
+                        <textarea class="form-control" id="nuevaDescripcion" name="descripcion" rows="3" maxlength="2000"
+                                  placeholder="Añade detalles, instrucciones o notas adicionales (opcional)"></textarea>
+                    </div>
                     <div class="row g-3 mb-3">
                         <div class="col-sm-4">
                             <label class="form-label" for="nuevoEstado">Estado</label>
@@ -431,6 +469,12 @@
                         <label class="form-label" for="editarTitulo">Título de la tarea</label>
                         <input class="form-control" id="editarTitulo" name="titulo" required type="text"/>
                     </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="editarDescripcion">Descripción</label>
+                        <textarea class="form-control" id="editarDescripcion" name="descripcion" rows="3" maxlength="2000"
+                                  placeholder="Añade detalles, instrucciones o notas adicionales (opcional)"></textarea>
+                        <div class="form-text">Déjalo vacío para eliminar la descripción.</div>
+                    </div>
                     <div class="row g-3 mb-3">
                         <div class="col-sm-4">
                             <label class="form-label" for="editarEstado">Estado</label>
@@ -487,7 +531,7 @@
 
 <!-- Modal: Detalle de tarea -->
 <div class="modal fade" id="modalDetalleTarea" tabindex="-1" aria-labelledby="modalDetalleTareaLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content border-0 shadow" style="border-radius: var(--td-radius-lg);">
             <div class="modal-header border-bottom px-4 py-3">
                 <div>
@@ -500,6 +544,9 @@
                 <dl class="row mb-0 gy-2">
                     <dt class="col-4 text-muted fw-medium small">Título</dt>
                     <dd class="col-8 mb-2 fw-medium" id="detalleTitulo"></dd>
+
+                    <dt class="col-4 text-muted fw-medium small">Descripción</dt>
+                    <dd class="col-8 mb-2" id="detalleDescripcion" style="white-space: pre-line;"></dd>
 
                     <dt class="col-4 text-muted fw-medium small">Estado</dt>
                     <dd class="col-8 mb-2"><span id="detalleEstado" class="badge rounded-pill td-badge-estado"></span></dd>
@@ -516,6 +563,42 @@
                     <dt class="col-4 text-muted fw-medium small">Duración</dt>
                     <dd class="col-8 mb-0" id="detalleDuracion"></dd>
                 </dl>
+
+                <!-- Subtareas interactivas en el modal -->
+                <div class="mt-3 pt-3 border-top" id="modalDetalleSubtareas">
+                    <div class="d-flex align-items-center justify-content-between mb-2">
+                        <h3 class="h6 mb-0 fw-semibold d-inline-flex align-items-center gap-2">
+                            <i class="bi bi-list-check text-primary"></i>
+                            <span>Subtareas</span>
+                        </h3>
+                        <span class="small text-muted" id="modalSubtareasResumen"></span>
+                    </div>
+
+                    <div class="mb-2 d-none" id="modalSubtareasProgresoWrap">
+                        <div class="progress" style="height: 6px;">
+                            <div class="progress-bar bg-success" id="modalSubtareasProgresoBar" style="width: 0%;"></div>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-danger py-1 px-2 small d-none" role="alert" id="modalSubtareasError"></div>
+
+                    <ul class="list-unstyled mb-2" id="modalSubtareasLista"></ul>
+
+                    <form id="formModalNuevaSubtarea" class="mt-2">
+                        <div class="mb-2">
+                            <input class="form-control form-control-sm" id="modalNuevaSubtareaTitulo"
+                                   name="titulo" placeholder="Nueva subtarea..." required type="text"/>
+                        </div>
+                        <div class="mb-2">
+                            <input class="form-control form-control-sm" id="modalNuevaSubtareaDescripcion"
+                                   name="descripcion" placeholder="Descripción (opcional)" type="text"/>
+                        </div>
+                        <button type="submit" class="btn btn-outline-primary btn-sm d-inline-flex align-items-center gap-1">
+                            <i class="bi bi-plus-lg"></i>
+                            <span>Añadir subtarea</span>
+                        </button>
+                    </form>
+                </div>
             </div>
             <div class="modal-footer border-top px-4 py-3">
                 <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cerrar</button>
@@ -528,6 +611,55 @@
                     <i class="bi bi-pencil"></i>
                     <span>Editar tarea</span>
                 </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Gestión exclusiva de subtareas -->
+<div class="modal fade" id="modalGestionSubtareas" tabindex="-1" aria-labelledby="modalGestionSubtareasLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow" style="border-radius: var(--td-radius-lg);">
+            <div class="modal-header border-bottom px-4 py-3">
+                <div class="min-w-0">
+                    <div class="small text-muted">Gestión de subtareas</div>
+                    <h2 class="modal-title h5 mb-0 text-truncate" id="modalGestionSubtareasLabel">Subtareas</h2>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body px-4 py-3">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <span class="small fw-semibold text-muted text-uppercase">Progreso</span>
+                    <span class="small text-muted" id="modalGestionSubtareasResumen"></span>
+                </div>
+                <div class="mb-3 d-none" id="modalGestionSubtareasProgresoWrap">
+                    <div class="progress" style="height: 6px;">
+                        <div class="progress-bar bg-success" id="modalGestionSubtareasProgresoBar" style="width: 0%;"></div>
+                    </div>
+                </div>
+
+                <div class="alert alert-danger py-1 px-2 small d-none" role="alert" id="modalGestionSubtareasError"></div>
+
+                <ul class="list-unstyled mb-3" id="modalGestionSubtareasLista"></ul>
+
+                <form id="formModalGestionNuevaSubtarea" class="pt-3 border-top">
+                    <label class="form-label small fw-medium text-muted" for="modalGestionNuevaSubtareaTitulo">Nueva subtarea</label>
+                    <div class="mb-2">
+                        <input class="form-control form-control-sm" id="modalGestionNuevaSubtareaTitulo"
+                               name="titulo" placeholder="Título de la subtarea..." required type="text"/>
+                    </div>
+                    <div class="mb-2">
+                        <input class="form-control form-control-sm" id="modalGestionNuevaSubtareaDescripcion"
+                               name="descripcion" placeholder="Descripción (opcional)" type="text"/>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-sm d-inline-flex align-items-center gap-1">
+                        <i class="bi bi-plus-lg"></i>
+                        <span>Añadir subtarea</span>
+                    </button>
+                </form>
+            </div>
+            <div class="modal-footer border-top px-4 py-3">
+                <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cerrar</button>
             </div>
         </div>
     </div>
@@ -802,6 +934,7 @@
             document.getElementById('modalEditarTareaLabel').textContent = 'Modificar tarea';
             document.getElementById('formModalEditarTarea').setAttribute('action', datos.editAction);
             document.getElementById('editarTitulo').value = datos.titulo || '';
+            document.getElementById('editarDescripcion').value = datos.descripcion || '';
             document.getElementById('editarEstado').value = datos.estado || 'Pendiente';
             document.getElementById('editarDificultad').value = datos.dificultad || 'Trivial';
             document.getElementById('editarPrioridad').value = datos.prioridad || 'Low';
@@ -817,6 +950,7 @@
                 rellenarModalEditar({
                     id: trigger.getAttribute('data-id'),
                     titulo: trigger.getAttribute('data-titulo'),
+                    descripcion: trigger.getAttribute('data-descripcion'),
                     estado: trigger.getAttribute('data-estado'),
                     dificultad: trigger.getAttribute('data-dificultad'),
                     prioridad: trigger.getAttribute('data-prioridad'),
@@ -841,6 +975,7 @@
                 datosDetalleActual = {
                     id: trigger.getAttribute('data-id'),
                     titulo: trigger.getAttribute('data-titulo'),
+                    descripcion: trigger.getAttribute('data-descripcion'),
                     estado: trigger.getAttribute('data-estado'),
                     dificultad: trigger.getAttribute('data-dificultad'),
                     prioridad: trigger.getAttribute('data-prioridad'),
@@ -850,6 +985,14 @@
                 };
                 document.getElementById('modalDetalleTareaLabel').textContent = datosDetalleActual.titulo;
                 document.getElementById('detalleTitulo').textContent = datosDetalleActual.titulo;
+                var elDesc = document.getElementById('detalleDescripcion');
+                if (datosDetalleActual.descripcion && datosDetalleActual.descripcion.trim() !== '') {
+                    elDesc.textContent = datosDetalleActual.descripcion;
+                    elDesc.classList.remove('text-muted', 'fst-italic');
+                } else {
+                    elDesc.textContent = 'Sin descripción';
+                    elDesc.classList.add('text-muted', 'fst-italic');
+                }
 
                 var btnCompleto = document.getElementById('btnDetalleCompleto');
                 btnCompleto.setAttribute('href', btnCompleto.getAttribute('data-base') + datosDetalleActual.id);
@@ -868,8 +1011,534 @@
 
                 renderDetalleFechaLimite(document.getElementById('detalleFechaLimite'), datosDetalleActual.fechaLimite);
                 renderDetalleDuracion(document.getElementById('detalleDuracion'), datosDetalleActual.duracion);
+                cargarSubtareasModal(datosDetalleActual.id);
             });
         }
+
+        var tareaGestionSubtareasActualId = null;
+
+        var modalDetalleCfg = {
+            listaId: 'modalSubtareasLista',
+            resumenId: 'modalSubtareasResumen',
+            progWrapId: 'modalSubtareasProgresoWrap',
+            progBarId: 'modalSubtareasProgresoBar',
+            errorId: 'modalSubtareasError',
+            formNuevaId: 'formModalNuevaSubtarea'
+        };
+
+        var modalGestionCfg = {
+            listaId: 'modalGestionSubtareasLista',
+            resumenId: 'modalGestionSubtareasResumen',
+            progWrapId: 'modalGestionSubtareasProgresoWrap',
+            progBarId: 'modalGestionSubtareasProgresoBar',
+            errorId: 'modalGestionSubtareasError',
+            formNuevaId: 'formModalGestionNuevaSubtarea'
+        };
+
+        function mostrarErrorSubtareas(cfg, msg) {
+            var errEl = document.getElementById(cfg.errorId);
+            if (!errEl) return;
+            if (msg) {
+                errEl.textContent = msg;
+                errEl.classList.remove('d-none');
+            } else {
+                errEl.textContent = '';
+                errEl.classList.add('d-none');
+            }
+        }
+
+        function actualizarBadgeSubtareas(tareaId, progreso) {
+            if (!progreso) return;
+            document.querySelectorAll('[data-subtareas-badge-tarea-id="' + tareaId + '"]').forEach(function (badge) {
+                var txt = badge.querySelector('.td-subtareas-badge-text');
+                if (txt) {
+                    txt.textContent = progreso.completadas + '/' + progreso.total;
+                }
+                badge.style.display = progreso.total > 0 ? '' : 'none';
+            });
+        }
+
+        function peticionSubtareaModal(url, params, tareaId, cfg) {
+            mostrarErrorSubtareas(cfg, null);
+            var body = new URLSearchParams();
+            if (params) {
+                Object.keys(params).forEach(function (k) {
+                    if (params[k] !== undefined && params[k] !== null) {
+                        body.append(k, params[k]);
+                    }
+                });
+            }
+            return fetch(url, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: body.toString()
+            }).then(function (res) {
+                return res.json().then(function (data) {
+                    if (!res.ok) {
+                        throw new Error(data.error || 'No se pudo actualizar la subtarea');
+                    }
+                    renderSubtareasEnModal(tareaId, data, cfg);
+                    return data;
+                });
+            }).catch(function (err) {
+                mostrarErrorSubtareas(cfg, err.message);
+            });
+        }
+
+        function cargarSubtareasEnModal(tareaId, cfg) {
+            mostrarErrorSubtareas(cfg, null);
+            var lista = document.getElementById(cfg.listaId);
+            if (lista) {
+                lista.innerHTML = '<li class="text-muted small py-1">Cargando subtareas...</li>';
+            }
+            fetch('/tareas/' + tareaId + '/subtareas/json', {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            }).then(function (res) {
+                if (!res.ok) throw new Error('No se pudieron cargar las subtareas');
+                return res.json();
+            }).then(function (data) {
+                renderSubtareasEnModal(tareaId, data, cfg);
+            }).catch(function (err) {
+                if (lista) lista.innerHTML = '';
+                mostrarErrorSubtareas(cfg, err.message);
+            });
+        }
+
+        function cargarSubtareasModal(tareaId) {
+            cargarSubtareasEnModal(tareaId, modalDetalleCfg);
+        }
+
+        function abrirModalGestionSubtareas(tareaId, tituloTarea) {
+            tareaGestionSubtareasActualId = tareaId;
+            var labelEl = document.getElementById('modalGestionSubtareasLabel');
+            if (labelEl) {
+                labelEl.textContent = tituloTarea || 'Subtareas';
+            }
+            cargarSubtareasEnModal(tareaId, modalGestionCfg);
+            var modalEl = document.getElementById('modalGestionSubtareas');
+            if (modalEl) {
+                bootstrap.Modal.getOrCreateInstance(modalEl).show();
+            }
+        }
+
+        function renderSubtareasEnModal(tareaId, data, cfg) {
+            var lista = document.getElementById(cfg.listaId);
+            var resumen = document.getElementById(cfg.resumenId);
+            var progWrap = document.getElementById(cfg.progWrapId);
+            var progBar = document.getElementById(cfg.progBarId);
+            var formNueva = document.getElementById(cfg.formNuevaId);
+            if (!lista) return;
+
+            var subtareas = data.subtareas || [];
+            var progreso = data.progreso || { total: 0, completadas: 0, porcentaje: 0 };
+            var puedeModificar = !!data.puedeModificar;
+
+            actualizarBadgeSubtareas(tareaId, progreso);
+
+            // Si la fila inline de esta tarea está abierta en la tabla, la sincronizamos también
+            var expandInline = document.getElementById('subtareasExpand-' + tareaId);
+            if (expandInline && expandInline.classList.contains('is-open')) {
+                renderSubtareasInline(tareaId, data);
+            }
+
+            if (formNueva) {
+                formNueva.classList.toggle('d-none', !puedeModificar);
+            }
+
+            if (progreso.total > 0) {
+                if (resumen) resumen.textContent = progreso.completadas + ' de ' + progreso.total + ' (' + progreso.porcentaje + '%)';
+                if (progWrap) progWrap.classList.remove('d-none');
+                if (progBar) progBar.style.width = progreso.porcentaje + '%';
+            } else {
+                if (resumen) resumen.textContent = '0 de 0';
+                if (progWrap) progWrap.classList.add('d-none');
+            }
+
+            lista.innerHTML = '';
+            if (subtareas.length === 0) {
+                var empty = document.createElement('li');
+                empty.className = 'text-muted small py-1';
+                empty.textContent = 'Esta tarea todavía no tiene subtareas.';
+                lista.appendChild(empty);
+                return;
+            }
+
+            subtareas.forEach(function (sub) {
+                var li = document.createElement('li');
+                li.className = 'py-2 border-bottom';
+
+                var row = document.createElement('div');
+                row.className = 'd-flex align-items-start gap-2';
+
+                var btnToggle = document.createElement('button');
+                btnToggle.type = 'button';
+                btnToggle.className = 'btn btn-link p-0 border-0 lh-1 mt-1 flex-shrink-0';
+                btnToggle.disabled = !puedeModificar;
+                btnToggle.title = sub.completada ? 'Marcar como pendiente' : 'Marcar como completada';
+                btnToggle.setAttribute('aria-label', btnToggle.title);
+                var iconToggle = document.createElement('i');
+                iconToggle.className = 'bi ' + (sub.completada ? 'bi-check-circle-fill text-success' : 'bi-circle text-muted');
+                btnToggle.appendChild(iconToggle);
+                if (puedeModificar) {
+                    btnToggle.addEventListener('click', function () {
+                        peticionSubtareaModal(
+                            '/tareas/' + tareaId + '/subtareas/' + sub.id + '/estado',
+                            { completada: String(!sub.completada) },
+                            tareaId,
+                            cfg
+                        );
+                    });
+                }
+                row.appendChild(btnToggle);
+
+                var content = document.createElement('div');
+                content.className = 'flex-grow-1 td-subtarea-modal-text';
+                var titleDiv = document.createElement('div');
+                titleDiv.className = 'small fw-medium' + (sub.completada ? ' text-decoration-line-through text-muted' : '');
+                titleDiv.textContent = sub.titulo;
+                content.appendChild(titleDiv);
+                if (sub.descripcion && sub.descripcion.trim() !== '') {
+                    var descDiv = document.createElement('div');
+                    descDiv.className = 'small text-muted';
+                    descDiv.textContent = sub.descripcion;
+                    content.appendChild(descDiv);
+                }
+                row.appendChild(content);
+
+                if (puedeModificar) {
+                    var actions = document.createElement('div');
+                    actions.className = 'd-inline-flex gap-1 flex-shrink-0';
+
+                    var editForm = document.createElement('form');
+                    editForm.className = 'mt-2 d-none';
+
+                    var inputTit = document.createElement('input');
+                    inputTit.type = 'text';
+                    inputTit.required = true;
+                    inputTit.className = 'form-control form-control-sm mb-1';
+                    inputTit.value = sub.titulo || '';
+
+                    var inputDesc = document.createElement('input');
+                    inputDesc.type = 'text';
+                    inputDesc.className = 'form-control form-control-sm mb-1';
+                    inputDesc.placeholder = 'Descripción (opcional)';
+                    inputDesc.value = sub.descripcion || '';
+
+                    var editBtns = document.createElement('div');
+                    editBtns.className = 'd-flex gap-1';
+                    var btnSave = document.createElement('button');
+                    btnSave.type = 'submit';
+                    btnSave.className = 'btn btn-primary btn-sm';
+                    btnSave.textContent = 'Guardar';
+                    var btnCancel = document.createElement('button');
+                    btnCancel.type = 'button';
+                    btnCancel.className = 'btn btn-ghost btn-sm';
+                    btnCancel.textContent = 'Cancelar';
+                    btnCancel.addEventListener('click', function () {
+                        editForm.classList.add('d-none');
+                    });
+                    editBtns.appendChild(btnSave);
+                    editBtns.appendChild(btnCancel);
+
+                    editForm.appendChild(inputTit);
+                    editForm.appendChild(inputDesc);
+                    editForm.appendChild(editBtns);
+                    editForm.addEventListener('submit', function (ev) {
+                        ev.preventDefault();
+                        peticionSubtareaModal(
+                            '/tareas/' + tareaId + '/subtareas/' + sub.id + '/editar',
+                            { titulo: inputTit.value, descripcion: inputDesc.value },
+                            tareaId,
+                            cfg
+                        );
+                    });
+
+                    var btnEdit = document.createElement('button');
+                    btnEdit.type = 'button';
+                    btnEdit.className = 'btn td-icon-btn td-icon-btn-edit';
+                    btnEdit.title = 'Editar subtarea';
+                    btnEdit.setAttribute('aria-label', 'Editar subtarea');
+                    btnEdit.innerHTML = '<i class="bi bi-pencil"></i>';
+                    btnEdit.addEventListener('click', function () {
+                        editForm.classList.toggle('d-none');
+                        if (!editForm.classList.contains('d-none')) inputTit.focus();
+                    });
+
+                    var btnDel = document.createElement('button');
+                    btnDel.type = 'button';
+                    btnDel.className = 'btn td-icon-btn td-icon-btn-delete';
+                    btnDel.title = 'Eliminar subtarea';
+                    btnDel.setAttribute('aria-label', 'Eliminar subtarea');
+                    btnDel.innerHTML = '<i class="bi bi-trash"></i>';
+                    btnDel.addEventListener('click', function () {
+                        peticionSubtareaModal(
+                            '/tareas/' + tareaId + '/subtareas/' + sub.id + '/eliminar',
+                            {},
+                            tareaId,
+                            cfg
+                        );
+                    });
+
+                    actions.appendChild(btnEdit);
+                    actions.appendChild(btnDel);
+                    row.appendChild(actions);
+                    li.appendChild(row);
+                    li.appendChild(editForm);
+                } else {
+                    li.appendChild(row);
+                }
+
+                lista.appendChild(li);
+            });
+        }
+
+        var formModalNuevaSubtarea = document.getElementById('formModalNuevaSubtarea');
+        if (formModalNuevaSubtarea) {
+            formModalNuevaSubtarea.addEventListener('submit', function (event) {
+                event.preventDefault();
+                if (!datosDetalleActual || !datosDetalleActual.id) return;
+                var inputTit = document.getElementById('modalNuevaSubtareaTitulo');
+                var inputDesc = document.getElementById('modalNuevaSubtareaDescripcion');
+                peticionSubtareaModal(
+                    '/tareas/' + datosDetalleActual.id + '/subtareas',
+                    { titulo: inputTit.value, descripcion: inputDesc.value },
+                    datosDetalleActual.id,
+                    modalDetalleCfg
+                ).then(function (data) {
+                    if (data) {
+                        inputTit.value = '';
+                        inputDesc.value = '';
+                    }
+                });
+            });
+        }
+
+        var formModalGestionNuevaSubtarea = document.getElementById('formModalGestionNuevaSubtarea');
+        if (formModalGestionNuevaSubtarea) {
+            formModalGestionNuevaSubtarea.addEventListener('submit', function (event) {
+                event.preventDefault();
+                if (!tareaGestionSubtareasActualId) return;
+                var inputTit = document.getElementById('modalGestionNuevaSubtareaTitulo');
+                var inputDesc = document.getElementById('modalGestionNuevaSubtareaDescripcion');
+                peticionSubtareaModal(
+                    '/tareas/' + tareaGestionSubtareasActualId + '/subtareas',
+                    { titulo: inputTit.value, descripcion: inputDesc.value },
+                    tareaGestionSubtareasActualId,
+                    modalGestionCfg
+                ).then(function (data) {
+                    if (data) {
+                        inputTit.value = '';
+                        inputDesc.value = '';
+                    }
+                });
+            });
+        }
+
+        // Expansión inline animada de subtareas al pulsar la pill en la tabla
+        function renderSubtareasInline(tareaId, data) {
+            var panel = document.getElementById('subtareasInlinePanel-' + tareaId);
+            if (!panel) return;
+
+            var subtareas = data.subtareas || [];
+            var progreso = data.progreso || { total: 0, completadas: 0, porcentaje: 0 };
+            var puedeModificar = !!data.puedeModificar;
+
+            actualizarBadgeSubtareas(tareaId, progreso);
+            panel.innerHTML = '';
+
+            var container = document.createElement('div');
+            container.className = 'td-subtareas-drawer';
+
+            // Cabecera compacta con barra de progreso
+            var header = document.createElement('div');
+            header.className = 'td-subtareas-drawer-header';
+
+            var headerLeft = document.createElement('div');
+            headerLeft.className = 'd-flex align-items-center gap-2 flex-grow-1';
+
+            var label = document.createElement('span');
+            label.className = 'td-subtareas-drawer-label';
+            label.textContent = 'Subtareas';
+            headerLeft.appendChild(label);
+
+            if (progreso.total > 0) {
+                var progBarWrap = document.createElement('div');
+                progBarWrap.className = 'progress td-subtareas-mini-progress';
+                var progBar = document.createElement('div');
+                progBar.className = 'progress-bar bg-success';
+                progBar.style.width = progreso.porcentaje + '%';
+                progBarWrap.appendChild(progBar);
+                headerLeft.appendChild(progBarWrap);
+
+                var countText = document.createElement('span');
+                countText.className = 'td-subtareas-drawer-count';
+                countText.textContent = progreso.completadas + ' de ' + progreso.total + ' (' + progreso.porcentaje + '%)';
+                headerLeft.appendChild(countText);
+            }
+
+            var btnGestionar = document.createElement('button');
+            btnGestionar.type = 'button';
+            btnGestionar.className = 'td-subtareas-drawer-link btn btn-link p-0 border-0';
+            btnGestionar.innerHTML = '<span>Gestionar</span><i class="bi bi-arrow-right-short"></i>';
+            btnGestionar.addEventListener('click', function () {
+                var toggleBtn = document.querySelector('[data-subtareas-toggle-tarea-id="' + tareaId + '"]');
+                var tituloTarea = toggleBtn ? toggleBtn.getAttribute('data-tarea-titulo') : 'Subtareas';
+                abrirModalGestionSubtareas(tareaId, tituloTarea);
+            });
+
+            header.appendChild(headerLeft);
+            header.appendChild(btnGestionar);
+            container.appendChild(header);
+
+            if (subtareas.length === 0) {
+                var empty = document.createElement('div');
+                empty.className = 'text-muted small py-1';
+                empty.textContent = 'Esta tarea no tiene subtareas.';
+                container.appendChild(empty);
+                panel.appendChild(container);
+                return;
+            }
+
+            var ul = document.createElement('ul');
+            ul.className = 'list-unstyled mb-0 td-subtareas-inline-list';
+
+            subtareas.forEach(function (sub) {
+                var li = document.createElement('li');
+                li.className = 'td-subtareas-inline-item' + (sub.completada ? ' is-completed' : '');
+
+                var btnToggle = document.createElement('button');
+                btnToggle.type = 'button';
+                btnToggle.className = 'td-subtarea-check-btn';
+                btnToggle.disabled = !puedeModificar;
+                btnToggle.title = sub.completada ? 'Marcar como pendiente' : 'Marcar como completada';
+                btnToggle.setAttribute('aria-label', btnToggle.title);
+                var icon = document.createElement('i');
+                icon.className = 'bi ' + (sub.completada ? 'bi-check-circle-fill text-success' : 'bi-circle');
+                btnToggle.appendChild(icon);
+                if (puedeModificar) {
+                    btnToggle.addEventListener('click', function () {
+                        var body = new URLSearchParams();
+                        body.append('completada', String(!sub.completada));
+                        fetch('/tareas/' + tareaId + '/subtareas/' + sub.id + '/estado', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
+                                'X-Requested-With': 'XMLHttpRequest'
+                            },
+                            body: body.toString()
+                        }).then(function (res) {
+                            if (!res.ok) throw new Error('Error al actualizar subtarea');
+                            return res.json();
+                        }).then(function (updated) {
+                            renderSubtareasInline(tareaId, updated);
+                        });
+                    });
+                }
+                li.appendChild(btnToggle);
+
+                var info = document.createElement('div');
+                info.className = 'flex-grow-1 min-w-0';
+                var titulo = document.createElement('div');
+                titulo.className = 'td-subtarea-inline-title';
+                titulo.textContent = sub.titulo;
+                info.appendChild(titulo);
+                if (sub.descripcion && sub.descripcion.trim() !== '') {
+                    var desc = document.createElement('div');
+                    desc.className = 'td-subtarea-inline-desc';
+                    desc.textContent = sub.descripcion;
+                    info.appendChild(desc);
+                }
+                li.appendChild(info);
+
+                var badgeEstado = document.createElement('span');
+                badgeEstado.className = 'badge rounded-pill td-badge-estado td-subtarea-inline-badge '
+                    + (sub.completada ? 'td-estado-completada' : 'td-estado-pendiente');
+                badgeEstado.textContent = sub.completada ? 'Completada' : 'Pendiente';
+                li.appendChild(badgeEstado);
+
+                ul.appendChild(li);
+            });
+
+            container.appendChild(ul);
+            panel.appendChild(container);
+        }
+
+        function abrirSubtareasAnimado(expandEl, filaPadre) {
+            if (filaPadre) filaPadre.classList.add('is-subtareas-open');
+            expandEl.style.height = '0px';
+            expandEl.classList.add('is-open');
+            // Forzar reflow para que la transición parta desde 0px hasta la altura real
+            expandEl.offsetHeight;
+            var targetHeight = expandEl.scrollHeight;
+            expandEl.style.height = targetHeight + 'px';
+
+            var onEnd = function (ev) {
+                if (ev.propertyName !== 'height') return;
+                expandEl.removeEventListener('transitionend', onEnd);
+                if (expandEl.classList.contains('is-open')) {
+                    expandEl.style.height = 'auto';
+                }
+            };
+            expandEl.addEventListener('transitionend', onEnd);
+        }
+
+        function cerrarSubtareasAnimado(expandEl, filaPadre) {
+            expandEl.style.height = expandEl.scrollHeight + 'px';
+            expandEl.offsetHeight;
+            expandEl.classList.remove('is-open');
+            expandEl.style.height = '0px';
+
+            var onEnd = function (ev) {
+                if (ev.propertyName !== 'height') return;
+                expandEl.removeEventListener('transitionend', onEnd);
+                if (!expandEl.classList.contains('is-open') && filaPadre) {
+                    filaPadre.classList.remove('is-subtareas-open');
+                }
+            };
+            expandEl.addEventListener('transitionend', onEnd);
+        }
+
+        document.addEventListener('click', function (event) {
+            var toggleBtn = event.target.closest('.td-subtareas-toggle');
+            if (!toggleBtn) return;
+            event.preventDefault();
+            event.stopPropagation();
+
+            var tareaId = toggleBtn.getAttribute('data-subtareas-toggle-tarea-id');
+            if (!tareaId) return;
+
+            var expandEl = document.getElementById('subtareasExpand-' + tareaId);
+            var panel = document.getElementById('subtareasInlinePanel-' + tareaId);
+            var filaPadre = toggleBtn.closest('tr.fila-tarea');
+            if (!expandEl || !panel) return;
+
+            var estaAbierto = expandEl.classList.contains('is-open');
+            if (estaAbierto) {
+                toggleBtn.setAttribute('aria-expanded', 'false');
+                toggleBtn.classList.remove('is-open');
+                cerrarSubtareasAnimado(expandEl, filaPadre);
+                return;
+            }
+
+            toggleBtn.setAttribute('aria-expanded', 'true');
+            toggleBtn.classList.add('is-open');
+
+            fetch('/tareas/' + tareaId + '/subtareas/json', {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            }).then(function (res) {
+                if (!res.ok) throw new Error('No se pudieron cargar las subtareas');
+                return res.json();
+            }).then(function (data) {
+                renderSubtareasInline(tareaId, data);
+                abrirSubtareasAnimado(expandEl, filaPadre);
+            }).catch(function () {
+                panel.innerHTML = '<div class="td-subtareas-drawer text-danger small">No se pudieron cargar las subtareas.</div>';
+                abrirSubtareasAnimado(expandEl, filaPadre);
+            });
+        });
 
         var btnDetalleAEditar = document.getElementById('btnDetalleAEditar');
         if (btnDetalleAEditar && modalDetalle && modalEditar) {

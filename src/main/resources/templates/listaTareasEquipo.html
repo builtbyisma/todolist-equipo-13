@@ -119,7 +119,7 @@
                             <a th:if="${puedeGestionarTareas}" class="btn td-icon-btn td-icon-btn-edit"
                                title="Modificar tarea" aria-label="Modificar"
                                data-bs-toggle="modal" data-bs-target="#modalEditarTareaEquipo"
-                               th:attr="data-titulo=${tarea.titulo},data-estado=${tarea.estado},data-dificultad=${tarea.dificultad},data-prioridad=${tarea.prioridad},data-duracion=${tarea.duracion},data-fecha-limite=${tarea.fechaLimite},data-usuario-id=${tarea.usuarioId},data-edit-action=@{/equipos/{id}/tareas/{idTarea}/editar(id=${equipo.id},idTarea=${tarea.id})}"
+                               th:attr="data-titulo=${tarea.titulo},data-descripcion=${tarea.descripcion},data-estado=${tarea.estado},data-dificultad=${tarea.dificultad},data-prioridad=${tarea.prioridad},data-duracion=${tarea.duracion},data-fecha-limite=${tarea.fechaLimite},data-usuario-id=${tarea.usuarioId},data-edit-action=@{/equipos/{id}/tareas/{idTarea}/editar(id=${equipo.id},idTarea=${tarea.id})}"
                                th:href="@{/equipos/{id}/tareas/{idTarea}/editar(id=${equipo.id},idTarea=${tarea.id})}">
                                 <i class="bi bi-pencil"></i>
                             </a>
@@ -176,7 +176,7 @@
                     <a class="td-kanban-card-title d-inline-flex align-items-start gap-2"
                        href="#"
                        data-bs-toggle="modal" data-bs-target="#modalDetalleTareaEquipo"
-                       th:attr="data-id=${tarea.id},data-titulo=${tarea.titulo},data-estado=${tarea.estado},data-dificultad=${tarea.dificultad},data-prioridad=${tarea.prioridad},data-duracion=${tarea.duracion},data-fecha-limite=${tarea.fechaLimite},data-responsable=${nombreResponsable}">
+                       th:attr="data-id=${tarea.id},data-titulo=${tarea.titulo},data-descripcion=${tarea.descripcion},data-estado=${tarea.estado},data-dificultad=${tarea.dificultad},data-prioridad=${tarea.prioridad},data-duracion=${tarea.duracion},data-fecha-limite=${tarea.fechaLimite},data-responsable=${nombreResponsable}">
                         <i class="bi bi-check-circle-fill text-success flex-shrink-0 mt-1"
                            th:if="${tarea.estado == 'Completada'}"></i>
                         <span th:text="${tarea.titulo}">Título de tarea</span>
@@ -258,13 +258,13 @@
                             <button class="btn td-icon-btn td-icon-btn-view" type="button"
                                     title="Ver detalle" aria-label="Ver detalle"
                                     data-bs-toggle="modal" data-bs-target="#modalDetalleTareaEquipo"
-                                    th:attr="data-id=${tarea.id},data-titulo=${tarea.titulo},data-estado=${tarea.estado},data-dificultad=${tarea.dificultad},data-prioridad=${tarea.prioridad},data-duracion=${tarea.duracion},data-fecha-limite=${tarea.fechaLimite},data-responsable=${nombreResponsable}">
+                                    th:attr="data-id=${tarea.id},data-titulo=${tarea.titulo},data-descripcion=${tarea.descripcion},data-estado=${tarea.estado},data-dificultad=${tarea.dificultad},data-prioridad=${tarea.prioridad},data-duracion=${tarea.duracion},data-fecha-limite=${tarea.fechaLimite},data-responsable=${nombreResponsable}">
                                 <i class="bi bi-eye"></i>
                             </button>
                             <a th:if="${puedeGestionarTareas}" class="btn td-icon-btn td-icon-btn-edit"
                                title="Modificar tarea" aria-label="Modificar"
                                data-bs-toggle="modal" data-bs-target="#modalEditarTareaEquipo"
-                               th:attr="data-titulo=${tarea.titulo},data-estado=${tarea.estado},data-dificultad=${tarea.dificultad},data-prioridad=${tarea.prioridad},data-duracion=${tarea.duracion},data-fecha-limite=${tarea.fechaLimite},data-usuario-id=${tarea.usuarioId},data-edit-action=@{/equipos/{id}/tareas/{idTarea}/editar(id=${equipo.id},idTarea=${tarea.id})}"
+                               th:attr="data-titulo=${tarea.titulo},data-descripcion=${tarea.descripcion},data-estado=${tarea.estado},data-dificultad=${tarea.dificultad},data-prioridad=${tarea.prioridad},data-duracion=${tarea.duracion},data-fecha-limite=${tarea.fechaLimite},data-usuario-id=${tarea.usuarioId},data-edit-action=@{/equipos/{id}/tareas/{idTarea}/editar(id=${equipo.id},idTarea=${tarea.id})}"
                                th:href="@{/equipos/{id}/tareas/{idTarea}/editar(id=${equipo.id},idTarea=${tarea.id})}">
                                 <i class="bi bi-pencil"></i>
                             </a>
@@ -301,6 +301,9 @@
                 <dl class="row mb-0 gy-2">
                     <dt class="col-4 text-muted fw-medium small">Título</dt>
                     <dd class="col-8 mb-2 fw-medium" id="detalleEquipoTitulo"></dd>
+
+                    <dt class="col-4 text-muted fw-medium small">Descripción</dt>
+                    <dd class="col-8 mb-2" id="detalleEquipoDescripcion" style="white-space: pre-line;"></dd>
 
                     <dt class="col-4 text-muted fw-medium small">Responsable</dt>
                     <dd class="col-8 mb-2" id="detalleEquipoResponsable"></dd>
@@ -349,6 +352,11 @@
                         <label class="form-label" for="nuevaTareaEquipoTitulo">Título de la tarea</label>
                         <input class="form-control" id="nuevaTareaEquipoTitulo" name="titulo"
                                placeholder="Ej. Revisar entrega" required type="text"/>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="nuevaTareaEquipoDescripcion">Descripción</label>
+                        <textarea class="form-control" id="nuevaTareaEquipoDescripcion" name="descripcion" rows="3" maxlength="2000"
+                                  placeholder="Añade detalles, instrucciones o notas adicionales (opcional)"></textarea>
                     </div>
                     <div class="row g-3 mb-3">
                         <div class="col-sm-4">
@@ -419,6 +427,12 @@
                     <div class="mb-3">
                         <label class="form-label" for="editarTareaEquipoTitulo">Título de la tarea</label>
                         <input class="form-control" id="editarTareaEquipoTitulo" name="titulo" required type="text"/>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="editarTareaEquipoDescripcion">Descripción</label>
+                        <textarea class="form-control" id="editarTareaEquipoDescripcion" name="descripcion" rows="3" maxlength="2000"
+                                  placeholder="Añade detalles, instrucciones o notas adicionales (opcional)"></textarea>
+                        <div class="form-text">Déjalo vacío para eliminar la descripción.</div>
                     </div>
                     <div class="mb-3">
                         <label class="form-label" for="editarTareaEquipoAsignado">Responsable asignado</label>
@@ -604,6 +618,7 @@
                 var trigger = event.relatedTarget;
                 if (!trigger) return;
                 var titulo = trigger.getAttribute('data-titulo') || '';
+                var descripcion = trigger.getAttribute('data-descripcion') || '';
                 var estado = trigger.getAttribute('data-estado') || 'Pendiente';
                 var dificultad = trigger.getAttribute('data-dificultad') || 'Trivial';
                 var prioridad = trigger.getAttribute('data-prioridad') || 'Low';
@@ -616,6 +631,14 @@
 
                 document.getElementById('modalDetalleTareaEquipoLabel').textContent = titulo;
                 document.getElementById('detalleEquipoTitulo').textContent = titulo;
+                var elDesc = document.getElementById('detalleEquipoDescripcion');
+                if (descripcion.trim() !== '') {
+                    elDesc.textContent = descripcion;
+                    elDesc.classList.remove('text-muted', 'fst-italic');
+                } else {
+                    elDesc.textContent = 'Sin descripción';
+                    elDesc.classList.add('text-muted', 'fst-italic');
+                }
                 document.getElementById('detalleEquipoResponsable').textContent = responsable;
 
                 var elEstado = document.getElementById('detalleEquipoEstado');
@@ -671,6 +694,7 @@
                 if (!trigger) return;
                 document.getElementById('formModalEditarTareaEquipo').setAttribute('action', trigger.getAttribute('data-edit-action'));
                 document.getElementById('editarTareaEquipoTitulo').value = trigger.getAttribute('data-titulo') || '';
+                document.getElementById('editarTareaEquipoDescripcion').value = trigger.getAttribute('data-descripcion') || '';
                 document.getElementById('editarTareaEquipoAsignado').value = trigger.getAttribute('data-usuario-id') || '';
                 document.getElementById('editarTareaEquipoEstado').value = trigger.getAttribute('data-estado') || 'Pendiente';
                 document.getElementById('editarTareaEquipoDificultad').value = trigger.getAttribute('data-dificultad') || 'Trivial';

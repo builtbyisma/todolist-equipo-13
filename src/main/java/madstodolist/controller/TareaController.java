@@ -8,6 +8,7 @@ import madstodolist.controller.exception.UsuarioNoMiembroEquipoException;
 import madstodolist.controller.exception.UsuarioNoLogeadoException;
 import madstodolist.controller.exception.UsuarioSinPermisoTareasEquipoException;
 import madstodolist.controller.exception.TareaNotFoundException;
+import madstodolist.dto.ProgresoSubtareasData;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.EquipoData;
 import madstodolist.dto.UsuarioData;
@@ -158,7 +159,7 @@ public class TareaController {
         comprobarUsuarioLogeado(idUsuario);
 
         tareaService.nuevaTareaUsuario(idUsuario, tareaData.getTitulo(), tareaData.getEstado(), tareaData.getDificultad(),
-                tareaData.getPrioridad(), tareaData.getDuracion(), tareaData.getFechaLimite());
+                tareaData.getPrioridad(), tareaData.getDuracion(), tareaData.getFechaLimite(), tareaData.getDescripcion());
         flash.addFlashAttribute("mensaje", "Tarea creada correctamente");
         return redireccionVista("/usuarios/" + idUsuario + "/tareas", vista);
      }
@@ -216,11 +217,16 @@ public class TareaController {
                 ? tareaService.tareasEquipoAsignadasPorEquipo(idUsuario)
                 : tareaService.buscarTareasEquipoAsignadasPorEquipo(idUsuario, busqueda);
         Map<Long, RolEquipo> rolesEquipos = equipoService.rolesEquiposUsuario(idUsuario);
+        Map<Long, ProgresoSubtareasData> progresoSubtareasPorTarea = new HashMap<>();
+        for (TareaData tarea : tareas) {
+            progresoSubtareasPorTarea.put(tarea.getId(), subtareaService.progresoSubtareas(tarea.getId()));
+        }
         model.addAttribute("usuario", usuario);
         model.addAttribute("tareas", tareas);
         model.addAttribute("tableroTareas", tableroTareas);
         model.addAttribute("tareasEquipoPorEquipo", tareasEquipoPorEquipo);
         model.addAttribute("rolesEquipos", rolesEquipos);
+        model.addAttribute("progresoSubtareasPorTarea", progresoSubtareasPorTarea);
         model.addAttribute("estadosTablero", Tarea.ESTADOS_TABLERO);
         model.addAttribute("vista", vistaActual);
         model.addAttribute("busqueda", busqueda != null ? busqueda : "");
@@ -451,7 +457,7 @@ public class TareaController {
 
         tareaService.nuevaTareaEquipo(idEquipo, usuario.getId(), tareaData.getTitulo(), tareaData.getEstado(),
                 tareaData.getDificultad(), tareaData.getPrioridad(), tareaData.getDuracion(), usuario.getId(),
-                tareaData.getFechaLimite());
+                tareaData.getFechaLimite(), tareaData.getDescripcion());
         flash.addFlashAttribute("mensaje", "Tarea creada correctamente");
         return redireccionVista("/equipos/" + idEquipo + "/tareas", vista);
     }
@@ -466,6 +472,7 @@ public class TareaController {
         TareaData tarea = tareaDeEquipo(idEquipo, idTarea);
         TareaData tareaData = new TareaData();
         tareaData.setTitulo(tarea.getTitulo());
+        tareaData.setDescripcion(tarea.getDescripcion());
         tareaData.setEstado(tarea.getEstado());
         tareaData.setDificultad(tarea.getDificultad());
         tareaData.setPrioridad(tarea.getPrioridad());
@@ -495,6 +502,7 @@ public class TareaController {
                                     @RequestParam(value = "idUsuarioAsignado", required = false) Long idUsuarioAsignado,
                                     @RequestParam(value = "actualizarAsignacion", required = false, defaultValue = "false") boolean actualizarAsignacion,
                                     @RequestParam(value = "fechaLimite", required = false) String fechaLimiteEnviada,
+                                    @RequestParam(value = "descripcion", required = false) String descripcionEnviada,
                                     @RequestParam(value = "vista", required = false) String vista,
                                     RedirectAttributes flash) {
         UsuarioData usuario = usuarioActual();
@@ -512,7 +520,8 @@ public class TareaController {
                 || tareaData.getDificultad() != null
                 || tareaData.getPrioridad() != null
                 || tareaData.getDuracion() != null
-                || fechaLimiteEnviada != null;
+                || fechaLimiteEnviada != null
+                || descripcionEnviada != null;
         if (actualizaAtributos) {
             String estadoFinal = tareaData.getEstado() != null ? tareaData.getEstado() : tareaActual.getEstado();
             String dificultadFinal = tareaData.getDificultad() != null ? tareaData.getDificultad() : tareaActual.getDificultad();
@@ -521,8 +530,11 @@ public class TareaController {
             Long responsableFinal = actualizarAsignacion ? idUsuarioAsignado : tareaActual.getUsuarioId();
             // Si el formulario no envía la fecha límite se conserva la actual; si la envía vacía, se elimina
             LocalDate fechaLimiteFinal = fechaLimiteEnviada != null ? tareaData.getFechaLimite() : tareaActual.getFechaLimite();
+            // Si el formulario no envía la descripción se conserva la actual; si la envía vacía, se elimina
+            String descripcionFinal = descripcionEnviada != null ? tareaData.getDescripcion() : tareaActual.getDescripcion();
             tareaService.modificarTareaEquipo(idEquipo, usuario.getId(), idTarea, tareaData.getTitulo(),
-                    estadoFinal, dificultadFinal, prioridadFinal, duracionFinal, responsableFinal, fechaLimiteFinal);
+                    estadoFinal, dificultadFinal, prioridadFinal, duracionFinal, responsableFinal,
+                    fechaLimiteFinal, descripcionFinal);
         } else {
             tareaService.modificarTareaEquipo(idEquipo, usuario.getId(), idTarea, tareaData.getTitulo());
         }
@@ -547,6 +559,7 @@ public class TareaController {
         model.addAttribute("usuario", usuario);
         model.addAttribute("tarea", tarea);
         tareaData.setTitulo(tarea.getTitulo());
+        tareaData.setDescripcion(tarea.getDescripcion());
         tareaData.setEstado(tarea.getEstado());
         tareaData.setDificultad(tarea.getDificultad());
         tareaData.setPrioridad(tarea.getPrioridad());
@@ -559,6 +572,7 @@ public class TareaController {
     @PostMapping("/tareas/{id}/editar")
     public String grabaTareaModificada(@PathVariable(value="id") Long idTarea, @ModelAttribute TareaData tareaData,
                                        @RequestParam(value="fechaLimite", required=false) String fechaLimiteEnviada,
+                                       @RequestParam(value="descripcion", required=false) String descripcionEnviada,
                                        @RequestParam(value="vista", required=false) String vista,
                                        @RequestParam(value="origen", required=false) String origen,
                                        @RequestParam(value="mes", required=false) String mes,
@@ -574,8 +588,10 @@ public class TareaController {
 
         // Si el formulario no envía la fecha límite se conserva la actual; si la envía vacía, se elimina
         LocalDate fechaLimite = fechaLimiteEnviada != null ? tareaData.getFechaLimite() : tarea.getFechaLimite();
+        // Si el formulario no envía la descripción se conserva la actual; si la envía vacía, se elimina
+        String descripcion = descripcionEnviada != null ? tareaData.getDescripcion() : tarea.getDescripcion();
         tareaService.modificaTarea(idTarea, tareaData.getTitulo(), tareaData.getEstado(), tareaData.getDificultad(),
-                tareaData.getPrioridad(), tareaData.getDuracion(), fechaLimite);
+                tareaData.getPrioridad(), tareaData.getDuracion(), fechaLimite, descripcion);
         flash.addFlashAttribute("mensaje", "Tarea modificada correctamente");
         String mesCalendario = mesCalendarioOrigen(origen, mes);
         if (mesCalendario != null) {
