@@ -180,4 +180,17 @@ public class PomodoroTimerTest {
         assertThat(temporizador.getSegundosRestantes()).isEqualTo(25 * 60);
         assertThat(temporizador.getSesionesCompletadas()).isEqualTo(4);
     }
+
+    @Test
+    public void variosTicksPausadosNoModificanElTiempo() {
+        PomodoroTimer temporizador = new PomodoroTimer();
+
+        temporizador.iniciar();
+        temporizador.pausar();
+        for (int i = 0; i < 10; i++) {
+            temporizador.tick();
+        }
+
+        assertThat(temporizador.getSegundosRestantes()).isEqualTo(25 * 60);
+    }
 }
