@@ -1844,4 +1844,234 @@ public class TareaServiceTest {
         assertThat(sinFecha).extracting(TareaData::getTitulo)
                 .containsExactly("Lavar coche", "Renovar DNI");
     }
+
+    @Test
+    public void crearTareaPersonalConTituloYDescripcionSeGuardaEnBD() {
+        // GIVEN: un usuario registrado en la BD
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        // WHEN: creamos una tarea personal con título y descripción
+        TareaData creada = tareaService.nuevaTareaUsuario(
+                usuarioId,
+                "Estudiar patrones de diseño",
+                "Pendiente",
+                "Moderada",
+                "High",
+                90,
+                LocalDate.of(2026, 12, 20),
+                "Repasar Factory, Strategy y Observer con ejemplos prácticos.");
+
+        // THEN: la descripción queda persistida en BD y asociada a la tarea
+        TareaData tareaBD = tareaService.findById(creada.getId());
+        assertThat(creada.getDescripcion())
+                .isEqualTo("Repasar Factory, Strategy y Observer con ejemplos prácticos.");
+        assertThat(tareaBD).isNotNull();
+        assertThat(tareaBD.getTitulo()).isEqualTo("Estudiar patrones de diseño");
+        assertThat(tareaBD.getDescripcion())
+                .isEqualTo("Repasar Factory, Strategy y Observer con ejemplos prácticos.");
+        assertThat(tareaService.allTareasUsuario(usuarioId))
+                .filteredOn(t -> t.getId().equals(creada.getId()))
+                .extracting(TareaData::getDescripcion)
+                .containsExactly("Repasar Factory, Strategy y Observer con ejemplos prácticos.");
+    }
+
+    @Test
+    public void crearTareaPersonalSinDescripcionOConEspaciosQuedaSinDescripcion() {
+        // GIVEN: un usuario registrado en la BD
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        // WHEN: creamos tareas con descripción nula, vacía y solo con espacios
+        TareaData conNula = tareaService.nuevaTareaUsuario(
+                usuarioId, "Tarea sin descripcion", "Pendiente", "Trivial", "Low", 10, null, null);
+        TareaData conVacia = tareaService.nuevaTareaUsuario(
+                usuarioId, "Tarea descripcion vacia", "Pendiente", "Trivial", "Low", 10, null, "");
+        TareaData conEspacios = tareaService.nuevaTareaUsuario(
+                usuarioId, "Tarea solo espacios", "Pendiente", "Trivial", "Low", 10, null, "   \n\t  ");
+
+        // THEN: las tres tareas se crean correctamente y quedan sin descripción (null)
+        assertThat(tareaService.findById(conNula.getId()).getDescripcion()).isNull();
+        assertThat(tareaService.findById(conVacia.getId()).getDescripcion()).isNull();
+        assertThat(tareaService.findById(conEspacios.getId()).getDescripcion()).isNull();
+    }
+
+    @Test
+    public void consultarDetalleDeTareaPersonalDevuelveSuDescripcionPersistida() {
+        // GIVEN: un usuario con una tarea personal que tiene descripción
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        TareaData creada = tareaService.nuevaTareaUsuario(
+                usuarioId, "Preparar exposición", "En progreso", "Alta", "High", 45,
+                LocalDate.of(2026, 12, 22), "Revisar diapositivas y ensayar tiempos.");
+
+        // WHEN: el propietario consulta el detalle de su tarea
+        TareaData detalle = tareaService.obtenerTareaUsuario(usuarioId, creada.getId());
+
+        // THEN: se devuelven todos los datos de la tarea incluida su descripción persistida
+        assertThat(detalle.getId()).isEqualTo(creada.getId());
+        assertThat(detalle.getTitulo()).isEqualTo("Preparar exposición");
+        assertThat(detalle.getDescripcion()).isEqualTo("Revisar diapositivas y ensayar tiempos.");
+        assertThat(detalle.getEstado()).isEqualTo("En progreso");
+        assertThat(detalle.getDuracion()).isEqualTo(45);
+    }
+
+    @Test
+    public void modificarDescripcionDeTareaPersonalSustituyeLaAnterior() {
+        // GIVEN: una tarea personal existente con una descripción inicial
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        LocalDate fechaLimite = LocalDate.of(2026, 12, 25);
+        TareaData creada = tareaService.nuevaTareaUsuario(
+                usuarioId, "Redactar informe", "Pendiente", "Moderada", "Medium", 60,
+                fechaLimite, "Descripción inicial.");
+
+        // WHEN: modificamos la tarea con una nueva descripción
+        TareaData actualizada = tareaService.modificaTarea(
+                creada.getId(), "Redactar informe", "En progreso", "Alta", "High", 90,
+                fechaLimite, "Descripción actualizada con detalles finales.");
+
+        // THEN: la nueva descripción sustituye a la anterior en BD
+        TareaData tareaBD = tareaService.findById(creada.getId());
+        assertThat(actualizada.getDescripcion()).isEqualTo("Descripción actualizada con detalles finales.");
+        assertThat(tareaBD.getDescripcion()).isEqualTo("Descripción actualizada con detalles finales.");
+        assertThat(tareaBD.getEstado()).isEqualTo("En progreso");
+        assertThat(tareaBD.getDuracion()).isEqualTo(90);
+    }
+
+    @Test
+    public void eliminarDescripcionDeTareaPersonalConservaTituloYRestoDeDatos() {
+        // GIVEN: una tarea personal con descripción y el resto de atributos definidos
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        LocalDate fechaLimite = LocalDate.of(2026, 12, 28);
+        TareaData creada = tareaService.nuevaTareaUsuario(
+                usuarioId, "Revisar presupuesto", "En progreso", "Alta", "Critical", 75,
+                fechaLimite, "Revisar partidas del Q4.");
+
+        // WHEN: eliminamos la descripción pasando una cadena vacía/espacios
+        tareaService.modificaTarea(
+                creada.getId(), "Revisar presupuesto", "En progreso", "Alta", "Critical", 75,
+                fechaLimite, "   ");
+
+        // THEN: queda sin descripción pero conserva el título y el resto de atributos intactos
+        TareaData tareaBD = tareaService.findById(creada.getId());
+        assertThat(tareaBD.getDescripcion()).isNull();
+        assertThat(tareaBD.getTitulo()).isEqualTo("Revisar presupuesto");
+        assertThat(tareaBD.getEstado()).isEqualTo("En progreso");
+        assertThat(tareaBD.getDificultad()).isEqualTo("Alta");
+        assertThat(tareaBD.getPrioridad()).isEqualTo("Critical");
+        assertThat(tareaBD.getDuracion()).isEqualTo(75);
+        assertThat(tareaBD.getFechaLimite()).isEqualTo(fechaLimite);
+    }
+
+    @Test
+    public void modificarTareaSinIndicarDescripcionConservaLaDescripcionExistente() {
+        // GIVEN: una tarea personal con descripción persistida
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        TareaData creada = tareaService.nuevaTareaUsuario(
+                usuarioId, "Preparar examen", "Pendiente", "Alta", "High", 120,
+                LocalDate.of(2026, 12, 30), "Temas 1 a 5 completos.");
+
+        // WHEN: modificamos la tarea con sobrecarga sin descripción y luego cambiamos su estado
+        tareaService.modificaTarea(creada.getId(), "Preparar examen final", "En progreso", "Alta", "High", 150);
+        tareaService.cambiarEstadoTarea(usuarioId, creada.getId(), "Completada");
+
+        // THEN: la descripción original se conserva intacta
+        TareaData tareaBD = tareaService.findById(creada.getId());
+        assertThat(tareaBD.getTitulo()).isEqualTo("Preparar examen final");
+        assertThat(tareaBD.getEstado()).isEqualTo("Completada");
+        assertThat(tareaBD.getDescripcion()).isEqualTo("Temas 1 a 5 completos.");
+    }
+
+    @Test
+    public void otroUsuarioNoPuedeConsultarDescripcionDeTareaPersonalAjena() {
+        // GIVEN: dos usuarios y una tarea personal con descripción del primero
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        TareaData tareaPrivada = tareaService.nuevaTareaUsuario(
+                usuarioId, "Notas privadas", "Pendiente", "Baja", "Low", 20, null, "Información confidencial.");
+
+        UsuarioData otro = new UsuarioData();
+        otro.setEmail("otro-desc@ua");
+        otro.setPassword("456");
+        Long otroId = usuarioService.registrar(otro).getId();
+
+        // WHEN / THEN: otro usuario, tarea inexistente o parámetros nulos lanzan TareaServiceException
+        assertThatThrownBy(() -> tareaService.obtenerTareaUsuario(otroId, tareaPrivada.getId()))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessage("La tarea no pertenece al usuario");
+        assertThatThrownBy(() -> tareaService.obtenerTareaUsuario(usuarioId, -1L))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessageContaining("No existe tarea");
+        assertThatThrownBy(() -> tareaService.obtenerTareaUsuario(null, tareaPrivada.getId()))
+                .isInstanceOf(TareaServiceException.class);
+    }
+
+    @Test
+    public void otroUsuarioNoPuedeModificarDescripcionDeTareaPersonalAjena() {
+        // GIVEN: dos usuarios y una tarea personal del primero
+        Long propietarioId = addUsuarioTareasBD().get("usuarioId");
+        TareaData tarea = tareaService.nuevaTareaUsuario(
+                propietarioId, "Plan de estudio", "Pendiente", "Moderada", "Medium", 30, null, "Descripción original.");
+
+        UsuarioData otro = new UsuarioData();
+        otro.setEmail("intruso-desc@ua");
+        otro.setPassword("456");
+        Long otroId = usuarioService.registrar(otro).getId();
+
+        // WHEN / THEN: el otro usuario no puede modificar la descripción y el valor en BD permanece intacto
+        assertThatThrownBy(() -> tareaService.actualizarDescripcionTarea(otroId, tarea.getId(), "Intento ajeno"))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessage("La tarea no pertenece al usuario");
+        assertThat(tareaService.findById(tarea.getId()).getDescripcion()).isEqualTo("Descripción original.");
+
+        // y el propietario sí puede actualizarla y vaciarla
+        TareaData actualizada = tareaService.actualizarDescripcionTarea(
+                propietarioId, tarea.getId(), "Nueva descripción del propietario.");
+        assertThat(actualizada.getDescripcion()).isEqualTo("Nueva descripción del propietario.");
+
+        TareaData vaciada = tareaService.actualizarDescripcionTarea(propietarioId, tarea.getId(), "   ");
+        assertThat(vaciada.getDescripcion()).isNull();
+        assertThat(tareaService.findById(tarea.getId()).getTitulo()).isEqualTo("Plan de estudio");
+    }
+
+    @Test
+    public void crearYModificarDescripcionEnTareaDeEquipoRespetaPermisosDeRol() {
+        // GIVEN: un equipo con propietario y colaborador
+        UsuarioData propietario = new UsuarioData();
+        propietario.setEmail("prop-desc@ua");
+        propietario.setPassword("123");
+        Long propietarioId = usuarioService.registrar(propietario).getId();
+
+        UsuarioData colaborador = new UsuarioData();
+        colaborador.setEmail("colab-desc@ua");
+        colaborador.setPassword("456");
+        Long colaboradorId = usuarioService.registrar(colaborador).getId();
+
+        EquipoData equipo = equipoService.crearEquipo("Equipo Descripciones", propietarioId);
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), colaboradorId);
+
+        // WHEN: el propietario crea una tarea de equipo con descripción y la modifica
+        TareaData creada = tareaService.nuevaTareaEquipo(
+                equipo.getId(), propietarioId, "Revisar arquitectura", "Pendiente", "Alta", "High",
+                60, colaboradorId, LocalDate.of(2026, 12, 24), "Comprobar capas y dependencias.");
+
+        assertThat(tareaService.findById(creada.getId()).getDescripcion())
+                .isEqualTo("Comprobar capas y dependencias.");
+
+        // Colaborador no puede modificar la tarea ni su descripción
+        assertThatThrownBy(() -> tareaService.modificarTareaEquipo(
+                equipo.getId(), colaboradorId, creada.getId(), "Revisar arquitectura", "Pendiente", "Alta", "High",
+                60, colaboradorId, LocalDate.of(2026, 12, 24), "Cambio no permitido"))
+                .isInstanceOf(TareaServiceException.class);
+        assertThat(tareaService.findById(creada.getId()).getDescripcion())
+                .isEqualTo("Comprobar capas y dependencias.");
+
+        // Propietario modifica la descripción y luego la vacía
+        tareaService.modificarTareaEquipo(
+                equipo.getId(), propietarioId, creada.getId(), "Revisar arquitectura", "En progreso", "Alta", "High",
+                60, colaboradorId, LocalDate.of(2026, 12, 24), "Descripción actualizada del equipo.");
+        assertThat(tareaService.findById(creada.getId()).getDescripcion())
+                .isEqualTo("Descripción actualizada del equipo.");
+
+        tareaService.modificarTareaEquipo(
+                equipo.getId(), propietarioId, creada.getId(), "Revisar arquitectura", "En progreso", "Alta", "High",
+                60, colaboradorId, LocalDate.of(2026, 12, 24), "");
+        assertThat(tareaService.findById(creada.getId()).getDescripcion()).isNull();
+    }
 }

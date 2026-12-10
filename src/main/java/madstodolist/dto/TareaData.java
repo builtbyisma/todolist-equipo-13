@@ -13,6 +13,7 @@ public class TareaData implements Serializable {
 
     private Long id;
     private String titulo;
+    private String descripcion;
     private Long usuarioId;  // Esta es la ID del usuario asociado
     private Long equipoId;
     private String estado; // Nuevo atributo para el estado de la tarea {Pendiente, En progreso, Completada}
@@ -37,6 +38,14 @@ public class TareaData implements Serializable {
 
     public void setTitulo(String titulo) {
         this.titulo = titulo;
+    }
+
+    public String getDescripcion() {
+        return descripcion;
+    }
+
+    public void setDescripcion(String descripcion) {
+        this.descripcion = descripcion;
     }
 
     public Long getUsuarioId() {

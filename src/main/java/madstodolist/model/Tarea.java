@@ -37,6 +37,8 @@ public class Tarea implements Serializable {
     private Long id;
     @NotNull
     private String titulo;
+    @Column(length = 2000)
+    private String descripcion; // Descripción opcional de la tarea
     @NotNull
     private String estado; // Nuevo atributo para el estado de la tarea {Pendiente, En progreso, Completada, Cancelada}
     @NotNull
@@ -106,6 +108,14 @@ public class Tarea implements Serializable {
 
     public void setTitulo(String titulo) {
         this.titulo = titulo;
+    }
+
+    public String getDescripcion() {
+        return descripcion;
+    }
+
+    public void setDescripcion(String descripcion) {
+        this.descripcion = descripcion;
     }
 
     // Getters y setters de la relación muchos-a-uno con Usuario
