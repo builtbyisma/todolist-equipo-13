@@ -1,6 +1,8 @@
 package madstodolist.service;
 
+import madstodolist.dto.SubtareaData;
 import madstodolist.dto.SubtareaSugeridaData;
+import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
 import madstodolist.service.ai.LlmProvider;
 import org.junit.jupiter.api.Test;
@@ -102,5 +104,26 @@ public class IaServiceTest {
         assertThat(sugeridas.get(0).getDescripcion()).isEqualTo("Estructurar los apartados principales");
         assertThat(sugeridas.get(1).getTitulo()).isEqualTo("Ensayar demo");
         assertThat(sugeridas.get(1).getDescripcion()).isNull();
+    }
+
+    @Test
+    public void generarYGuardarSubtareasEnTareaPersisteSubtareasParaElPropietario() {
+        UsuarioData usuario = crearUsuario("ia-save-sub@ua.es");
+        TareaData tarea = tareaService.nuevaTareaUsuario(
+                usuario.getId(), "Organizar viaje", "Pendiente", "Moderada", "Medium", 60, null, "Escapada de fin de semana");
+
+        when(llmProvider.generarJson(anyString(), anyString()))
+                .thenReturn("{\"subtareas\":["
+                        + "{\"titulo\":\"Reservar alojamiento\",\"descripcion\":\"Comparar hoteles céntricos\"},"
+                        + "{\"titulo\":\"Comprar billetes\",\"descripcion\":\"Ida y vuelta en tren\"}"
+                        + "]}");
+
+        List<SubtareaData> creadas = iaService.generarYGuardarSubtareasEnTarea(usuario.getId(), tarea.getId());
+
+        assertThat(creadas).hasSize(2);
+        List<SubtareaData> enBd = subtareaService.subtareasTarea(tarea.getId());
+        assertThat(enBd)
+                .extracting(SubtareaData::getTitulo)
+                .containsExactly("Reservar alojamiento", "Comprar billetes");
     }
 }

@@ -2,12 +2,15 @@ package madstodolist.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import madstodolist.dto.SubtareaData;
 import madstodolist.dto.SubtareaSugeridaData;
+import madstodolist.model.Tarea;
 import madstodolist.repository.TareaRepository;
 import madstodolist.repository.UsuarioRepository;
 import madstodolist.service.ai.LlmProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -92,6 +95,26 @@ public class IaService {
             throw new IaServiceException("La IA no devolvió subtareas válidas para la tarea.");
         }
         return sugeridas;
+    }
+
+    @Transactional
+    public List<SubtareaData> generarYGuardarSubtareasEnTarea(Long idUsuario, Long idTarea) {
+        validarUsuarioExiste(idUsuario);
+        if (idTarea == null) {
+            throw new IaServiceException("El identificador de la tarea es obligatorio.");
+        }
+        Tarea tarea = tareaRepository.findById(idTarea)
+                .orElseThrow(() -> new IaServiceException("No existe la tarea con id " + idTarea));
+        if (!subtareaService.puedeModificarSubtareas(idUsuario, idTarea)) {
+            throw new IaServiceException("El usuario no tiene permisos para generar subtareas en esta tarea.");
+        }
+
+        List<SubtareaSugeridaData> sugeridas = generarSubtareas(idUsuario, tarea.getTitulo(), tarea.getDescripcion());
+        List<SubtareaData> creadas = new ArrayList<>();
+        for (SubtareaSugeridaData sugerida : sugeridas) {
+            creadas.add(subtareaService.nuevaSubtarea(idUsuario, idTarea, sugerida.getTitulo(), sugerida.getDescripcion()));
+        }
+        return creadas;
     }
 
     protected List<SubtareaSugeridaData> extraerSubtareas(JsonNode subtareasNode) {
