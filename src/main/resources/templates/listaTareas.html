@@ -1238,11 +1238,51 @@
             actualizarBadgeSubtareas(tareaId, progreso);
             panel.innerHTML = '';
 
+            var container = document.createElement('div');
+            container.className = 'td-subtareas-drawer';
+
+            // Cabecera compacta con barra de progreso
+            var header = document.createElement('div');
+            header.className = 'td-subtareas-drawer-header';
+
+            var headerLeft = document.createElement('div');
+            headerLeft.className = 'd-flex align-items-center gap-2 flex-grow-1';
+
+            var label = document.createElement('span');
+            label.className = 'td-subtareas-drawer-label';
+            label.textContent = 'Subtareas';
+            headerLeft.appendChild(label);
+
+            if (progreso.total > 0) {
+                var progBarWrap = document.createElement('div');
+                progBarWrap.className = 'progress td-subtareas-mini-progress';
+                var progBar = document.createElement('div');
+                progBar.className = 'progress-bar bg-success';
+                progBar.style.width = progreso.porcentaje + '%';
+                progBarWrap.appendChild(progBar);
+                headerLeft.appendChild(progBarWrap);
+
+                var countText = document.createElement('span');
+                countText.className = 'td-subtareas-drawer-count';
+                countText.textContent = progreso.completadas + ' de ' + progreso.total + ' (' + progreso.porcentaje + '%)';
+                headerLeft.appendChild(countText);
+            }
+
+            var linkDetalle = document.createElement('a');
+            linkDetalle.className = 'td-subtareas-drawer-link';
+            linkDetalle.href = '/tareas/' + tareaId + '#subtareas';
+            linkDetalle.innerHTML = '<span>Gestionar</span><i class="bi bi-arrow-right-short"></i>';
+
+            header.appendChild(headerLeft);
+            header.appendChild(linkDetalle);
+            container.appendChild(header);
+
             if (subtareas.length === 0) {
                 var empty = document.createElement('div');
                 empty.className = 'text-muted small py-1';
                 empty.textContent = 'Esta tarea no tiene subtareas.';
-                panel.appendChild(empty);
+                container.appendChild(empty);
+                panel.appendChild(container);
                 return;
             }
 
@@ -1251,16 +1291,16 @@
 
             subtareas.forEach(function (sub) {
                 var li = document.createElement('li');
-                li.className = 'td-subtareas-inline-item d-flex align-items-start gap-2 py-1';
+                li.className = 'td-subtareas-inline-item' + (sub.completada ? ' is-completed' : '');
 
                 var btnToggle = document.createElement('button');
                 btnToggle.type = 'button';
-                btnToggle.className = 'btn btn-link p-0 border-0 lh-1 mt-1 flex-shrink-0';
+                btnToggle.className = 'td-subtarea-check-btn';
                 btnToggle.disabled = !puedeModificar;
                 btnToggle.title = sub.completada ? 'Marcar como pendiente' : 'Marcar como completada';
                 btnToggle.setAttribute('aria-label', btnToggle.title);
                 var icon = document.createElement('i');
-                icon.className = 'bi ' + (sub.completada ? 'bi-check-circle-fill text-success' : 'bi-circle text-muted');
+                icon.className = 'bi ' + (sub.completada ? 'bi-check-circle-fill text-success' : 'bi-circle');
                 btnToggle.appendChild(icon);
                 if (puedeModificar) {
                     btnToggle.addEventListener('click', function () {
@@ -1284,23 +1324,65 @@
                 li.appendChild(btnToggle);
 
                 var info = document.createElement('div');
-                info.className = 'flex-grow-1';
-                var titulo = document.createElement('span');
-                titulo.className = 'small fw-medium' + (sub.completada ? ' text-decoration-line-through text-muted' : '');
+                info.className = 'flex-grow-1 min-w-0';
+                var titulo = document.createElement('div');
+                titulo.className = 'td-subtarea-inline-title';
                 titulo.textContent = sub.titulo;
                 info.appendChild(titulo);
                 if (sub.descripcion && sub.descripcion.trim() !== '') {
                     var desc = document.createElement('div');
-                    desc.className = 'small text-muted';
+                    desc.className = 'td-subtarea-inline-desc';
                     desc.textContent = sub.descripcion;
                     info.appendChild(desc);
                 }
                 li.appendChild(info);
 
+                var badgeEstado = document.createElement('span');
+                badgeEstado.className = 'badge rounded-pill td-badge-estado td-subtarea-inline-badge '
+                    + (sub.completada ? 'td-estado-completada' : 'td-estado-pendiente');
+                badgeEstado.textContent = sub.completada ? 'Completada' : 'Pendiente';
+                li.appendChild(badgeEstado);
+
                 ul.appendChild(li);
             });
 
-            panel.appendChild(ul);
+            container.appendChild(ul);
+            panel.appendChild(container);
+        }
+
+        function abrirSubtareasAnimado(expandEl, filaPadre) {
+            if (filaPadre) filaPadre.classList.add('is-subtareas-open');
+            expandEl.style.height = '0px';
+            expandEl.classList.add('is-open');
+            // Forzar reflow para que la transición parta desde 0px hasta la altura real
+            expandEl.offsetHeight;
+            var targetHeight = expandEl.scrollHeight;
+            expandEl.style.height = targetHeight + 'px';
+
+            var onEnd = function (ev) {
+                if (ev.propertyName !== 'height') return;
+                expandEl.removeEventListener('transitionend', onEnd);
+                if (expandEl.classList.contains('is-open')) {
+                    expandEl.style.height = 'auto';
+                }
+            };
+            expandEl.addEventListener('transitionend', onEnd);
+        }
+
+        function cerrarSubtareasAnimado(expandEl, filaPadre) {
+            expandEl.style.height = expandEl.scrollHeight + 'px';
+            expandEl.offsetHeight;
+            expandEl.classList.remove('is-open');
+            expandEl.style.height = '0px';
+
+            var onEnd = function (ev) {
+                if (ev.propertyName !== 'height') return;
+                expandEl.removeEventListener('transitionend', onEnd);
+                if (!expandEl.classList.contains('is-open') && filaPadre) {
+                    filaPadre.classList.remove('is-subtareas-open');
+                }
+            };
+            expandEl.addEventListener('transitionend', onEnd);
         }
 
         document.addEventListener('click', function (event) {
@@ -1314,19 +1396,19 @@
 
             var expandEl = document.getElementById('subtareasExpand-' + tareaId);
             var panel = document.getElementById('subtareasInlinePanel-' + tareaId);
+            var filaPadre = toggleBtn.closest('tr.fila-tarea');
             if (!expandEl || !panel) return;
 
-            var abrir = !expandEl.classList.contains('is-open');
-            toggleBtn.setAttribute('aria-expanded', abrir ? 'true' : 'false');
-            toggleBtn.classList.toggle('is-open', abrir);
-
-            if (!abrir) {
-                expandEl.classList.remove('is-open');
+            var estaAbierto = expandEl.classList.contains('is-open');
+            if (estaAbierto) {
+                toggleBtn.setAttribute('aria-expanded', 'false');
+                toggleBtn.classList.remove('is-open');
+                cerrarSubtareasAnimado(expandEl, filaPadre);
                 return;
             }
 
-            panel.innerHTML = '<div class="text-muted small py-1">Cargando subtareas...</div>';
-            expandEl.classList.add('is-open');
+            toggleBtn.setAttribute('aria-expanded', 'true');
+            toggleBtn.classList.add('is-open');
 
             fetch('/tareas/' + tareaId + '/subtareas/json', {
                 headers: { 'X-Requested-With': 'XMLHttpRequest' }
@@ -1335,8 +1417,10 @@
                 return res.json();
             }).then(function (data) {
                 renderSubtareasInline(tareaId, data);
+                abrirSubtareasAnimado(expandEl, filaPadre);
             }).catch(function () {
-                panel.innerHTML = '<div class="text-danger small py-1">No se pudieron cargar las subtareas.</div>';
+                panel.innerHTML = '<div class="td-subtareas-drawer text-danger small">No se pudieron cargar las subtareas.</div>';
+                abrirSubtareasAnimado(expandEl, filaPadre);
             });
         });
 
