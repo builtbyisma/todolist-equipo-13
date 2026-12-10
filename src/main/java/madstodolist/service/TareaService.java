@@ -100,6 +100,14 @@ public class TareaService {
     public TareaData nuevaTareaEquipo(Long idEquipo, Long idUsuarioCreador, String tituloTarea, String estado,
                                       String dificultad, String prioridad, Integer duracion,
                                       Long idUsuarioAsignado, LocalDate fechaLimite) {
+        return nuevaTareaEquipo(idEquipo, idUsuarioCreador, tituloTarea, estado, dificultad, prioridad,
+                duracion, idUsuarioAsignado, fechaLimite, null);
+    }
+
+    @Transactional
+    public TareaData nuevaTareaEquipo(Long idEquipo, Long idUsuarioCreador, String tituloTarea, String estado,
+                                      String dificultad, String prioridad, Integer duracion,
+                                      Long idUsuarioAsignado, LocalDate fechaLimite, String descripcion) {
         if (idEquipo == null || idUsuarioCreador == null) {
             throw new TareaServiceException("Los identificadores del equipo y del creador son obligatorios");
         }
@@ -125,6 +133,7 @@ public class TareaService {
         Integer duracionTarea = (duracion == null || duracion < 0) ? 0 : duracion;
         Tarea tarea = new Tarea(responsable, equipo, tituloTarea, estadoTarea, dificultadTarea, prioridadTarea, duracionTarea);
         tarea.setFechaLimite(fechaLimite);
+        tarea.setDescripcion(normalizarDescripcion(descripcion));
         tareaRepository.save(tarea);
         return tareaData(tarea);
     }
@@ -524,6 +533,18 @@ public class TareaService {
                                           String nuevoEstado, String nuevaDificultad, String nuevaPrioridad,
                                           Integer nuevaDuracion, Long idUsuarioAsignado,
                                           LocalDate nuevaFechaLimite) {
+        // Sin descripción nueva, se conserva la que ya tuviera la tarea
+        Tarea tareaActual = idTarea == null ? null : tareaRepository.findById(idTarea).orElse(null);
+        String descripcionActual = tareaActual == null ? null : tareaActual.getDescripcion();
+        return modificarTareaEquipo(idEquipo, idUsuario, idTarea, nuevoTitulo, nuevoEstado, nuevaDificultad,
+                nuevaPrioridad, nuevaDuracion, idUsuarioAsignado, nuevaFechaLimite, descripcionActual);
+    }
+
+    @Transactional
+    public TareaData modificarTareaEquipo(Long idEquipo, Long idUsuario, Long idTarea, String nuevoTitulo,
+                                          String nuevoEstado, String nuevaDificultad, String nuevaPrioridad,
+                                          Integer nuevaDuracion, Long idUsuarioAsignado,
+                                          LocalDate nuevaFechaLimite, String nuevaDescripcion) {
         if (idEquipo == null || idUsuario == null || idTarea == null) {
             throw new TareaServiceException("Los identificadores del equipo, usuario y tarea son obligatorios");
         }
@@ -550,6 +571,7 @@ public class TareaService {
         }
 
         tarea.setTitulo(nuevoTitulo);
+        tarea.setDescripcion(normalizarDescripcion(nuevaDescripcion));
         tarea.setEstado((nuevoEstado == null || nuevoEstado.trim().isEmpty()) ? "Pendiente" : nuevoEstado);
         tarea.setDificultad((nuevaDificultad == null || nuevaDificultad.trim().isEmpty())
                 ? "Trivial" : nuevaDificultad);

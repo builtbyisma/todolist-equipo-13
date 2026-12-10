@@ -2029,4 +2029,49 @@ public class TareaServiceTest {
         assertThat(vaciada.getDescripcion()).isNull();
         assertThat(tareaService.findById(tarea.getId()).getTitulo()).isEqualTo("Plan de estudio");
     }
+
+    @Test
+    public void crearYModificarDescripcionEnTareaDeEquipoRespetaPermisosDeRol() {
+        // GIVEN: un equipo con propietario y colaborador
+        UsuarioData propietario = new UsuarioData();
+        propietario.setEmail("prop-desc@ua");
+        propietario.setPassword("123");
+        Long propietarioId = usuarioService.registrar(propietario).getId();
+
+        UsuarioData colaborador = new UsuarioData();
+        colaborador.setEmail("colab-desc@ua");
+        colaborador.setPassword("456");
+        Long colaboradorId = usuarioService.registrar(colaborador).getId();
+
+        EquipoData equipo = equipoService.crearEquipo("Equipo Descripciones", propietarioId);
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), colaboradorId);
+
+        // WHEN: el propietario crea una tarea de equipo con descripción y la modifica
+        TareaData creada = tareaService.nuevaTareaEquipo(
+                equipo.getId(), propietarioId, "Revisar arquitectura", "Pendiente", "Alta", "High",
+                60, colaboradorId, LocalDate.of(2026, 12, 24), "Comprobar capas y dependencias.");
+
+        assertThat(tareaService.findById(creada.getId()).getDescripcion())
+                .isEqualTo("Comprobar capas y dependencias.");
+
+        // Colaborador no puede modificar la tarea ni su descripción
+        assertThatThrownBy(() -> tareaService.modificarTareaEquipo(
+                equipo.getId(), colaboradorId, creada.getId(), "Revisar arquitectura", "Pendiente", "Alta", "High",
+                60, colaboradorId, LocalDate.of(2026, 12, 24), "Cambio no permitido"))
+                .isInstanceOf(TareaServiceException.class);
+        assertThat(tareaService.findById(creada.getId()).getDescripcion())
+                .isEqualTo("Comprobar capas y dependencias.");
+
+        // Propietario modifica la descripción y luego la vacía
+        tareaService.modificarTareaEquipo(
+                equipo.getId(), propietarioId, creada.getId(), "Revisar arquitectura", "En progreso", "Alta", "High",
+                60, colaboradorId, LocalDate.of(2026, 12, 24), "Descripción actualizada del equipo.");
+        assertThat(tareaService.findById(creada.getId()).getDescripcion())
+                .isEqualTo("Descripción actualizada del equipo.");
+
+        tareaService.modificarTareaEquipo(
+                equipo.getId(), propietarioId, creada.getId(), "Revisar arquitectura", "En progreso", "Alta", "High",
+                60, colaboradorId, LocalDate.of(2026, 12, 24), "");
+        assertThat(tareaService.findById(creada.getId()).getDescripcion()).isNull();
+    }
 }
