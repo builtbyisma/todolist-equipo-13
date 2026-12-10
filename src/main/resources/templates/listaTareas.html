@@ -106,7 +106,7 @@
                                         aria-expanded="false"
                                         title="Mostrar u ocultar subtareas"
                                         th:with="prog=${progresoSubtareasPorTarea != null ? progresoSubtareasPorTarea.get(tarea.id) : null}"
-                                        th:attr="data-subtareas-badge-tarea-id=${tarea.id},data-subtareas-toggle-tarea-id=${tarea.id}"
+                                        th:attr="data-subtareas-badge-tarea-id=${tarea.id},data-subtareas-toggle-tarea-id=${tarea.id},data-tarea-titulo=${tarea.titulo}"
                                         th:style="${prog == null or prog.total == 0} ? 'display:none;' : ''">
                                     <i class="bi bi-list-check me-1"></i>
                                     <span class="td-subtareas-badge-text"
@@ -616,6 +616,55 @@
     </div>
 </div>
 
+<!-- Modal: Gestión exclusiva de subtareas -->
+<div class="modal fade" id="modalGestionSubtareas" tabindex="-1" aria-labelledby="modalGestionSubtareasLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow" style="border-radius: var(--td-radius-lg);">
+            <div class="modal-header border-bottom px-4 py-3">
+                <div class="min-w-0">
+                    <div class="small text-muted">Gestión de subtareas</div>
+                    <h2 class="modal-title h5 mb-0 text-truncate" id="modalGestionSubtareasLabel">Subtareas</h2>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body px-4 py-3">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <span class="small fw-semibold text-muted text-uppercase">Progreso</span>
+                    <span class="small text-muted" id="modalGestionSubtareasResumen"></span>
+                </div>
+                <div class="mb-3 d-none" id="modalGestionSubtareasProgresoWrap">
+                    <div class="progress" style="height: 6px;">
+                        <div class="progress-bar bg-success" id="modalGestionSubtareasProgresoBar" style="width: 0%;"></div>
+                    </div>
+                </div>
+
+                <div class="alert alert-danger py-1 px-2 small d-none" role="alert" id="modalGestionSubtareasError"></div>
+
+                <ul class="list-unstyled mb-3" id="modalGestionSubtareasLista"></ul>
+
+                <form id="formModalGestionNuevaSubtarea" class="pt-3 border-top">
+                    <label class="form-label small fw-medium text-muted" for="modalGestionNuevaSubtareaTitulo">Nueva subtarea</label>
+                    <div class="mb-2">
+                        <input class="form-control form-control-sm" id="modalGestionNuevaSubtareaTitulo"
+                               name="titulo" placeholder="Título de la subtarea..." required type="text"/>
+                    </div>
+                    <div class="mb-2">
+                        <input class="form-control form-control-sm" id="modalGestionNuevaSubtareaDescripcion"
+                               name="descripcion" placeholder="Descripción (opcional)" type="text"/>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-sm d-inline-flex align-items-center gap-1">
+                        <i class="bi bi-plus-lg"></i>
+                        <span>Añadir subtarea</span>
+                    </button>
+                </form>
+            </div>
+            <div class="modal-footer border-top px-4 py-3">
+                <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cerrar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- Modal: Confirmar eliminación de tarea -->
 <div class="modal fade" id="modalEliminarTarea" tabindex="-1" aria-labelledby="modalEliminarTareaLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-sm">
@@ -966,8 +1015,28 @@
             });
         }
 
-        function mostrarErrorSubtareasModal(msg) {
-            var errEl = document.getElementById('modalSubtareasError');
+        var tareaGestionSubtareasActualId = null;
+
+        var modalDetalleCfg = {
+            listaId: 'modalSubtareasLista',
+            resumenId: 'modalSubtareasResumen',
+            progWrapId: 'modalSubtareasProgresoWrap',
+            progBarId: 'modalSubtareasProgresoBar',
+            errorId: 'modalSubtareasError',
+            formNuevaId: 'formModalNuevaSubtarea'
+        };
+
+        var modalGestionCfg = {
+            listaId: 'modalGestionSubtareasLista',
+            resumenId: 'modalGestionSubtareasResumen',
+            progWrapId: 'modalGestionSubtareasProgresoWrap',
+            progBarId: 'modalGestionSubtareasProgresoBar',
+            errorId: 'modalGestionSubtareasError',
+            formNuevaId: 'formModalGestionNuevaSubtarea'
+        };
+
+        function mostrarErrorSubtareas(cfg, msg) {
+            var errEl = document.getElementById(cfg.errorId);
             if (!errEl) return;
             if (msg) {
                 errEl.textContent = msg;
@@ -989,8 +1058,8 @@
             });
         }
 
-        function peticionSubtareaModal(url, params, tareaId) {
-            mostrarErrorSubtareasModal(null);
+        function peticionSubtareaModal(url, params, tareaId, cfg) {
+            mostrarErrorSubtareas(cfg, null);
             var body = new URLSearchParams();
             if (params) {
                 Object.keys(params).forEach(function (k) {
@@ -1011,17 +1080,17 @@
                     if (!res.ok) {
                         throw new Error(data.error || 'No se pudo actualizar la subtarea');
                     }
-                    renderSubtareasModal(tareaId, data);
+                    renderSubtareasEnModal(tareaId, data, cfg);
                     return data;
                 });
             }).catch(function (err) {
-                mostrarErrorSubtareasModal(err.message);
+                mostrarErrorSubtareas(cfg, err.message);
             });
         }
 
-        function cargarSubtareasModal(tareaId) {
-            mostrarErrorSubtareasModal(null);
-            var lista = document.getElementById('modalSubtareasLista');
+        function cargarSubtareasEnModal(tareaId, cfg) {
+            mostrarErrorSubtareas(cfg, null);
+            var lista = document.getElementById(cfg.listaId);
             if (lista) {
                 lista.innerHTML = '<li class="text-muted small py-1">Cargando subtareas...</li>';
             }
@@ -1031,19 +1100,36 @@
                 if (!res.ok) throw new Error('No se pudieron cargar las subtareas');
                 return res.json();
             }).then(function (data) {
-                renderSubtareasModal(tareaId, data);
+                renderSubtareasEnModal(tareaId, data, cfg);
             }).catch(function (err) {
                 if (lista) lista.innerHTML = '';
-                mostrarErrorSubtareasModal(err.message);
+                mostrarErrorSubtareas(cfg, err.message);
             });
         }
 
-        function renderSubtareasModal(tareaId, data) {
-            var lista = document.getElementById('modalSubtareasLista');
-            var resumen = document.getElementById('modalSubtareasResumen');
-            var progWrap = document.getElementById('modalSubtareasProgresoWrap');
-            var progBar = document.getElementById('modalSubtareasProgresoBar');
-            var formNueva = document.getElementById('formModalNuevaSubtarea');
+        function cargarSubtareasModal(tareaId) {
+            cargarSubtareasEnModal(tareaId, modalDetalleCfg);
+        }
+
+        function abrirModalGestionSubtareas(tareaId, tituloTarea) {
+            tareaGestionSubtareasActualId = tareaId;
+            var labelEl = document.getElementById('modalGestionSubtareasLabel');
+            if (labelEl) {
+                labelEl.textContent = tituloTarea || 'Subtareas';
+            }
+            cargarSubtareasEnModal(tareaId, modalGestionCfg);
+            var modalEl = document.getElementById('modalGestionSubtareas');
+            if (modalEl) {
+                bootstrap.Modal.getOrCreateInstance(modalEl).show();
+            }
+        }
+
+        function renderSubtareasEnModal(tareaId, data, cfg) {
+            var lista = document.getElementById(cfg.listaId);
+            var resumen = document.getElementById(cfg.resumenId);
+            var progWrap = document.getElementById(cfg.progWrapId);
+            var progBar = document.getElementById(cfg.progBarId);
+            var formNueva = document.getElementById(cfg.formNuevaId);
             if (!lista) return;
 
             var subtareas = data.subtareas || [];
@@ -1067,7 +1153,7 @@
                 if (progWrap) progWrap.classList.remove('d-none');
                 if (progBar) progBar.style.width = progreso.porcentaje + '%';
             } else {
-                if (resumen) resumen.textContent = '';
+                if (resumen) resumen.textContent = '0 de 0';
                 if (progWrap) progWrap.classList.add('d-none');
             }
 
@@ -1101,7 +1187,8 @@
                         peticionSubtareaModal(
                             '/tareas/' + tareaId + '/subtareas/' + sub.id + '/estado',
                             { completada: String(!sub.completada) },
-                            tareaId
+                            tareaId,
+                            cfg
                         );
                     });
                 }
@@ -1164,7 +1251,8 @@
                         peticionSubtareaModal(
                             '/tareas/' + tareaId + '/subtareas/' + sub.id + '/editar',
                             { titulo: inputTit.value, descripcion: inputDesc.value },
-                            tareaId
+                            tareaId,
+                            cfg
                         );
                     });
 
@@ -1189,7 +1277,8 @@
                         peticionSubtareaModal(
                             '/tareas/' + tareaId + '/subtareas/' + sub.id + '/eliminar',
                             {},
-                            tareaId
+                            tareaId,
+                            cfg
                         );
                     });
 
@@ -1216,7 +1305,29 @@
                 peticionSubtareaModal(
                     '/tareas/' + datosDetalleActual.id + '/subtareas',
                     { titulo: inputTit.value, descripcion: inputDesc.value },
-                    datosDetalleActual.id
+                    datosDetalleActual.id,
+                    modalDetalleCfg
+                ).then(function (data) {
+                    if (data) {
+                        inputTit.value = '';
+                        inputDesc.value = '';
+                    }
+                });
+            });
+        }
+
+        var formModalGestionNuevaSubtarea = document.getElementById('formModalGestionNuevaSubtarea');
+        if (formModalGestionNuevaSubtarea) {
+            formModalGestionNuevaSubtarea.addEventListener('submit', function (event) {
+                event.preventDefault();
+                if (!tareaGestionSubtareasActualId) return;
+                var inputTit = document.getElementById('modalGestionNuevaSubtareaTitulo');
+                var inputDesc = document.getElementById('modalGestionNuevaSubtareaDescripcion');
+                peticionSubtareaModal(
+                    '/tareas/' + tareaGestionSubtareasActualId + '/subtareas',
+                    { titulo: inputTit.value, descripcion: inputDesc.value },
+                    tareaGestionSubtareasActualId,
+                    modalGestionCfg
                 ).then(function (data) {
                     if (data) {
                         inputTit.value = '';
@@ -1268,13 +1379,18 @@
                 headerLeft.appendChild(countText);
             }
 
-            var linkDetalle = document.createElement('a');
-            linkDetalle.className = 'td-subtareas-drawer-link';
-            linkDetalle.href = '/tareas/' + tareaId + '#subtareas';
-            linkDetalle.innerHTML = '<span>Gestionar</span><i class="bi bi-arrow-right-short"></i>';
+            var btnGestionar = document.createElement('button');
+            btnGestionar.type = 'button';
+            btnGestionar.className = 'td-subtareas-drawer-link btn btn-link p-0 border-0';
+            btnGestionar.innerHTML = '<span>Gestionar</span><i class="bi bi-arrow-right-short"></i>';
+            btnGestionar.addEventListener('click', function () {
+                var toggleBtn = document.querySelector('[data-subtareas-toggle-tarea-id="' + tareaId + '"]');
+                var tituloTarea = toggleBtn ? toggleBtn.getAttribute('data-tarea-titulo') : 'Subtareas';
+                abrirModalGestionSubtareas(tareaId, tituloTarea);
+            });
 
             header.appendChild(headerLeft);
-            header.appendChild(linkDetalle);
+            header.appendChild(btnGestionar);
             container.appendChild(header);
 
             if (subtareas.length === 0) {

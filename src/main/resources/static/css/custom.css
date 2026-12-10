@@ -2448,7 +2448,6 @@ body.td-auth-body .td-card {
     border-radius: var(--td-radius);
     background-color: var(--td-surface-hover);
     border: 1px solid var(--td-border);
-    border-left: 3px solid var(--td-primary);
 }
 
 .td-subtareas-drawer-header {
@@ -2548,7 +2547,8 @@ body.td-auth-body .td-card {
     word-break: break-word;
 }
 
-#modalSubtareasLista .td-subtarea-modal-text {
+#modalSubtareasLista .td-subtarea-modal-text,
+#modalGestionSubtareasLista .td-subtarea-modal-text {
     min-width: 0;
     overflow-wrap: anywhere;
     word-break: break-word;
