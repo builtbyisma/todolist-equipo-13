@@ -1978,4 +1978,27 @@ public class TareaServiceTest {
         assertThat(tareaBD.getEstado()).isEqualTo("Completada");
         assertThat(tareaBD.getDescripcion()).isEqualTo("Temas 1 a 5 completos.");
     }
+
+    @Test
+    public void otroUsuarioNoPuedeConsultarDescripcionDeTareaPersonalAjena() {
+        // GIVEN: dos usuarios y una tarea personal con descripción del primero
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        TareaData tareaPrivada = tareaService.nuevaTareaUsuario(
+                usuarioId, "Notas privadas", "Pendiente", "Baja", "Low", 20, null, "Información confidencial.");
+
+        UsuarioData otro = new UsuarioData();
+        otro.setEmail("otro-desc@ua");
+        otro.setPassword("456");
+        Long otroId = usuarioService.registrar(otro).getId();
+
+        // WHEN / THEN: otro usuario, tarea inexistente o parámetros nulos lanzan TareaServiceException
+        assertThatThrownBy(() -> tareaService.obtenerTareaUsuario(otroId, tareaPrivada.getId()))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessage("La tarea no pertenece al usuario");
+        assertThatThrownBy(() -> tareaService.obtenerTareaUsuario(usuarioId, -1L))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessageContaining("No existe tarea");
+        assertThatThrownBy(() -> tareaService.obtenerTareaUsuario(null, tareaPrivada.getId()))
+                .isInstanceOf(TareaServiceException.class);
+    }
 }
