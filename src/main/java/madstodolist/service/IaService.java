@@ -19,8 +19,12 @@ import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 
 @Service
 public class IaService {
@@ -32,8 +36,8 @@ public class IaService {
     public static final int MAX_TAREAS_COPILOTO = 10;
 
     public static final String MENSAJE_GUARDRAIL_POR_DEFECTO =
-            "Solo puedo ayudarte a crear o planificar tareas y subtareas. "
-                    + "Indícame qué actividades pendientes quieres añadir.";
+            "Solo puedo ayudarte a crear, recomendar o gestionar tus tareas y subtareas. "
+                    + "Indícame qué quieres organizar hoy.";
 
     private static final String SYSTEM_PROMPT_DESCRIPCION =
             "Eres un asistente de productividad para una aplicación ToDoList. "
@@ -51,20 +55,21 @@ public class IaService {
 
     private static final String SYSTEM_PROMPT_COPILOTO =
             "Eres Lumen, el asistente inteligente de una aplicación ToDoList. Hablas en español con tono cercano, claro y natural. "
-                    + "GUARDRAIL ESTRICTO: Tu ÚNICA función es interpretar peticiones del usuario para crear o planificar tareas. "
-                    + "Si el mensaje es una pregunta general, un saludo sin tareas, un chiste, conversación irrelevante o texto sin tareas identificables, "
-                    + "DEBES responder con \"esSolicitudValida\": false, \"tareas\": [] y un mensaje breve indicando que solo procesas solicitudes de tareas. "
-                    + "REGLA DE AGRUPACIÓN (MUY IMPORTANTE): "
-                    + "1) Si el usuario pide planificar UN único objetivo o evento (por ejemplo: estudiar para un examen, preparar una presentación, organizar un viaje) aunque mencione varios temas o partes, crea UNA SOLA tarea principal y desglosa todas las partes o pasos concretos como SUBTAREAS dentro de esa única tarea (entre 3 y 6 subtareas). Cíñete a los temas indicados por el usuario sin inventar asignaturas o bloques ajenos. "
-                    + "2) Crea VARIAS tareas solo cuando el usuario mencione actividades claramente independientes entre sí (por ejemplo: preparar una presentación Y comprar la cena). "
-                    + "REGLA DEL CAMPO \"mensaje\": Escribe siempre una respuesta breve, amable y natural en primera persona confirmando lo que acabas de crear (ej: \"¡Claro! Aquí tienes tu plan de estudio para mañana.\" o \"¡Listo! He añadido tus 2 tareas con sus subtareas.\"). NUNCA repitas ni copies literalmente la petición del usuario en \"mensaje\". "
+                    + "GUARDRAIL ESTRICTO: Tu ÚNICA función es ayudar con tareas del usuario (crear, recomendar qué hacer ahora, resumir pendientes, cambiar estado o eliminar tareas existentes). "
+                    + "Si el mensaje es una pregunta general (clima, chistes, cultura general, saludos sin intención de tareas, etc.), "
+                    + "DEBES responder con \"esSolicitudValida\": false, \"accion\": \"RECHAZADA\", \"tareas\": [], \"tareasIds\": [] y un mensaje breve indicando que solo ayudas con tareas. "
+                    + "ACCIONES DISPONIBLES en \"accion\": "
+                    + "1) \"CREAR_TAREAS\": para añadir/planificar tareas nuevas en \"tareas\". REGLA DE AGRUPACIÓN: si el usuario describe UN único objetivo o evento (estudiar un examen, preparar una presentación, organizar un viaje) aunque cite varios temas, crea UNA SOLA tarea principal y coloca cada tema/paso como SUBTAREA (3 a 6) sin inventar temas ajenos; crea varias tareas solo si son actividades independientes. "
+                    + "2) \"RECOMENDAR\": si el usuario pide qué hacer ahora, qué priorizar o un resumen de sus tareas actuales. Selecciona los IDs más relevantes de la lista de tareas actuales del usuario en \"tareasIds\" y explica brevemente tu recomendación en \"mensaje\". "
+                    + "3) \"ELIMINAR_TAREAS\": si pide borrar/limpiar tareas (ej. tareas canceladas, completadas o una tarea concreta). Rellena \"filtroEstado\" (\"Cancelada\" o \"Completada\") si pide borrar por estado, y/o \"tareasIds\" con los IDs exactos de la lista del usuario. "
+                    + "4) \"CAMBIAR_ESTADO\": si pide marcar tareas como Completada, En progreso, Pendiente o Cancelada. Rellena \"nuevoEstado\" y \"tareasIds\" con los IDs exactos de la lista del usuario. "
+                    + "REGLA DEL CAMPO \"mensaje\": escribe siempre una respuesta breve, amable y natural en primera persona confirmando la acción o recomendación (ej: \"¡Claro! Aquí tienes tu plan de estudio para mañana.\"). NUNCA repitas ni copies literalmente la petición del usuario. "
                     + "Valores permitidos: prioridad en {Low, Medium, High, Critical}, dificultad en {Trivial, Baja, Moderada, Alta, Crítica}, "
-                    + "duracion en minutos (entero >= 0), fechaLimite en formato ISO YYYY-MM-DD o null. "
-                    + "Responde SIEMPRE únicamente con un JSON válido con el formato exacto: "
-                    + "{\"esSolicitudValida\": true|false, \"mensaje\": \"...\", \"tareas\": ["
-                    + "{\"titulo\": \"...\", \"descripcion\": \"...\", \"prioridad\": \"Low|Medium|High|Critical\", "
-                    + "\"dificultad\": \"Trivial|Baja|Moderada|Alta|Crítica\", \"duracion\": 30, \"fechaLimite\": \"YYYY-MM-DD\"|null, "
-                    + "\"subtareas\": [{\"titulo\": \"...\", \"descripcion\": \"...\"}]}]}. "
+                    + "estado en {Pendiente, En progreso, Completada, Cancelada}, duracion en minutos (>= 0), fechaLimite en ISO YYYY-MM-DD o null. "
+                    + "Responde SIEMPRE únicamente con JSON válido: "
+                    + "{\"esSolicitudValida\": true|false, \"accion\": \"CREAR_TAREAS|RECOMENDAR|ELIMINAR_TAREAS|CAMBIAR_ESTADO\", \"mensaje\": \"...\", "
+                    + "\"tareas\": [{\"titulo\": \"...\", \"descripcion\": \"...\", \"prioridad\": \"Low|Medium|High|Critical\", \"dificultad\": \"Trivial|Baja|Moderada|Alta|Crítica\", \"duracion\": 30, \"fechaLimite\": \"YYYY-MM-DD\"|null, \"subtareas\": [{\"titulo\": \"...\", \"descripcion\": \"...\"}]}], "
+                    + "\"tareasIds\": [], \"filtroEstado\": null, \"nuevoEstado\": null}. "
                     + "No incluyas markdown ni texto fuera del JSON.";
 
     @Autowired
@@ -154,15 +159,85 @@ public class IaService {
             return new RespuestaCopilotoIaData(false, MENSAJE_GUARDRAIL_POR_DEFECTO, Collections.emptyList());
         }
 
-        String userPrompt = "Fecha actual: " + LocalDate.now() + "\nMensaje del usuario: " + mensajeUsuario.trim();
+        List<TareaData> tareasActuales = tareaService.allTareasUsuario(idUsuario);
+        Map<Long, TareaData> tareasPorId = new LinkedHashMap<>();
+        for (TareaData t : tareasActuales) {
+            tareasPorId.put(t.getId(), t);
+        }
+
+        String userPrompt = construirPromptCopiloto(mensajeUsuario.trim(), tareasActuales);
         String jsonRespuesta = llmProvider.generarJson(SYSTEM_PROMPT_COPILOTO, userPrompt);
         JsonNode root = parsearJson(jsonRespuesta);
 
         boolean esSolicitudValida = root.path("esSolicitudValida").asBoolean(false);
         String mensajeModelo = root.path("mensaje").asText("").trim();
-        JsonNode tareasNode = root.path("tareas");
+        String accion = normalizarAccion(root.path("accion").asText(""));
 
-        if (!esSolicitudValida || !tareasNode.isArray() || tareasNode.size() == 0) {
+        if (!esSolicitudValida) {
+            String aviso = mensajeModelo.isEmpty() ? MENSAJE_GUARDRAIL_POR_DEFECTO : mensajeModelo;
+            return new RespuestaCopilotoIaData(false, aviso, Collections.emptyList());
+        }
+
+        if ("RECOMENDAR".equals(accion)) {
+            return ejecutarRecomendacion(root, mensajeModelo, mensajeUsuario.trim(), tareasPorId);
+        }
+        if ("ELIMINAR_TAREAS".equals(accion)) {
+            return ejecutarEliminacion(root, mensajeModelo, mensajeUsuario.trim(), tareasPorId);
+        }
+        if ("CAMBIAR_ESTADO".equals(accion)) {
+            return ejecutarCambioEstado(idUsuario, root, mensajeModelo, mensajeUsuario.trim(), tareasPorId);
+        }
+
+        return ejecutarCreacionTareas(idUsuario, root, mensajeModelo, mensajeUsuario.trim());
+    }
+
+    private String construirPromptCopiloto(String mensajeUsuario, List<TareaData> tareasActuales) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("Fecha actual: ").append(LocalDate.now()).append("\n");
+        sb.append("Tareas actuales del usuario:\n");
+        if (tareasActuales.isEmpty()) {
+            sb.append("(El usuario no tiene tareas todavía)\n");
+        } else {
+            int limite = Math.min(tareasActuales.size(), 30);
+            for (int i = 0; i < limite; i++) {
+                TareaData t = tareasActuales.get(i);
+                sb.append("- [id=").append(t.getId()).append("] ")
+                        .append(t.getTitulo())
+                        .append(" | estado=").append(t.getEstado())
+                        .append(" | prioridad=").append(t.getPrioridad())
+                        .append(" | dificultad=").append(t.getDificultad())
+                        .append(" | duracion=").append(t.getDuracion() != null ? t.getDuracion() : 0).append("min");
+                if (t.getFechaLimite() != null) {
+                    sb.append(" | fechaLimite=").append(t.getFechaLimite());
+                }
+                sb.append("\n");
+            }
+        }
+        sb.append("Mensaje del usuario: ").append(mensajeUsuario);
+        return sb.toString();
+    }
+
+    private String normalizarAccion(String accion) {
+        if (accion == null || accion.trim().isEmpty()) {
+            return "CREAR_TAREAS";
+        }
+        String a = accion.trim().toUpperCase(Locale.ROOT);
+        if (a.equals("RECOMENDAR") || a.equals("RESUMEN") || a.equals("CONSULTAR")) {
+            return "RECOMENDAR";
+        }
+        if (a.equals("ELIMINAR_TAREAS") || a.equals("ELIMINAR") || a.equals("BORRAR")) {
+            return "ELIMINAR_TAREAS";
+        }
+        if (a.equals("CAMBIAR_ESTADO") || a.equals("ACTUALIZAR_ESTADO") || a.equals("COMPLETAR")) {
+            return "CAMBIAR_ESTADO";
+        }
+        return "CREAR_TAREAS";
+    }
+
+    private RespuestaCopilotoIaData ejecutarCreacionTareas(Long idUsuario, JsonNode root,
+                                                          String mensajeModelo, String mensajeUsuario) {
+        JsonNode tareasNode = root.path("tareas");
+        if (!tareasNode.isArray() || tareasNode.size() == 0) {
             String aviso = mensajeModelo.isEmpty() ? MENSAJE_GUARDRAIL_POR_DEFECTO : mensajeModelo;
             return new RespuestaCopilotoIaData(false, aviso, Collections.emptyList());
         }
@@ -209,10 +284,124 @@ public class IaService {
             return new RespuestaCopilotoIaData(false, aviso, Collections.emptyList());
         }
 
-        String mensajeFinal = (mensajeModelo.isEmpty() || mensajeModelo.equalsIgnoreCase(mensajeUsuario.trim()))
-                ? "¡Listo! He creado " + (tareasCreadas.size() == 1 ? "tu tarea" : "tus " + tareasCreadas.size() + " tareas") + " con sus subtareas."
-                : mensajeModelo;
-        return new RespuestaCopilotoIaData(true, mensajeFinal, tareasCreadas);
+        String mensajeFinal = limpiarMensajeRespuesta(mensajeModelo, mensajeUsuario,
+                "¡Listo! He creado " + (tareasCreadas.size() == 1 ? "tu tarea" : "tus " + tareasCreadas.size() + " tareas") + " con sus subtareas.");
+        RespuestaCopilotoIaData respuesta = new RespuestaCopilotoIaData(true, mensajeFinal, tareasCreadas);
+        respuesta.setAccion("CREAR_TAREAS");
+        return respuesta;
+    }
+
+    private RespuestaCopilotoIaData ejecutarRecomendacion(JsonNode root, String mensajeModelo,
+                                                          String mensajeUsuario, Map<Long, TareaData> tareasPorId) {
+        List<TareaData> recomendadas = resolverTareasPropiasPorIds(root.path("tareasIds"), tareasPorId);
+        String fallback = recomendadas.isEmpty()
+                ? "Ahora mismo no tienes tareas pendientes que priorizar."
+                : "¡Claro! Estas son las tareas que te recomiendo abordar ahora:";
+        String mensajeFinal = limpiarMensajeRespuesta(mensajeModelo, mensajeUsuario, fallback);
+        RespuestaCopilotoIaData respuesta = new RespuestaCopilotoIaData(true, mensajeFinal, Collections.emptyList());
+        respuesta.setAccion("RECOMENDAR");
+        respuesta.setTareasRecomendadas(recomendadas);
+        return respuesta;
+    }
+
+    private RespuestaCopilotoIaData ejecutarEliminacion(JsonNode root, String mensajeModelo,
+                                                        String mensajeUsuario, Map<Long, TareaData> tareasPorId) {
+        Set<Long> idsAEliminar = new LinkedHashSet<>();
+        String filtroEstado = normalizarEstado(root.path("filtroEstado").asText(null));
+        if (filtroEstado != null) {
+            for (TareaData t : tareasPorId.values()) {
+                if (filtroEstado.equals(t.getEstado())) {
+                    idsAEliminar.add(t.getId());
+                }
+            }
+        }
+        for (TareaData t : resolverTareasPropiasPorIds(root.path("tareasIds"), tareasPorId)) {
+            idsAEliminar.add(t.getId());
+        }
+
+        List<TareaData> eliminadas = new ArrayList<>();
+        for (Long id : idsAEliminar) {
+            TareaData tarea = tareasPorId.get(id);
+            if (tarea != null && tarea.getEquipoId() == null) {
+                tareaService.borraTarea(id);
+                eliminadas.add(tarea);
+            }
+        }
+
+        String fallback = eliminadas.isEmpty()
+                ? "No he encontrado ninguna tarea personal que coincida para eliminar."
+                : "¡Hecho! He eliminado " + (eliminadas.size() == 1 ? "1 tarea." : eliminadas.size() + " tareas.");
+        String mensajeFinal = eliminadas.isEmpty()
+                ? fallback
+                : limpiarMensajeRespuesta(mensajeModelo, mensajeUsuario, fallback);
+        RespuestaCopilotoIaData respuesta = new RespuestaCopilotoIaData(true, mensajeFinal, Collections.emptyList());
+        respuesta.setAccion("ELIMINAR_TAREAS");
+        respuesta.setTareasEliminadas(eliminadas);
+        return respuesta;
+    }
+
+    private RespuestaCopilotoIaData ejecutarCambioEstado(Long idUsuario, JsonNode root, String mensajeModelo,
+                                                         String mensajeUsuario, Map<Long, TareaData> tareasPorId) {
+        String nuevoEstado = normalizarEstado(root.path("nuevoEstado").asText(null));
+        List<TareaData> objetivo = resolverTareasPropiasPorIds(root.path("tareasIds"), tareasPorId);
+        List<TareaData> actualizadas = new ArrayList<>();
+
+        if (nuevoEstado != null) {
+            for (TareaData t : objetivo) {
+                actualizadas.add(tareaService.cambiarEstadoTarea(idUsuario, t.getId(), nuevoEstado));
+            }
+        }
+
+        String fallback = actualizadas.isEmpty()
+                ? "No he podido identificar qué tarea actualizar o a qué estado cambiarla."
+                : "¡Hecho! He actualizado " + (actualizadas.size() == 1 ? "1 tarea" : actualizadas.size() + " tareas")
+                  + " al estado " + nuevoEstado + ".";
+        String mensajeFinal = actualizadas.isEmpty()
+                ? fallback
+                : limpiarMensajeRespuesta(mensajeModelo, mensajeUsuario, fallback);
+        RespuestaCopilotoIaData respuesta = new RespuestaCopilotoIaData(true, mensajeFinal, Collections.emptyList());
+        respuesta.setAccion("CAMBIAR_ESTADO");
+        respuesta.setTareasActualizadas(actualizadas);
+        return respuesta;
+    }
+
+    private List<TareaData> resolverTareasPropiasPorIds(JsonNode idsNode, Map<Long, TareaData> tareasPorId) {
+        List<TareaData> resultado = new ArrayList<>();
+        if (idsNode == null || !idsNode.isArray()) {
+            return resultado;
+        }
+        Set<Long> vistos = new LinkedHashSet<>();
+        for (JsonNode n : idsNode) {
+            if (n.canConvertToLong()) {
+                long id = n.asLong();
+                if (vistos.add(id) && tareasPorId.containsKey(id)) {
+                    resultado.add(tareasPorId.get(id));
+                }
+            }
+        }
+        return resultado;
+    }
+
+    private String limpiarMensajeRespuesta(String mensajeModelo, String mensajeUsuario, String fallback) {
+        if (mensajeModelo == null || mensajeModelo.trim().isEmpty()) {
+            return fallback;
+        }
+        if (mensajeModelo.trim().equalsIgnoreCase(mensajeUsuario.trim())) {
+            return fallback;
+        }
+        return mensajeModelo.trim();
+    }
+
+    private String normalizarEstado(String estado) {
+        if (estado == null || estado.trim().isEmpty() || "null".equalsIgnoreCase(estado.trim())) {
+            return null;
+        }
+        String e = estado.trim().toLowerCase(Locale.ROOT);
+        if (e.equals("pendiente")) return Tarea.ESTADO_PENDIENTE;
+        if (e.equals("en progreso") || e.equals("progreso")) return Tarea.ESTADO_EN_PROGRESO;
+        if (e.equals("completada") || e.equals("completadas") || e.equals("hecha")) return Tarea.ESTADO_COMPLETADA;
+        if (e.equals("cancelada") || e.equals("canceladas")) return Tarea.ESTADO_CANCELADA;
+        return null;
     }
 
     private String normalizarPrioridad(String prioridad) {

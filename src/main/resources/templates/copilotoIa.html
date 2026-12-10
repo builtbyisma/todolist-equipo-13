@@ -41,11 +41,11 @@
                     Hola, <span th:text="${usuario.nombre}">usuario</span>
                 </h2>
                 <p class="td-lumen-hero-sub">
-                    Cuéntame qué tienes pendiente y transformaré tus ideas en tareas organizadas con prioridad, fecha límite, descripción y subtareas.
+                    Pídeme crear y planificar tareas, recomendar qué hacer ahora o gestionar tus pendientes (completar, cambiar estado o limpiar canceladas).
                 </p>
                 <div class="td-lumen-scope-note">
                     <i class="bi bi-shield-check"></i>
-                    <span>Especializado exclusivamente en crear y planificar tus tareas</span>
+                    <span>Especializado exclusivamente en gestionar y planificar tus tareas</span>
                 </div>
             </div>
         </div>
@@ -244,9 +244,75 @@
                 contentWrap.appendChild(list);
             }
 
+            if (datos.tareasRecomendadas && datos.tareasRecomendadas.length > 0) {
+                contentWrap.appendChild(crearListaTarjetasSimples(datos.tareasRecomendadas, false));
+            }
+
+            if (datos.tareasActualizadas && datos.tareasActualizadas.length > 0) {
+                contentWrap.appendChild(crearListaTarjetasSimples(datos.tareasActualizadas, false));
+            }
+
+            if (datos.tareasEliminadas && datos.tareasEliminadas.length > 0) {
+                contentWrap.appendChild(crearListaTarjetasSimples(datos.tareasEliminadas, true));
+            }
+
             row.appendChild(contentWrap);
             mensajesEl.appendChild(row);
             scrollAlFinal();
+        }
+
+        function crearListaTarjetasSimples(tareas, eliminadas) {
+            var list = document.createElement('div');
+            list.className = 'td-lumen-task-grid';
+
+            tareas.forEach(function (tarea) {
+                var card = document.createElement('div');
+                card.className = 'td-lumen-task-card';
+                if (eliminadas) {
+                    card.style.borderLeftColor = 'var(--td-danger)';
+                    card.style.opacity = '0.85';
+                }
+
+                var top = document.createElement('div');
+                top.className = 'd-flex justify-content-between align-items-start gap-2 mb-1';
+
+                if (eliminadas) {
+                    var titleSpan = document.createElement('span');
+                    titleSpan.className = 'td-lumen-task-title text-decoration-line-through text-muted';
+                    titleSpan.textContent = tarea.titulo || 'Tarea eliminada';
+                    top.appendChild(titleSpan);
+
+                    var delBadge = document.createElement('span');
+                    delBadge.className = 'small text-danger fw-semibold flex-shrink-0';
+                    delBadge.innerHTML = '<i class="bi bi-trash me-1"></i>Eliminada';
+                    top.appendChild(delBadge);
+                } else {
+                    var titleLink = document.createElement('a');
+                    titleLink.className = 'td-lumen-task-title';
+                    titleLink.href = '/tareas/' + tarea.id + '/descripcion?origen=mis-tareas';
+                    titleLink.textContent = tarea.titulo || 'Tarea';
+                    top.appendChild(titleLink);
+
+                    var openBtn = document.createElement('a');
+                    openBtn.className = 'td-lumen-task-link flex-shrink-0';
+                    openBtn.href = '/tareas/' + tarea.id + '/descripcion?origen=mis-tareas';
+                    openBtn.innerHTML = 'Abrir <i class="bi bi-arrow-up-right"></i>';
+                    top.appendChild(openBtn);
+                }
+                card.appendChild(top);
+
+                var meta = document.createElement('div');
+                meta.className = 'd-flex flex-wrap gap-1';
+                if (tarea.estado) meta.appendChild(crearBadgeMeta('bi-circle-half', tarea.estado));
+                if (tarea.prioridad) meta.appendChild(crearBadgeMeta('bi-flag', tarea.prioridad));
+                if (tarea.duracion && tarea.duracion > 0) meta.appendChild(crearBadgeMeta('bi-clock', tarea.duracion + ' min'));
+                if (tarea.fechaLimite) meta.appendChild(crearBadgeMeta('bi-calendar-event', tarea.fechaLimite));
+                card.appendChild(meta);
+
+                list.appendChild(card);
+            });
+
+            return list;
         }
 
         function enviarMensaje(texto) {

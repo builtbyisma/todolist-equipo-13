@@ -253,4 +253,59 @@ public class IaServiceTest {
                 .hasMessageContaining("JSON");
         assertThat(tareaService.allTareasUsuario(usuario.getId())).isEmpty();
     }
+
+    @Test
+    public void copilotoRecomiendaTareasPropiasEIgnoraIdsAjenos() {
+        UsuarioData usuario = crearUsuario("recomienda@ua.es");
+        UsuarioData otro = crearUsuario("otro-rec@ua.es");
+        TareaData urgente = tareaService.nuevaTareaUsuario(usuario.getId(), "Entregar práctica", "Pendiente", "Alta", "Critical", 45);
+        TareaData ajena = tareaService.nuevaTareaUsuario(otro.getId(), "Tarea secreta", "Pendiente", "Alta", "Critical", 30);
+
+        when(llmProvider.generarJson(anyString(), anyString()))
+                .thenReturn("{\"esSolicitudValida\":true,\"accion\":\"RECOMENDAR\","
+                        + "\"mensaje\":\"Te recomiendo empezar por la práctica crítica.\","
+                        + "\"tareasIds\":[" + urgente.getId() + "," + ajena.getId() + "]}");
+
+        RespuestaCopilotoIaData resp = iaService.procesarMensajeCopiloto(usuario.getId(), "¿Qué tarea hago ahora?");
+
+        assertThat(resp.isAceptada()).isTrue();
+        assertThat(resp.getAccion()).isEqualTo("RECOMENDAR");
+        assertThat(resp.getTareasRecomendadas())
+                .extracting(TareaData::getId)
+                .containsExactly(urgente.getId());
+    }
+
+    @Test
+    public void copilotoEliminaTareasCanceladasYActualizaEstadoSoloDelUsuarioAutenticado() {
+        UsuarioData usuario = crearUsuario("gestion-ia@ua.es");
+        UsuarioData otro = crearUsuario("otro-gest@ua.es");
+        TareaData activa = tareaService.nuevaTareaUsuario(usuario.getId(), "Estudiar redes", "Pendiente", "Alta", "High", 60);
+        TareaData cancelada1 = tareaService.nuevaTareaUsuario(usuario.getId(), "Plan viejo", "Cancelada", "Baja", "Low", 10);
+        TareaData canceladaAjena = tareaService.nuevaTareaUsuario(otro.getId(), "Cancelada de otro", "Cancelada", "Baja", "Low", 10);
+
+        when(llmProvider.generarJson(anyString(), anyString()))
+                .thenReturn("{\"esSolicitudValida\":true,\"accion\":\"ELIMINAR_TAREAS\","
+                        + "\"mensaje\":\"¡Listo! He eliminado tus tareas canceladas.\","
+                        + "\"filtroEstado\":\"Cancelada\",\"tareasIds\":[" + canceladaAjena.getId() + "]}");
+
+        RespuestaCopilotoIaData respBorrar = iaService.procesarMensajeCopiloto(usuario.getId(), "Borra mis tareas canceladas");
+
+        assertThat(respBorrar.isAceptada()).isTrue();
+        assertThat(respBorrar.getAccion()).isEqualTo("ELIMINAR_TAREAS");
+        assertThat(respBorrar.getTareasEliminadas()).extracting(TareaData::getId).containsExactly(cancelada1.getId());
+        assertThat(tareaService.allTareasUsuario(usuario.getId())).extracting(TareaData::getId).containsExactly(activa.getId());
+        assertThat(tareaService.allTareasUsuario(otro.getId())).extracting(TareaData::getId).containsExactly(canceladaAjena.getId());
+
+        when(llmProvider.generarJson(anyString(), anyString()))
+                .thenReturn("{\"esSolicitudValida\":true,\"accion\":\"CAMBIAR_ESTADO\","
+                        + "\"mensaje\":\"He marcado tu tarea como completada.\","
+                        + "\"nuevoEstado\":\"Completada\",\"tareasIds\":[" + activa.getId() + "]}");
+
+        RespuestaCopilotoIaData respEstado = iaService.procesarMensajeCopiloto(usuario.getId(), "Marca estudiar redes como completada");
+
+        assertThat(respEstado.isAceptada()).isTrue();
+        assertThat(respEstado.getAccion()).isEqualTo("CAMBIAR_ESTADO");
+        assertThat(respEstado.getTareasActualizadas()).hasSize(1);
+        assertThat(tareaService.findById(activa.getId()).getEstado()).isEqualTo("Completada");
+    }
 }

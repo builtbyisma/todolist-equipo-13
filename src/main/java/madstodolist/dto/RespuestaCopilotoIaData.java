@@ -9,8 +9,12 @@ public class RespuestaCopilotoIaData implements Serializable {
     private static final long serialVersionUID = 1L;
 
     private boolean aceptada;
+    private String accion;
     private String mensaje;
     private List<TareaCreadaIaData> tareasCreadas = new ArrayList<>();
+    private List<TareaData> tareasRecomendadas = new ArrayList<>();
+    private List<TareaData> tareasActualizadas = new ArrayList<>();
+    private List<TareaData> tareasEliminadas = new ArrayList<>();
 
     public RespuestaCopilotoIaData() {
     }
@@ -29,6 +33,14 @@ public class RespuestaCopilotoIaData implements Serializable {
         this.aceptada = aceptada;
     }
 
+    public String getAccion() {
+        return accion;
+    }
+
+    public void setAccion(String accion) {
+        this.accion = accion;
+    }
+
     public String getMensaje() {
         return mensaje;
     }
@@ -43,5 +55,29 @@ public class RespuestaCopilotoIaData implements Serializable {
 
     public void setTareasCreadas(List<TareaCreadaIaData> tareasCreadas) {
         this.tareasCreadas = tareasCreadas != null ? tareasCreadas : new ArrayList<>();
+    }
+
+    public List<TareaData> getTareasRecomendadas() {
+        return tareasRecomendadas;
+    }
+
+    public void setTareasRecomendadas(List<TareaData> tareasRecomendadas) {
+        this.tareasRecomendadas = tareasRecomendadas != null ? tareasRecomendadas : new ArrayList<>();
+    }
+
+    public List<TareaData> getTareasActualizadas() {
+        return tareasActualizadas;
+    }
+
+    public void setTareasActualizadas(List<TareaData> tareasActualizadas) {
+        this.tareasActualizadas = tareasActualizadas != null ? tareasActualizadas : new ArrayList<>();
+    }
+
+    public List<TareaData> getTareasEliminadas() {
+        return tareasEliminadas;
+    }
+
+    public void setTareasEliminadas(List<TareaData> tareasEliminadas) {
+        this.tareasEliminadas = tareasEliminadas != null ? tareasEliminadas : new ArrayList<>();
     }
 }
