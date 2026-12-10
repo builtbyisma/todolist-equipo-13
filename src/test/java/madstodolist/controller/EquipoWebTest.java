@@ -620,7 +620,7 @@ public class EquipoWebTest {
                 .andExpect(content().string(containsString("Desarrollo")))
                 .andExpect(content().string(not(containsString("Identificador"))))
                 .andExpect(content().string(not(containsString("<td>" + miembro.getId() + "</td>"))))
-                .andExpect(content().string(containsString("<td>Ana del equipo</td>")))
+                .andExpect(content().string(containsString("<span>Ana del equipo</span>")))
                 .andExpect(content().string(containsString("<td>miembro@ua.es</td>")))
                 .andExpect(content().string(not(containsString("ajeno@ua.es"))))
                 .andExpect(content().string(not(containsString("clave-miembro-secreta"))))
