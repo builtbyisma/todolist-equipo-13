@@ -1893,4 +1893,23 @@ public class TareaServiceTest {
         assertThat(tareaService.findById(conVacia.getId()).getDescripcion()).isNull();
         assertThat(tareaService.findById(conEspacios.getId()).getDescripcion()).isNull();
     }
+
+    @Test
+    public void consultarDetalleDeTareaPersonalDevuelveSuDescripcionPersistida() {
+        // GIVEN: un usuario con una tarea personal que tiene descripción
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        TareaData creada = tareaService.nuevaTareaUsuario(
+                usuarioId, "Preparar exposición", "En progreso", "Alta", "High", 45,
+                LocalDate.of(2026, 12, 22), "Revisar diapositivas y ensayar tiempos.");
+
+        // WHEN: el propietario consulta el detalle de su tarea
+        TareaData detalle = tareaService.obtenerTareaUsuario(usuarioId, creada.getId());
+
+        // THEN: se devuelven todos los datos de la tarea incluida su descripción persistida
+        assertThat(detalle.getId()).isEqualTo(creada.getId());
+        assertThat(detalle.getTitulo()).isEqualTo("Preparar exposición");
+        assertThat(detalle.getDescripcion()).isEqualTo("Revisar diapositivas y ensayar tiempos.");
+        assertThat(detalle.getEstado()).isEqualTo("En progreso");
+        assertThat(detalle.getDuracion()).isEqualTo(45);
+    }
 }
