@@ -61,6 +61,9 @@ public class PomodoroTimer {
     public void tick() {
         if (enMarcha) {
             segundosRestantes--;
+            if (segundosRestantes == 0) {
+                completarPeriodo();
+            }
         }
     }
 }
