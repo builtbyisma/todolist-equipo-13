@@ -2022,12 +2022,14 @@ public class TareaWebTest {
                         containsString("Detalle actualizado")
                 )));
 
-        // THEN: el listado muestra el badge de progreso y el modal contiene la sección de subtareas
+        // THEN: el listado muestra el badge de progreso, el desplegable inline y el modal de subtareas
         this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(allOf(
                         containsString("id=\"modalDetalleSubtareas\""),
                         containsString("id=\"formModalNuevaSubtarea\""),
+                        containsString("data-subtareas-toggle-tarea-id=\"" + tareaId + "\""),
+                        containsString("id=\"subtareasExpand-" + tareaId + "\""),
                         containsString("1/1")
                 )));
 
