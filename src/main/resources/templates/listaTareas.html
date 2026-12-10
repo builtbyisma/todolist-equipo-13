@@ -609,10 +609,16 @@
                             <input class="form-control form-control-sm" id="modalNuevaSubtareaDescripcion"
                                    name="descripcion" placeholder="Descripción (opcional)" type="text"/>
                         </div>
-                        <button type="submit" class="btn btn-outline-primary btn-sm d-inline-flex align-items-center gap-1">
-                            <i class="bi bi-plus-lg"></i>
-                            <span>Añadir subtarea</span>
-                        </button>
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <button type="submit" class="btn btn-outline-primary btn-sm d-inline-flex align-items-center gap-1">
+                                <i class="bi bi-plus-lg"></i>
+                                <span>Añadir subtarea</span>
+                            </button>
+                            <button type="button" class="btn-ia" id="btnModalDetalleGenerarSubtareasIa">
+                                <i class="bi bi-stars"></i>
+                                <span>Generar con IA</span>
+                            </button>
+                        </div>
                     </form>
                 </div>
             </div>
@@ -668,10 +674,16 @@
                         <input class="form-control form-control-sm" id="modalGestionNuevaSubtareaDescripcion"
                                name="descripcion" placeholder="Descripción (opcional)" type="text"/>
                     </div>
-                    <button type="submit" class="btn btn-primary btn-sm d-inline-flex align-items-center gap-1">
-                        <i class="bi bi-plus-lg"></i>
-                        <span>Añadir subtarea</span>
-                    </button>
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <button type="submit" class="btn btn-primary btn-sm d-inline-flex align-items-center gap-1">
+                            <i class="bi bi-plus-lg"></i>
+                            <span>Añadir subtarea</span>
+                        </button>
+                        <button type="button" class="btn-ia" id="btnModalGestionGenerarSubtareasIa">
+                            <i class="bi bi-stars"></i>
+                            <span>Generar con IA</span>
+                        </button>
+                    </div>
                 </form>
             </div>
             <div class="modal-footer border-top px-4 py-3">
@@ -1350,6 +1362,64 @@
                         inputDesc.value = '';
                     }
                 });
+            });
+        }
+
+        function generarSubtareasConIaEnModal(btn, tareaId, cfg) {
+            if (!btn || !tareaId) return;
+            var errEl = document.getElementById(cfg.errorId);
+            if (errEl) {
+                errEl.textContent = '';
+                errEl.classList.add('d-none');
+            }
+            var originalHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span><span>Generando...</span>';
+
+            fetch('/ia/tareas/' + tareaId + '/subtareas/generar', {
+                method: 'POST',
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            })
+                .then(function (resp) {
+                    return resp.json().then(function (data) {
+                        return { ok: resp.ok, data: data };
+                    });
+                })
+                .then(function (res) {
+                    if (!res.ok) {
+                        throw new Error((res.data && res.data.error) || 'No se pudieron generar subtareas con IA.');
+                    }
+                    renderSubtareasEnModal(tareaId, {
+                        subtareas: res.data.subtareas || [],
+                        progreso: res.data.progreso || { total: 0, completadas: 0, porcentaje: 0 },
+                        puedeModificar: true
+                    }, cfg);
+                })
+                .catch(function (err) {
+                    if (errEl) {
+                        errEl.textContent = err.message || 'No se pudo conectar con el servicio de IA.';
+                        errEl.classList.remove('d-none');
+                    }
+                })
+                .finally(function () {
+                    btn.disabled = false;
+                    btn.innerHTML = originalHtml;
+                });
+        }
+
+        var btnDetalleIaSub = document.getElementById('btnModalDetalleGenerarSubtareasIa');
+        if (btnDetalleIaSub) {
+            btnDetalleIaSub.addEventListener('click', function () {
+                if (!datosDetalleActual || !datosDetalleActual.id) return;
+                generarSubtareasConIaEnModal(btnDetalleIaSub, datosDetalleActual.id, modalDetalleCfg);
+            });
+        }
+
+        var btnGestionIaSub = document.getElementById('btnModalGestionGenerarSubtareasIa');
+        if (btnGestionIaSub) {
+            btnGestionIaSub.addEventListener('click', function () {
+                if (!tareaGestionSubtareasActualId) return;
+                generarSubtareasConIaEnModal(btnGestionIaSub, tareaGestionSubtareasActualId, modalGestionCfg);
             });
         }
 
