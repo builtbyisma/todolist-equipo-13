@@ -655,7 +655,52 @@ h1, h2, h3, h4, h5 {
 .td-team-tasks-table th,
 .td-team-tasks-table td {
     min-width: 0;
+    padding: 0.75rem 0.65rem;
+    vertical-align: middle;
     overflow-wrap: anywhere;
+}
+
+.td-team-col-task { width: 28%; }
+.td-team-col-assignee { width: 21%; }
+.td-team-col-details { width: 25%; }
+.td-team-col-due { width: 13%; }
+.td-team-col-actions { width: 13%; }
+
+.td-team-task-detail-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    align-items: center;
+    margin-bottom: 0.35rem;
+}
+
+.td-team-task-detail-row .badge {
+    white-space: nowrap;
+}
+
+.td-team-tasks-table tbody td {
+    word-break: normal;
+}
+
+.td-team-tasks-table tbody td:first-child a {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    line-height: 1.25;
+}
+
+.td-team-tasks-table .td-assign-form {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    max-width: 175px;
+}
+
+.td-team-tasks-table .td-assign-select {
+    min-width: 0;
+    width: 100%;
+    text-overflow: ellipsis;
 }
 
 .td-team-task-assignment {
