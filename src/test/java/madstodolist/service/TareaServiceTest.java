@@ -2001,4 +2001,32 @@ public class TareaServiceTest {
         assertThatThrownBy(() -> tareaService.obtenerTareaUsuario(null, tareaPrivada.getId()))
                 .isInstanceOf(TareaServiceException.class);
     }
+
+    @Test
+    public void otroUsuarioNoPuedeModificarDescripcionDeTareaPersonalAjena() {
+        // GIVEN: dos usuarios y una tarea personal del primero
+        Long propietarioId = addUsuarioTareasBD().get("usuarioId");
+        TareaData tarea = tareaService.nuevaTareaUsuario(
+                propietarioId, "Plan de estudio", "Pendiente", "Moderada", "Medium", 30, null, "Descripción original.");
+
+        UsuarioData otro = new UsuarioData();
+        otro.setEmail("intruso-desc@ua");
+        otro.setPassword("456");
+        Long otroId = usuarioService.registrar(otro).getId();
+
+        // WHEN / THEN: el otro usuario no puede modificar la descripción y el valor en BD permanece intacto
+        assertThatThrownBy(() -> tareaService.actualizarDescripcionTarea(otroId, tarea.getId(), "Intento ajeno"))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessage("La tarea no pertenece al usuario");
+        assertThat(tareaService.findById(tarea.getId()).getDescripcion()).isEqualTo("Descripción original.");
+
+        // y el propietario sí puede actualizarla y vaciarla
+        TareaData actualizada = tareaService.actualizarDescripcionTarea(
+                propietarioId, tarea.getId(), "Nueva descripción del propietario.");
+        assertThat(actualizada.getDescripcion()).isEqualTo("Nueva descripción del propietario.");
+
+        TareaData vaciada = tareaService.actualizarDescripcionTarea(propietarioId, tarea.getId(), "   ");
+        assertThat(vaciada.getDescripcion()).isNull();
+        assertThat(tareaService.findById(tarea.getId()).getTitulo()).isEqualTo("Plan de estudio");
+    }
 }
