@@ -41,6 +41,15 @@
                 <dt class="col-sm-4 text-muted fw-medium small">Título</dt>
                 <dd class="col-sm-8 mb-2 fw-medium" th:text="${tareaDescripcion.titulo}"></dd>
 
+                <dt class="col-sm-4 text-muted fw-medium small">Descripción</dt>
+                <dd class="col-sm-8 mb-2" id="descripcionContenido">
+                    <span th:if="${!#strings.isEmpty(tareaDescripcion.descripcion)}"
+                          style="white-space: pre-line;"
+                          th:text="${tareaDescripcion.descripcion}"></span>
+                    <span th:if="${#strings.isEmpty(tareaDescripcion.descripcion)}"
+                          class="text-muted fst-italic">Sin descripción</span>
+                </dd>
+
                 <dt class="col-sm-4 text-muted fw-medium small">Estado</dt>
                 <dd class="col-sm-8 mb-2">
                     <span th:replace="fragments :: badgeEstado(${tareaDescripcion.estado})"></span>
