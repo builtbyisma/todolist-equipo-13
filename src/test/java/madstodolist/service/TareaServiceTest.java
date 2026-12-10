@@ -1912,4 +1912,26 @@ public class TareaServiceTest {
         assertThat(detalle.getEstado()).isEqualTo("En progreso");
         assertThat(detalle.getDuracion()).isEqualTo(45);
     }
+
+    @Test
+    public void modificarDescripcionDeTareaPersonalSustituyeLaAnterior() {
+        // GIVEN: una tarea personal existente con una descripción inicial
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        LocalDate fechaLimite = LocalDate.of(2026, 12, 25);
+        TareaData creada = tareaService.nuevaTareaUsuario(
+                usuarioId, "Redactar informe", "Pendiente", "Moderada", "Medium", 60,
+                fechaLimite, "Descripción inicial.");
+
+        // WHEN: modificamos la tarea con una nueva descripción
+        TareaData actualizada = tareaService.modificaTarea(
+                creada.getId(), "Redactar informe", "En progreso", "Alta", "High", 90,
+                fechaLimite, "Descripción actualizada con detalles finales.");
+
+        // THEN: la nueva descripción sustituye a la anterior en BD
+        TareaData tareaBD = tareaService.findById(creada.getId());
+        assertThat(actualizada.getDescripcion()).isEqualTo("Descripción actualizada con detalles finales.");
+        assertThat(tareaBD.getDescripcion()).isEqualTo("Descripción actualizada con detalles finales.");
+        assertThat(tareaBD.getEstado()).isEqualTo("En progreso");
+        assertThat(tareaBD.getDuracion()).isEqualTo(90);
+    }
 }

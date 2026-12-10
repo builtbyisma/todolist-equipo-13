@@ -388,6 +388,17 @@ public class TareaService {
     @Transactional
     public TareaData modificaTarea(Long idTarea, String nuevoTitulo, String nuevoEstado, String nuevaDificultad,
                                    String nuevaPrioridad, Integer nuevaDuracion, LocalDate nuevaFechaLimite) {
+        // Sin descripción nueva, se conserva la que ya tuviera la tarea
+        Tarea tareaActual = tareaRepository.findById(idTarea).orElse(null);
+        String descripcionActual = tareaActual == null ? null : tareaActual.getDescripcion();
+        return modificaTarea(idTarea, nuevoTitulo, nuevoEstado, nuevaDificultad, nuevaPrioridad, nuevaDuracion,
+                nuevaFechaLimite, descripcionActual);
+    }
+
+    @Transactional
+    public TareaData modificaTarea(Long idTarea, String nuevoTitulo, String nuevoEstado, String nuevaDificultad,
+                                   String nuevaPrioridad, Integer nuevaDuracion, LocalDate nuevaFechaLimite,
+                                   String nuevaDescripcion) {
         logger.debug("Modificando tarea " + idTarea + " - " + nuevoTitulo);
         Tarea tarea = tareaRepository.findById(idTarea).orElse(null);
         if (tarea == null) {
@@ -395,6 +406,7 @@ public class TareaService {
         }
         tarea.setFechaLimite(nuevaFechaLimite);
         tarea.setTitulo(nuevoTitulo);
+        tarea.setDescripcion(normalizarDescripcion(nuevaDescripcion));
         tarea.setEstado((nuevoEstado == null || nuevoEstado.trim().isEmpty()) ? "Pendiente" : nuevoEstado);
         tarea.setDificultad((nuevaDificultad == null || nuevaDificultad.trim().isEmpty()) ? "Trivial" : nuevaDificultad);
         tarea.setPrioridad((nuevaPrioridad == null || nuevaPrioridad.trim().isEmpty()) ? "Low" : nuevaPrioridad);
