@@ -19,6 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.contains;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -230,6 +231,26 @@ public class IaServiceTest {
         assertThat(rechazo2.isAceptada()).isFalse();
         assertThat(rechazo2.getTareasCreadas()).isEmpty();
         assertThat(rechazo2.getMensaje()).isEqualTo(IaService.MENSAJE_GUARDRAIL_POR_DEFECTO);
+        assertThat(tareaService.allTareasUsuario(usuario.getId())).isEmpty();
+    }
+
+    @Test
+    public void copilotoPropagaErrorControladoSiLlmFallaODevuelveJsonInvalidoSinCorromperBd() {
+        UsuarioData usuario = crearUsuario("fallo-ia@ua.es");
+
+        when(llmProvider.generarJson(anyString(), anyString()))
+                .thenThrow(new IaServiceException("El servicio de IA tardó demasiado en responder (timeout)."));
+
+        assertThatThrownBy(() -> iaService.procesarMensajeCopiloto(usuario.getId(), "Añade tarea estudiar examen"))
+                .isInstanceOf(IaServiceException.class)
+                .hasMessageContaining("timeout");
+        assertThat(tareaService.allTareasUsuario(usuario.getId())).isEmpty();
+
+        doReturn("respuesta-no-json").when(llmProvider).generarJson(anyString(), anyString());
+
+        assertThatThrownBy(() -> iaService.procesarMensajeCopiloto(usuario.getId(), "Añade tarea estudiar examen"))
+                .isInstanceOf(IaServiceException.class)
+                .hasMessageContaining("JSON");
         assertThat(tareaService.allTareasUsuario(usuario.getId())).isEmpty();
     }
 }
