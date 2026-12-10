@@ -43,7 +43,11 @@ public class PomodoroTimer {
 
     public void completarPeriodo() {
         enMarcha = false;
-        periodoActual = Periodo.DESCANSO_CORTO;
+        if (periodoActual == Periodo.TRABAJO) {
+            periodoActual = Periodo.DESCANSO_CORTO;
+        } else {
+            periodoActual = Periodo.TRABAJO;
+        }
         segundosRestantes = periodoActual.getSegundos();
     }
 
