@@ -98,6 +98,14 @@
                                 <i class="bi bi-check-circle-fill text-success flex-shrink-0"
                                    th:if="${tarea.estado == 'Completada'}"></i>
                                 <span th:text="${tarea.titulo}"></span>
+                                <span class="badge rounded-pill text-bg-light border small td-subtareas-badge"
+                                      th:with="prog=${progresoSubtareasPorTarea != null ? progresoSubtareasPorTarea.get(tarea.id) : null}"
+                                      th:attr="data-subtareas-badge-tarea-id=${tarea.id}"
+                                      th:style="${prog == null or prog.total == 0} ? 'display:none;' : ''">
+                                    <i class="bi bi-list-check me-1"></i>
+                                    <span class="td-subtareas-badge-text"
+                                          th:text="${prog != null ? (prog.completadas + '/' + prog.total) : '0/0'}">0/0</span>
+                                </span>
                             </a>
                         </td>
                         <td>
@@ -190,6 +198,14 @@
                         <div class="td-kanban-card-meta">
                             <span th:replace="fragments :: badgeDificultad(${tarea.dificultad})"></span>
                             <span th:replace="fragments :: badgePrioridad(${tarea.prioridad})"></span>
+                            <span class="badge rounded-pill text-bg-light border small td-subtareas-badge"
+                                  th:with="prog=${progresoSubtareasPorTarea != null ? progresoSubtareasPorTarea.get(tarea.id) : null}"
+                                  th:attr="data-subtareas-badge-tarea-id=${tarea.id}"
+                                  th:style="${prog == null or prog.total == 0} ? 'display:none;' : ''">
+                                <i class="bi bi-list-check me-1"></i>
+                                <span class="td-subtareas-badge-text"
+                                      th:text="${prog != null ? (prog.completadas + '/' + prog.total) : '0/0'}">0/0</span>
+                            </span>
                         </div>
 
                         <div th:if="${tarea.duracion != null and tarea.duracion > 0}">
@@ -498,7 +514,7 @@
 
 <!-- Modal: Detalle de tarea -->
 <div class="modal fade" id="modalDetalleTarea" tabindex="-1" aria-labelledby="modalDetalleTareaLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content border-0 shadow" style="border-radius: var(--td-radius-lg);">
             <div class="modal-header border-bottom px-4 py-3">
                 <div>
@@ -530,6 +546,42 @@
                     <dt class="col-4 text-muted fw-medium small">Duración</dt>
                     <dd class="col-8 mb-0" id="detalleDuracion"></dd>
                 </dl>
+
+                <!-- Subtareas interactivas en el modal -->
+                <div class="mt-3 pt-3 border-top" id="modalDetalleSubtareas">
+                    <div class="d-flex align-items-center justify-content-between mb-2">
+                        <h3 class="h6 mb-0 fw-semibold d-inline-flex align-items-center gap-2">
+                            <i class="bi bi-list-check text-primary"></i>
+                            <span>Subtareas</span>
+                        </h3>
+                        <span class="small text-muted" id="modalSubtareasResumen"></span>
+                    </div>
+
+                    <div class="mb-2 d-none" id="modalSubtareasProgresoWrap">
+                        <div class="progress" style="height: 6px;">
+                            <div class="progress-bar bg-success" id="modalSubtareasProgresoBar" style="width: 0%;"></div>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-danger py-1 px-2 small d-none" role="alert" id="modalSubtareasError"></div>
+
+                    <ul class="list-unstyled mb-2" id="modalSubtareasLista"></ul>
+
+                    <form id="formModalNuevaSubtarea" class="mt-2">
+                        <div class="mb-2">
+                            <input class="form-control form-control-sm" id="modalNuevaSubtareaTitulo"
+                                   name="titulo" placeholder="Nueva subtarea..." required type="text"/>
+                        </div>
+                        <div class="mb-2">
+                            <input class="form-control form-control-sm" id="modalNuevaSubtareaDescripcion"
+                                   name="descripcion" placeholder="Descripción (opcional)" type="text"/>
+                        </div>
+                        <button type="submit" class="btn btn-outline-primary btn-sm d-inline-flex align-items-center gap-1">
+                            <i class="bi bi-plus-lg"></i>
+                            <span>Añadir subtarea</span>
+                        </button>
+                    </form>
+                </div>
             </div>
             <div class="modal-footer border-top px-4 py-3">
                 <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cerrar</button>
@@ -893,6 +945,261 @@
 
                 renderDetalleFechaLimite(document.getElementById('detalleFechaLimite'), datosDetalleActual.fechaLimite);
                 renderDetalleDuracion(document.getElementById('detalleDuracion'), datosDetalleActual.duracion);
+                cargarSubtareasModal(datosDetalleActual.id);
+            });
+        }
+
+        function mostrarErrorSubtareasModal(msg) {
+            var errEl = document.getElementById('modalSubtareasError');
+            if (!errEl) return;
+            if (msg) {
+                errEl.textContent = msg;
+                errEl.classList.remove('d-none');
+            } else {
+                errEl.textContent = '';
+                errEl.classList.add('d-none');
+            }
+        }
+
+        function actualizarBadgeSubtareas(tareaId, progreso) {
+            if (!progreso) return;
+            document.querySelectorAll('[data-subtareas-badge-tarea-id="' + tareaId + '"]').forEach(function (badge) {
+                var txt = badge.querySelector('.td-subtareas-badge-text');
+                if (txt) {
+                    txt.textContent = progreso.completadas + '/' + progreso.total;
+                }
+                badge.style.display = progreso.total > 0 ? '' : 'none';
+            });
+        }
+
+        function peticionSubtareaModal(url, params, tareaId) {
+            mostrarErrorSubtareasModal(null);
+            var body = new URLSearchParams();
+            if (params) {
+                Object.keys(params).forEach(function (k) {
+                    if (params[k] !== undefined && params[k] !== null) {
+                        body.append(k, params[k]);
+                    }
+                });
+            }
+            return fetch(url, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: body.toString()
+            }).then(function (res) {
+                return res.json().then(function (data) {
+                    if (!res.ok) {
+                        throw new Error(data.error || 'No se pudo actualizar la subtarea');
+                    }
+                    renderSubtareasModal(tareaId, data);
+                    return data;
+                });
+            }).catch(function (err) {
+                mostrarErrorSubtareasModal(err.message);
+            });
+        }
+
+        function cargarSubtareasModal(tareaId) {
+            mostrarErrorSubtareasModal(null);
+            var lista = document.getElementById('modalSubtareasLista');
+            if (lista) {
+                lista.innerHTML = '<li class="text-muted small py-1">Cargando subtareas...</li>';
+            }
+            fetch('/tareas/' + tareaId + '/subtareas/json', {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            }).then(function (res) {
+                if (!res.ok) throw new Error('No se pudieron cargar las subtareas');
+                return res.json();
+            }).then(function (data) {
+                renderSubtareasModal(tareaId, data);
+            }).catch(function (err) {
+                if (lista) lista.innerHTML = '';
+                mostrarErrorSubtareasModal(err.message);
+            });
+        }
+
+        function renderSubtareasModal(tareaId, data) {
+            var lista = document.getElementById('modalSubtareasLista');
+            var resumen = document.getElementById('modalSubtareasResumen');
+            var progWrap = document.getElementById('modalSubtareasProgresoWrap');
+            var progBar = document.getElementById('modalSubtareasProgresoBar');
+            var formNueva = document.getElementById('formModalNuevaSubtarea');
+            if (!lista) return;
+
+            var subtareas = data.subtareas || [];
+            var progreso = data.progreso || { total: 0, completadas: 0, porcentaje: 0 };
+            var puedeModificar = !!data.puedeModificar;
+
+            actualizarBadgeSubtareas(tareaId, progreso);
+
+            if (formNueva) {
+                formNueva.classList.toggle('d-none', !puedeModificar);
+            }
+
+            if (progreso.total > 0) {
+                if (resumen) resumen.textContent = progreso.completadas + ' de ' + progreso.total + ' (' + progreso.porcentaje + '%)';
+                if (progWrap) progWrap.classList.remove('d-none');
+                if (progBar) progBar.style.width = progreso.porcentaje + '%';
+            } else {
+                if (resumen) resumen.textContent = '';
+                if (progWrap) progWrap.classList.add('d-none');
+            }
+
+            lista.innerHTML = '';
+            if (subtareas.length === 0) {
+                var empty = document.createElement('li');
+                empty.className = 'text-muted small py-1';
+                empty.textContent = 'Esta tarea todavía no tiene subtareas.';
+                lista.appendChild(empty);
+                return;
+            }
+
+            subtareas.forEach(function (sub) {
+                var li = document.createElement('li');
+                li.className = 'py-2 border-bottom';
+
+                var row = document.createElement('div');
+                row.className = 'd-flex align-items-start gap-2';
+
+                var btnToggle = document.createElement('button');
+                btnToggle.type = 'button';
+                btnToggle.className = 'btn btn-link p-0 border-0 lh-1 mt-1 flex-shrink-0';
+                btnToggle.disabled = !puedeModificar;
+                btnToggle.title = sub.completada ? 'Marcar como pendiente' : 'Marcar como completada';
+                btnToggle.setAttribute('aria-label', btnToggle.title);
+                var iconToggle = document.createElement('i');
+                iconToggle.className = 'bi ' + (sub.completada ? 'bi-check-circle-fill text-success' : 'bi-circle text-muted');
+                btnToggle.appendChild(iconToggle);
+                if (puedeModificar) {
+                    btnToggle.addEventListener('click', function () {
+                        peticionSubtareaModal(
+                            '/tareas/' + tareaId + '/subtareas/' + sub.id + '/estado',
+                            { completada: String(!sub.completada) },
+                            tareaId
+                        );
+                    });
+                }
+                row.appendChild(btnToggle);
+
+                var content = document.createElement('div');
+                content.className = 'flex-grow-1';
+                var titleDiv = document.createElement('div');
+                titleDiv.className = 'small fw-medium' + (sub.completada ? ' text-decoration-line-through text-muted' : '');
+                titleDiv.textContent = sub.titulo;
+                content.appendChild(titleDiv);
+                if (sub.descripcion && sub.descripcion.trim() !== '') {
+                    var descDiv = document.createElement('div');
+                    descDiv.className = 'small text-muted';
+                    descDiv.textContent = sub.descripcion;
+                    content.appendChild(descDiv);
+                }
+                row.appendChild(content);
+
+                if (puedeModificar) {
+                    var actions = document.createElement('div');
+                    actions.className = 'd-inline-flex gap-1 flex-shrink-0';
+
+                    var editForm = document.createElement('form');
+                    editForm.className = 'mt-2 d-none';
+
+                    var inputTit = document.createElement('input');
+                    inputTit.type = 'text';
+                    inputTit.required = true;
+                    inputTit.className = 'form-control form-control-sm mb-1';
+                    inputTit.value = sub.titulo || '';
+
+                    var inputDesc = document.createElement('input');
+                    inputDesc.type = 'text';
+                    inputDesc.className = 'form-control form-control-sm mb-1';
+                    inputDesc.placeholder = 'Descripción (opcional)';
+                    inputDesc.value = sub.descripcion || '';
+
+                    var editBtns = document.createElement('div');
+                    editBtns.className = 'd-flex gap-1';
+                    var btnSave = document.createElement('button');
+                    btnSave.type = 'submit';
+                    btnSave.className = 'btn btn-primary btn-sm';
+                    btnSave.textContent = 'Guardar';
+                    var btnCancel = document.createElement('button');
+                    btnCancel.type = 'button';
+                    btnCancel.className = 'btn btn-ghost btn-sm';
+                    btnCancel.textContent = 'Cancelar';
+                    btnCancel.addEventListener('click', function () {
+                        editForm.classList.add('d-none');
+                    });
+                    editBtns.appendChild(btnSave);
+                    editBtns.appendChild(btnCancel);
+
+                    editForm.appendChild(inputTit);
+                    editForm.appendChild(inputDesc);
+                    editForm.appendChild(editBtns);
+                    editForm.addEventListener('submit', function (ev) {
+                        ev.preventDefault();
+                        peticionSubtareaModal(
+                            '/tareas/' + tareaId + '/subtareas/' + sub.id + '/editar',
+                            { titulo: inputTit.value, descripcion: inputDesc.value },
+                            tareaId
+                        );
+                    });
+
+                    var btnEdit = document.createElement('button');
+                    btnEdit.type = 'button';
+                    btnEdit.className = 'btn td-icon-btn td-icon-btn-edit';
+                    btnEdit.title = 'Editar subtarea';
+                    btnEdit.setAttribute('aria-label', 'Editar subtarea');
+                    btnEdit.innerHTML = '<i class="bi bi-pencil"></i>';
+                    btnEdit.addEventListener('click', function () {
+                        editForm.classList.toggle('d-none');
+                        if (!editForm.classList.contains('d-none')) inputTit.focus();
+                    });
+
+                    var btnDel = document.createElement('button');
+                    btnDel.type = 'button';
+                    btnDel.className = 'btn td-icon-btn td-icon-btn-delete';
+                    btnDel.title = 'Eliminar subtarea';
+                    btnDel.setAttribute('aria-label', 'Eliminar subtarea');
+                    btnDel.innerHTML = '<i class="bi bi-trash"></i>';
+                    btnDel.addEventListener('click', function () {
+                        peticionSubtareaModal(
+                            '/tareas/' + tareaId + '/subtareas/' + sub.id + '/eliminar',
+                            {},
+                            tareaId
+                        );
+                    });
+
+                    actions.appendChild(btnEdit);
+                    actions.appendChild(btnDel);
+                    row.appendChild(actions);
+                    li.appendChild(row);
+                    li.appendChild(editForm);
+                } else {
+                    li.appendChild(row);
+                }
+
+                lista.appendChild(li);
+            });
+        }
+
+        var formModalNuevaSubtarea = document.getElementById('formModalNuevaSubtarea');
+        if (formModalNuevaSubtarea) {
+            formModalNuevaSubtarea.addEventListener('submit', function (event) {
+                event.preventDefault();
+                if (!datosDetalleActual || !datosDetalleActual.id) return;
+                var inputTit = document.getElementById('modalNuevaSubtareaTitulo');
+                var inputDesc = document.getElementById('modalNuevaSubtareaDescripcion');
+                peticionSubtareaModal(
+                    '/tareas/' + datosDetalleActual.id + '/subtareas',
+                    { titulo: inputTit.value, descripcion: inputDesc.value },
+                    datosDetalleActual.id
+                ).then(function (data) {
+                    if (data) {
+                        inputTit.value = '';
+                        inputDesc.value = '';
+                    }
+                });
             });
         }
 
