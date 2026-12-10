@@ -306,4 +306,33 @@ public class TareaTest {
         assertThat(tareasAsignadas)
                 .containsExactlyInAnyOrder(tareaEquipoAAsignada, tareaEquipoBAsignada);
     }
+
+    @Test
+    @Transactional
+    public void guardarYRecuperarTareaConYSinDescripcionEnBD() {
+        // GIVEN: un usuario persistido y dos tareas, una con descripción y otra sin descripción
+        Usuario usuario = new Usuario("desc@ua");
+        usuarioRepository.save(usuario);
+
+        Tarea conDescripcion = new Tarea(usuario, "Preparar memoria", "Pendiente", "Moderada", "High", 60);
+        conDescripcion.setDescripcion("Incluir capturas de pantalla, diagrama de arquitectura y conclusiones.");
+        Tarea sinDescripcion = new Tarea(usuario, "Comprar café", "Pendiente", "Trivial", "Low", 10);
+
+        // WHEN: las guardamos y recuperamos de la BD
+        tareaRepository.save(conDescripcion);
+        tareaRepository.save(sinDescripcion);
+
+        Tarea conDescBD = tareaRepository.findById(conDescripcion.getId()).orElse(null);
+        Tarea sinDescBD = tareaRepository.findById(sinDescripcion.getId()).orElse(null);
+
+        // THEN: la descripción se persiste asociada a su tarea y puede omitirse sin error
+        assertThat(conDescBD).isNotNull();
+        assertThat(conDescBD.getTitulo()).isEqualTo("Preparar memoria");
+        assertThat(conDescBD.getDescripcion())
+                .isEqualTo("Incluir capturas de pantalla, diagrama de arquitectura y conclusiones.");
+
+        assertThat(sinDescBD).isNotNull();
+        assertThat(sinDescBD.getTitulo()).isEqualTo("Comprar café");
+        assertThat(sinDescBD.getDescripcion()).isNull();
+    }
 }
