@@ -1,0 +1,99 @@
+package madstodolist.service.ai;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import madstodolist.config.IaProperties;
+import madstodolist.service.IaServiceException;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestTemplate;
+
+import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+@Component
+@ConditionalOnProperty(name = "todolist.ia.provider", havingValue = "ollama", matchIfMissing = true)
+public class OllamaLlmProvider implements LlmProvider {
+
+    private final IaProperties iaProperties;
+    private final RestTemplate restTemplate;
+    private final ObjectMapper objectMapper;
+
+    @Autowired
+    public OllamaLlmProvider(IaProperties iaProperties, ObjectMapper objectMapper) {
+        this(iaProperties, crearRestTemplate(iaProperties), objectMapper);
+    }
+
+    public OllamaLlmProvider(IaProperties iaProperties, RestTemplate restTemplate, ObjectMapper objectMapper) {
+        this.iaProperties = iaProperties;
+        this.restTemplate = restTemplate;
+        this.objectMapper = objectMapper;
+    }
+
+    private static RestTemplate crearRestTemplate(IaProperties iaProperties) {
+        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(iaProperties.getOllama().getConnectTimeoutMs());
+        factory.setReadTimeout(iaProperties.getOllama().getReadTimeoutMs());
+        return new RestTemplate(factory);
+    }
+
+    @Override
+    public String generarJson(String systemPrompt, String userPrompt) {
+        String url = normalizarBaseUrl(iaProperties.getOllama().getBaseUrl()) + "/api/chat";
+
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("model", iaProperties.getOllama().getModel());
+        body.put("stream", false);
+        body.put("think", iaProperties.getOllama().isThink());
+        body.put("format", "json");
+        body.put("messages", Arrays.asList(
+                crearMensaje("system", systemPrompt),
+                crearMensaje("user", userPrompt)
+        ));
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        HttpEntity<Map<String, Object>> request = new HttpEntity<>(body, headers);
+
+        ResponseEntity<String> response = restTemplate.postForEntity(url, request, String.class);
+        String responseBody = response.getBody();
+        try {
+            JsonNode root = objectMapper.readTree(responseBody);
+            return root.path("message").path("content").asText();
+        } catch (Exception e) {
+            throw new IaServiceException("Respuesta inválida del proveedor Ollama", e);
+        }
+    }
+
+    @Override
+    public String getNombreProveedor() {
+        return "ollama";
+    }
+
+    @Override
+    public String getModelo() {
+        return iaProperties.getOllama().getModel();
+    }
+
+    private Map<String, String> crearMensaje(String role, String content) {
+        Map<String, String> msg = new LinkedHashMap<>();
+        msg.put("role", role);
+        msg.put("content", content == null ? "" : content);
+        return msg;
+    }
+
+    private String normalizarBaseUrl(String baseUrl) {
+        if (baseUrl == null || baseUrl.trim().isEmpty()) {
+            return "http://localhost:11434";
+        }
+        String trimmed = baseUrl.trim();
+        return trimmed.endsWith("/") ? trimmed.substring(0, trimmed.length() - 1) : trimmed;
+    }
+}
