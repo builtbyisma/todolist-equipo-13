@@ -4,6 +4,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import madstodolist.config.IaProperties;
 import madstodolist.service.IaServiceException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.http.HttpEntity;
@@ -29,6 +31,8 @@ import java.util.Map;
 @Component
 @ConditionalOnExpression("'${todolist.ia.provider:ollama}'.equalsIgnoreCase('gemini') || '${todolist.ia.provider:ollama}'.equalsIgnoreCase('openai')")
 public class OpenAiCompatibleLlmProvider implements LlmProvider {
+
+    private static final Logger logger = LoggerFactory.getLogger(OpenAiCompatibleLlmProvider.class);
 
     private final IaProperties iaProperties;
     private final RestTemplate restTemplate;
@@ -84,6 +88,7 @@ public class OpenAiCompatibleLlmProvider implements LlmProvider {
             }
             throw new IaServiceException("No se pudo conectar con el servicio de IA. Comprueba tu conexión.", e);
         } catch (RestClientResponseException e) {
+            logger.warn("Error HTTP {} del proveedor IA ({}): {}", e.getRawStatusCode(), url, e.getResponseBodyAsString());
             throw new IaServiceException("El proveedor de IA devolvió un error HTTP " + e.getRawStatusCode() + ".", e);
         }
 

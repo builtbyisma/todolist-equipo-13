@@ -104,7 +104,7 @@ public class IaProperties {
     public static class OpenAi {
         private String baseUrl = "https://generativelanguage.googleapis.com/v1beta/openai";
         private String apiKey = "";
-        private String model = "gemini-2.5-flash";
+        private String model = "gemini-flash-latest";
         private double temperature = 0.2;
         private int connectTimeoutMs = 5000;
         private int readTimeoutMs = 30000;

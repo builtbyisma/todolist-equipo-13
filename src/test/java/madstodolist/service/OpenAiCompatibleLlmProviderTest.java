@@ -44,7 +44,7 @@ public class OpenAiCompatibleLlmProviderTest {
         mockServer.expect(requestTo("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"))
                 .andExpect(method(HttpMethod.POST))
                 .andExpect(header(HttpHeaders.AUTHORIZATION, "Bearer test-gemini-key"))
-                .andExpect(jsonPath("$.model").value("gemini-2.5-flash"))
+                .andExpect(jsonPath("$.model").value("gemini-flash-latest"))
                 .andExpect(jsonPath("$.response_format.type").value("json_object"))
                 .andRespond(withSuccess(respuestaGemini, MediaType.APPLICATION_JSON));
 
@@ -53,7 +53,7 @@ public class OpenAiCompatibleLlmProviderTest {
         mockServer.verify();
         assertThat(json).isEqualTo("{\"descripcion\":\"Plan de estudio\"}");
         assertThat(provider.getNombreProveedor()).isEqualTo("gemini");
-        assertThat(provider.getModelo()).isEqualTo("gemini-2.5-flash");
+        assertThat(provider.getModelo()).isEqualTo("gemini-flash-latest");
     }
 
     @Test
