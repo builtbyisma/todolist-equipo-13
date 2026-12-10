@@ -31,7 +31,9 @@ public class IaProperties {
         private String model = "granite4:3b";
         private boolean think = false;
         private int connectTimeoutMs = 5000;
-        private int readTimeoutMs = 60000;
+        private int readTimeoutMs = 120000;
+        private double temperature = 0.2;
+        private int numPredict = 512;
 
         public String getBaseUrl() {
             return baseUrl;
@@ -71,6 +73,22 @@ public class IaProperties {
 
         public void setReadTimeoutMs(int readTimeoutMs) {
             this.readTimeoutMs = readTimeoutMs;
+        }
+
+        public double getTemperature() {
+            return temperature;
+        }
+
+        public void setTemperature(double temperature) {
+            this.temperature = temperature;
+        }
+
+        public int getNumPredict() {
+            return numPredict;
+        }
+
+        public void setNumPredict(int numPredict) {
+            this.numPredict = numPredict;
         }
     }
 }

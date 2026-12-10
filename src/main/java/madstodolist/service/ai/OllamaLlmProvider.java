@@ -51,11 +51,16 @@ public class OllamaLlmProvider implements LlmProvider {
     public String generarJson(String systemPrompt, String userPrompt) {
         String url = normalizarBaseUrl(iaProperties.getOllama().getBaseUrl()) + "/api/chat";
 
+        Map<String, Object> options = new LinkedHashMap<>();
+        options.put("temperature", iaProperties.getOllama().getTemperature());
+        options.put("num_predict", iaProperties.getOllama().getNumPredict());
+
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("model", iaProperties.getOllama().getModel());
         body.put("stream", false);
         body.put("think", iaProperties.getOllama().isThink());
         body.put("format", "json");
+        body.put("options", options);
         body.put("messages", Arrays.asList(
                 crearMensaje("system", systemPrompt),
                 crearMensaje("user", userPrompt)

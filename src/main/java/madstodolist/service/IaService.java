@@ -37,14 +37,14 @@ public class IaService {
 
     private static final String SYSTEM_PROMPT_DESCRIPCION =
             "Eres un asistente de productividad para una aplicación ToDoList. "
-                    + "Tu única función es redactar o mejorar la descripción clara y accionable de una tarea en español. "
+                    + "Redacta una descripción breve, clara y accionable de la tarea en español (máximo 2-3 frases). "
                     + "Responde SIEMPRE únicamente con un JSON válido con el formato exacto: "
                     + "{\"descripcion\": \"texto de la descripción\"}. "
                     + "No incluyas markdown ni texto fuera del JSON.";
 
     private static final String SYSTEM_PROMPT_SUBTAREAS =
             "Eres un asistente de productividad para una aplicación ToDoList. "
-                    + "Tu única función es desglosar una tarea en entre 3 y 6 subtareas concretas y accionables en español. "
+                    + "Desglosa la tarea en 3 o 4 subtareas breves y accionables en español (título corto y descripción de una sola frase). "
                     + "Responde SIEMPRE únicamente con un JSON válido con el formato exacto: "
                     + "{\"subtareas\": [{\"titulo\": \"...\", \"descripcion\": \"...\"}]}. "
                     + "No incluyas markdown ni texto fuera del JSON.";
@@ -54,7 +54,7 @@ public class IaService {
                     + "GUARDRAIL ESTRICTO: Tu ÚNICA función es interpretar peticiones del usuario para crear o planificar tareas. "
                     + "Si el mensaje es una pregunta general, un saludo sin tareas, un chiste, conversación irrelevante o texto sin tareas identificables, "
                     + "DEBES responder con \"esSolicitudValida\": false, \"tareas\": [] y un mensaje breve indicando que solo procesas solicitudes de tareas. "
-                    + "Si el mensaje sí describe una o varias tareas, extrae cada tarea con sus atributos y subtareas útiles. "
+                    + "Si el mensaje sí describe una o varias tareas, extrae cada tarea de forma concisa con sus atributos y 2-3 subtareas breves. "
                     + "Valores permitidos: prioridad en {Low, Medium, High, Critical}, dificultad en {Trivial, Baja, Moderada, Alta, Crítica}, "
                     + "duracion en minutos (entero >= 0), fechaLimite en formato ISO YYYY-MM-DD o null. "
                     + "Responde SIEMPRE únicamente con un JSON válido con el formato exacto: "

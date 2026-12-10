@@ -45,6 +45,8 @@ public class OllamaLlmProviderTest {
                 .andExpect(jsonPath("$.stream").value(false))
                 .andExpect(jsonPath("$.think").value(false))
                 .andExpect(jsonPath("$.format").value("json"))
+                .andExpect(jsonPath("$.options.temperature").value(0.2))
+                .andExpect(jsonPath("$.options.num_predict").value(512))
                 .andExpect(jsonPath("$.messages[0].role").value("system"))
                 .andExpect(jsonPath("$.messages[0].content").value("Sistema"))
                 .andExpect(jsonPath("$.messages[1].role").value("user"))
