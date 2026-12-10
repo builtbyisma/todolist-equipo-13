@@ -1,5 +1,6 @@
 package madstodolist.service;
 
+import madstodolist.dto.SubtareaSugeridaData;
 import madstodolist.dto.UsuarioData;
 import madstodolist.service.ai.LlmProvider;
 import org.junit.jupiter.api.Test;
@@ -7,6 +8,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.test.context.jdbc.Sql;
+
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -76,5 +79,28 @@ public class IaServiceTest {
         assertThatThrownBy(() -> iaService.generarDescripcionTarea(usuario.getId(), "Revisar memoria", null))
                 .isInstanceOf(IaServiceException.class)
                 .hasMessageContaining("descripción");
+    }
+
+    @Test
+    public void generarSubtareasDevuelveListaEstructuradaDeSubtareasSugeridas() {
+        UsuarioData usuario = crearUsuario("ia-sub@ua.es");
+        when(llmProvider.generarJson(anyString(), anyString()))
+                .thenReturn("{\"subtareas\":["
+                        + "{\"titulo\":\"Definir índice\",\"descripcion\":\"Estructurar los apartados principales\"},"
+                        + "{\"titulo\":\"   \",\"descripcion\":\"Debe ignorarse por título vacío\"},"
+                        + "{\"titulo\":\"Ensayar demo\",\"descripcion\":\"\"}"
+                        + "]}");
+
+        List<SubtareaSugeridaData> sugeridas = iaService.generarSubtareas(
+                usuario.getId(),
+                "Preparar defensa TFG",
+                "Presentación de 15 minutos"
+        );
+
+        assertThat(sugeridas).hasSize(2);
+        assertThat(sugeridas.get(0).getTitulo()).isEqualTo("Definir índice");
+        assertThat(sugeridas.get(0).getDescripcion()).isEqualTo("Estructurar los apartados principales");
+        assertThat(sugeridas.get(1).getTitulo()).isEqualTo("Ensayar demo");
+        assertThat(sugeridas.get(1).getDescripcion()).isNull();
     }
 }
