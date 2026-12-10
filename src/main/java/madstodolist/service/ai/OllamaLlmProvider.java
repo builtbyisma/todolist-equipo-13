@@ -15,6 +15,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestTemplate;
 
+import java.net.SocketTimeoutException;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -67,6 +68,9 @@ public class OllamaLlmProvider implements LlmProvider {
         try {
             response = restTemplate.postForEntity(url, request, String.class);
         } catch (ResourceAccessException e) {
+            if (esTimeout(e)) {
+                throw new IaServiceException("El servicio de IA tardó demasiado en responder (timeout). Inténtalo de nuevo en unos momentos.", e);
+            }
             throw new IaServiceException("No se pudo conectar con el servicio local de Ollama. Comprueba que está en ejecución.", e);
         }
         String responseBody = response.getBody();
@@ -86,6 +90,17 @@ public class OllamaLlmProvider implements LlmProvider {
     @Override
     public String getModelo() {
         return iaProperties.getOllama().getModel();
+    }
+
+    private boolean esTimeout(Throwable throwable) {
+        Throwable actual = throwable;
+        while (actual != null) {
+            if (actual instanceof SocketTimeoutException) {
+                return true;
+            }
+            actual = actual.getCause();
+        }
+        return false;
     }
 
     private Map<String, String> crearMensaje(String role, String content) {

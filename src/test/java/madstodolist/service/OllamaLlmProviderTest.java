@@ -11,6 +11,7 @@ import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestTemplate;
 
 import java.net.ConnectException;
+import java.net.SocketTimeoutException;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -68,6 +69,21 @@ public class OllamaLlmProviderTest {
         assertThatThrownBy(() -> provider.generarJson("Sistema", "Usuario"))
                 .isInstanceOf(IaServiceException.class)
                 .hasMessageContaining("Ollama");
+
+        mockServer.verify();
+    }
+
+    @Test
+    public void ollamaLlmProviderLanzaIaServiceExceptionEnTimeoutDeCpu() {
+        mockServer.expect(requestTo("http://localhost:11434/api/chat"))
+                .andExpect(method(HttpMethod.POST))
+                .andRespond(request -> {
+                    throw new SocketTimeoutException("Read timed out");
+                });
+
+        assertThatThrownBy(() -> provider.generarJson("Sistema", "Usuario"))
+                .isInstanceOf(IaServiceException.class)
+                .hasMessageContaining("timeout");
 
         mockServer.verify();
     }
