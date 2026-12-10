@@ -7,7 +7,8 @@ public class PomodoroTimer {
     }
 
     private final Periodo periodoActual = Periodo.TRABAJO;
-    private final int segundosRestantes = 25 * 60;
+    private int segundosRestantes = 25 * 60;
+    private boolean enMarcha;
 
     public Periodo getPeriodoActual() {
         return periodoActual;
@@ -15,5 +16,15 @@ public class PomodoroTimer {
 
     public int getSegundosRestantes() {
         return segundosRestantes;
+    }
+
+    public void iniciar() {
+        enMarcha = true;
+    }
+
+    public void tick() {
+        if (enMarcha) {
+            segundosRestantes--;
+        }
     }
 }

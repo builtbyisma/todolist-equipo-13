@@ -13,4 +13,14 @@ public class PomodoroTimerTest {
         assertThat(temporizador.getPeriodoActual()).isEqualTo(PomodoroTimer.Periodo.TRABAJO);
         assertThat(temporizador.getSegundosRestantes()).isEqualTo(25 * 60);
     }
+
+    @Test
+    public void iniciaLaCuentaAtras() {
+        PomodoroTimer temporizador = new PomodoroTimer();
+
+        temporizador.iniciar();
+        temporizador.tick();
+
+        assertThat(temporizador.getSegundosRestantes()).isEqualTo(25 * 60 - 1);
+    }
 }
