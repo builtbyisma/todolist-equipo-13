@@ -15,7 +15,7 @@
     </script>
     <link rel="stylesheet" th:href="@{/css/bootstrap.min.css}"/>
     <link rel="stylesheet" th:href="@{/css/bootstrap-icons.min.css}"/>
-    <link rel="stylesheet" th:href="@{/css/custom.css(v=13)}"/>
+    <link rel="stylesheet" th:href="@{/css/custom.css(v=14)}"/>
 </head>
 
 <nav th:fragment="menuVisitante" class="navbar navbar-expand td-navbar" aria-label="Navegación principal">
@@ -75,6 +75,12 @@
             </li>
             <li>
                 <a class="nav-link td-sidebar-link td-nav-ico-equipos" th:href="@{/equipos}">Equipos</a>
+            </li>
+            <li>
+                <a class="nav-link td-sidebar-link td-nav-ico-ia" th:href="@{/copiloto}">
+                    <span>Copiloto IA</span>
+                    <span class="badge rounded-pill td-ia-nav-badge ms-auto">IA</span>
+                </a>
             </li>
             <li th:if="${usuario.administrador}">
                 <a class="nav-link td-sidebar-link td-nav-ico-usuarios" th:href="@{/registrados}">Usuarios</a>
@@ -142,6 +148,7 @@
                 var esCalendario = href.indexOf('/calendario') !== -1 || path.indexOf('/calendario') !== -1;
                 if ((!esCalendario && href.indexOf('/tareas') !== -1 && path.indexOf('/tareas') !== -1 && path.indexOf('/equipos') === -1) ||
                     (href === '/equipos' && path.indexOf('/equipos') === 0) ||
+                    (href === '/copiloto' && path.indexOf('/copiloto') === 0) ||
                     (href === '/registrados' && path.indexOf('/registrados') === 0) ||
                     (href === path)) {
                     link.classList.add('active');
