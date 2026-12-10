@@ -1874,4 +1874,23 @@ public class TareaServiceTest {
                 .extracting(TareaData::getDescripcion)
                 .containsExactly("Repasar Factory, Strategy y Observer con ejemplos prácticos.");
     }
+
+    @Test
+    public void crearTareaPersonalSinDescripcionOConEspaciosQuedaSinDescripcion() {
+        // GIVEN: un usuario registrado en la BD
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        // WHEN: creamos tareas con descripción nula, vacía y solo con espacios
+        TareaData conNula = tareaService.nuevaTareaUsuario(
+                usuarioId, "Tarea sin descripcion", "Pendiente", "Trivial", "Low", 10, null, null);
+        TareaData conVacia = tareaService.nuevaTareaUsuario(
+                usuarioId, "Tarea descripcion vacia", "Pendiente", "Trivial", "Low", 10, null, "");
+        TareaData conEspacios = tareaService.nuevaTareaUsuario(
+                usuarioId, "Tarea solo espacios", "Pendiente", "Trivial", "Low", 10, null, "   \n\t  ");
+
+        // THEN: las tres tareas se crean correctamente y quedan sin descripción (null)
+        assertThat(tareaService.findById(conNula.getId()).getDescripcion()).isNull();
+        assertThat(tareaService.findById(conVacia.getId()).getDescripcion()).isNull();
+        assertThat(tareaService.findById(conEspacios.getId()).getDescripcion()).isNull();
+    }
 }
