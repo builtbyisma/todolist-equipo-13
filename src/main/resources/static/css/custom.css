@@ -458,6 +458,30 @@ h1, h2, h3, h4, h5 {
     border-color: #fca5a5;
 }
 
+.td-role-badge {
+    font-weight: 600;
+    padding: 0.4em 0.75em;
+    border: 1px solid transparent;
+}
+
+.td-role-propietario {
+    background-color: #fef3c7 !important;
+    color: #92400e !important;
+    border-color: #fcd34d;
+}
+
+.td-role-coordinador {
+    background-color: #dbeafe !important;
+    color: #1d4ed8 !important;
+    border-color: #93c5fd;
+}
+
+.td-role-colaborador {
+    background-color: #f1f5f9 !important;
+    color: #475569 !important;
+    border-color: #cbd5e1;
+}
+
 /* Barra de duración: degradado de azul/verde hacia rojo */
 .duracion-tarea .progress {
     background-color: #e2e8f0 !important;
@@ -1080,28 +1104,54 @@ h1, h2, h3, h4, h5 {
         flex: 1 0 100%;
     }
 
-    .td-team-tasks-table tbody td:nth-child(3) {
+    .td-team-tasks-table tbody td:nth-child(3),
+    .td-team-tasks-table tbody td:nth-child(4) {
+        flex: 0 0 auto;
+    }
+
+    .td-team-tasks-table tbody td:nth-child(5) {
+        flex: 1 0 100%;
+        margin-top: 0.15rem;
+    }
+
+    .td-team-tasks-table tbody td.td-team-task-assignment {
         flex: 1 0 100%;
         margin-top: 0.35rem;
         padding-top: 0.6rem;
         border-top: 1px solid #f3f4f6;
     }
 
-    .td-team-tasks-table tbody td:nth-child(3) > .d-inline-flex {
+    .td-team-tasks-table tbody td.td-team-task-assignment > .d-flex {
         width: 100%;
-        justify-content: space-between !important;
-        gap: 0.5rem !important;
+        align-items: stretch !important;
     }
 
-    .td-team-tasks-table .td-assign-form {
-        flex: 1 1 auto;
-        display: flex !important;
-        gap: 0.4rem !important;
+    .td-team-tasks-table .td-team-assignee-dropdown {
+        max-width: 240px;
     }
 
-    .td-team-tasks-table .td-assign-form .form-select {
-        flex: 1 1 120px;
-        min-width: 0 !important;
+    .td-team-tasks-table tbody td.td-team-task-actions {
+        flex: 1 0 100%;
+        margin-top: 0.35rem;
+        padding-top: 0.6rem;
+        border-top: 1px solid #f3f4f6;
+        text-align: center !important;
+    }
+
+    .td-team-tasks-table .td-team-task-actions::before {
+        content: attr(data-label);
+        display: block;
+        color: var(--td-text-muted);
+        font-size: 0.72rem;
+        font-weight: 500;
+    }
+
+    .td-team-task-action-buttons {
+        grid-template-columns: repeat(2, 36px);
+    }
+
+    .td-team-self-assignment-btn {
+        width: fit-content;
     }
 
     /* Listado de usuarios (admin) en móvil: tarjeta con #id + email + barra de acciones */
@@ -1374,7 +1424,8 @@ h1, h2, h3, h4, h5 {
 [data-bs-theme="dark"] .td-equipos-table.td-has-id tbody td:nth-child(4),
 [data-bs-theme="dark"] .td-miembros-table tbody td:nth-child(4),
 [data-bs-theme="dark"] .td-miembros-table.td-has-id tbody td:nth-child(5),
-[data-bs-theme="dark"] .td-team-tasks-table tbody td:nth-child(3),
+[data-bs-theme="dark"] .td-team-tasks-table tbody td.td-team-task-assignment,
+[data-bs-theme="dark"] .td-team-tasks-table tbody td.td-team-task-actions,
 [data-bs-theme="dark"] .td-usuarios-table tbody td:nth-child(4) {
     border-top-color: var(--td-border);
 }
@@ -1430,6 +1481,24 @@ h1, h2, h3, h4, h5 {
     background-color: rgba(239, 68, 68, 0.2) !important;
     color: #fca5a5 !important;
     border-color: rgba(248, 113, 113, 0.35);
+}
+
+[data-bs-theme="dark"] .td-role-propietario {
+    background-color: rgba(245, 158, 11, 0.18) !important;
+    color: #fcd34d !important;
+    border-color: rgba(251, 191, 36, 0.35);
+}
+
+[data-bs-theme="dark"] .td-role-coordinador {
+    background-color: rgba(59, 130, 246, 0.2) !important;
+    color: #93c5fd !important;
+    border-color: rgba(96, 165, 250, 0.35);
+}
+
+[data-bs-theme="dark"] .td-role-colaborador {
+    background-color: rgba(148, 163, 184, 0.16) !important;
+    color: #cbd5e1 !important;
+    border-color: rgba(148, 163, 184, 0.3);
 }
 
 [data-bs-theme="dark"] .duracion-tarea .progress {

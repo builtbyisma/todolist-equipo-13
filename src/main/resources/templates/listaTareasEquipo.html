@@ -102,7 +102,7 @@
                                     <li><hr class="dropdown-divider my-1"></li>
                                     <li th:each="miembro : ${nombresMiembros}">
                                         <form method="post"
-                                  th:action="@{/equipos/{id}/tareas/{idTarea}/asignar(id=${equipo.id},idTarea=${tarea.id})}">
+                                              th:action="@{/equipos/{id}/tareas/{idTarea}/asignar(id=${equipo.id},idTarea=${tarea.id})}">
                                             <input type="hidden" name="idUsuarioAsignado" th:value="${miembro.key}">
                                             <button class="td-team-assignee-option" type="submit">
                                                 <span class="td-team-assignee-avatar"
@@ -111,7 +111,7 @@
                                                 <i class="bi bi-check2 ms-auto"
                                                    th:if="${miembro.key == tarea.usuarioId}"></i>
                                             </button>
-                            </form>
+                                        </form>
                                     </li>
                                 </ul>
                             </div>
@@ -180,7 +180,7 @@
 <!-- Modal: Nueva tarea de equipo -->
 <div class="modal fade" id="modalNuevaTareaEquipo" tabindex="-1" aria-labelledby="modalNuevaTareaEquipoLabel"
      aria-hidden="true" th:if="${puedeGestionarTareas}">
-    <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
         <div class="modal-content border-0 shadow" style="border-radius: var(--td-radius-lg);">
             <div class="modal-header border-bottom px-4 py-3">
                 <h2 class="modal-title h5 mb-0" id="modalNuevaTareaEquipoLabel">Nueva tarea del equipo</h2>
@@ -188,7 +188,7 @@
             </div>
             <form method="post" th:action="@{/equipos/{id}/tareas/nueva(id=${equipo.id})}">
                 <div class="modal-body px-4 py-3">
-                    <div class="mb-2">
+                    <div class="mb-3">
                         <label class="form-label" for="nuevaTareaEquipoTitulo">Título de la tarea</label>
                         <input class="form-control" id="nuevaTareaEquipoTitulo" name="titulo"
                                placeholder="Ej. Revisar entrega" required type="text"/>
@@ -244,7 +244,7 @@
 <!-- Modal: Modificar tarea de equipo -->
 <div class="modal fade" id="modalEditarTareaEquipo" tabindex="-1" aria-labelledby="modalEditarTareaEquipoLabel"
      aria-hidden="true" th:if="${puedeGestionarTareas}">
-    <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
         <div class="modal-content border-0 shadow" style="border-radius: var(--td-radius-lg);">
             <div class="modal-header border-bottom px-4 py-3">
                 <h2 class="modal-title h5 mb-0" id="modalEditarTareaEquipoLabel">Modificar tarea del equipo</h2>
@@ -252,7 +252,7 @@
             </div>
             <form id="formModalEditarTareaEquipo" method="post" action="">
                 <div class="modal-body px-4 py-3">
-                    <div class="mb-2">
+                    <div class="mb-3">
                         <label class="form-label" for="editarTareaEquipoTitulo">Título de la tarea</label>
                         <input class="form-control" id="editarTareaEquipoTitulo" name="titulo" required type="text"/>
                     </div>
@@ -379,7 +379,7 @@
 
 <div th:replace="fragments :: javascript"></div>
 
-<script type="text/javascript" th:if="${puedeGestionarTareas}">
+<script type="text/javascript" th:if="${puedeGestionarTareas or puedeAsignarsePropio}">
     document.addEventListener('DOMContentLoaded', function () {
         var tareasResponsive = document.querySelector('.td-team-tasks-responsive');
         if (tareasResponsive) {

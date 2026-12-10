@@ -57,7 +57,17 @@
                     <td th:if="${usuario.administrador}" th:text="${miembro.id}"></td>
                     <td th:text="${miembro.nombre}"></td>
                     <td th:text="${miembro.email}"></td>
-                    <td th:text="${rolesMiembros[miembro.id]}"></td>
+                    <td>
+                        <span class="badge rounded-pill td-role-badge"
+                              th:classappend="${rolesMiembros[miembro.id] == T(madstodolist.model.RolEquipo).PROPIETARIO
+                                  ? 'td-role-propietario'
+                                  : rolesMiembros[miembro.id] == T(madstodolist.model.RolEquipo).COORDINADOR
+                                      ? 'td-role-coordinador' : 'td-role-colaborador'}"
+                              th:text="${rolesMiembros[miembro.id] == T(madstodolist.model.RolEquipo).PROPIETARIO
+                                  ? 'Propietario'
+                                  : rolesMiembros[miembro.id] == T(madstodolist.model.RolEquipo).COORDINADOR
+                                      ? 'Coordinador' : 'Colaborador'}"></span>
+                    </td>
                     <td class="text-end text-nowrap" th:if="${puedeGestionarRoles}">
                         <div class="d-inline-flex flex-wrap justify-content-end gap-1"
                              th:if="${rolesMiembros[miembro.id] != T(madstodolist.model.RolEquipo).PROPIETARIO}">
