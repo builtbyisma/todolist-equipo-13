@@ -35,4 +35,17 @@ public class PomodoroTimerTest {
 
         assertThat(temporizador.getSegundosRestantes()).isEqualTo(25 * 60 - 1);
     }
+
+    @Test
+    public void reanudaLaCuentaAtras() {
+        PomodoroTimer temporizador = new PomodoroTimer();
+
+        temporizador.iniciar();
+        temporizador.tick();
+        temporizador.pausar();
+        temporizador.reanudar();
+        temporizador.tick();
+
+        assertThat(temporizador.getSegundosRestantes()).isEqualTo(25 * 60 - 2);
+    }
 }
