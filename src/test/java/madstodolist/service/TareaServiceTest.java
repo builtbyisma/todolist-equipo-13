@@ -1934,4 +1934,29 @@ public class TareaServiceTest {
         assertThat(tareaBD.getEstado()).isEqualTo("En progreso");
         assertThat(tareaBD.getDuracion()).isEqualTo(90);
     }
+
+    @Test
+    public void eliminarDescripcionDeTareaPersonalConservaTituloYRestoDeDatos() {
+        // GIVEN: una tarea personal con descripción y el resto de atributos definidos
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        LocalDate fechaLimite = LocalDate.of(2026, 12, 28);
+        TareaData creada = tareaService.nuevaTareaUsuario(
+                usuarioId, "Revisar presupuesto", "En progreso", "Alta", "Critical", 75,
+                fechaLimite, "Revisar partidas del Q4.");
+
+        // WHEN: eliminamos la descripción pasando una cadena vacía/espacios
+        tareaService.modificaTarea(
+                creada.getId(), "Revisar presupuesto", "En progreso", "Alta", "Critical", 75,
+                fechaLimite, "   ");
+
+        // THEN: queda sin descripción pero conserva el título y el resto de atributos intactos
+        TareaData tareaBD = tareaService.findById(creada.getId());
+        assertThat(tareaBD.getDescripcion()).isNull();
+        assertThat(tareaBD.getTitulo()).isEqualTo("Revisar presupuesto");
+        assertThat(tareaBD.getEstado()).isEqualTo("En progreso");
+        assertThat(tareaBD.getDificultad()).isEqualTo("Alta");
+        assertThat(tareaBD.getPrioridad()).isEqualTo("Critical");
+        assertThat(tareaBD.getDuracion()).isEqualTo(75);
+        assertThat(tareaBD.getFechaLimite()).isEqualTo(fechaLimite);
+    }
 }
