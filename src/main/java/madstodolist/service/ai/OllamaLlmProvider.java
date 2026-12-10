@@ -13,6 +13,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.ResourceAccessException;
+import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.client.RestTemplate;
 
 import java.net.SocketTimeoutException;
@@ -72,11 +73,22 @@ public class OllamaLlmProvider implements LlmProvider {
                 throw new IaServiceException("El servicio de IA tardó demasiado en responder (timeout). Inténtalo de nuevo en unos momentos.", e);
             }
             throw new IaServiceException("No se pudo conectar con el servicio local de Ollama. Comprueba que está en ejecución.", e);
+        } catch (RestClientResponseException e) {
+            throw new IaServiceException("El proveedor Ollama devolvió un error HTTP " + e.getRawStatusCode() + ".", e);
         }
         String responseBody = response.getBody();
+        if (responseBody == null || responseBody.trim().isEmpty()) {
+            throw new IaServiceException("El proveedor Ollama devolvió una respuesta vacía.");
+        }
         try {
             JsonNode root = objectMapper.readTree(responseBody);
-            return root.path("message").path("content").asText();
+            JsonNode contentNode = root.path("message").path("content");
+            if (contentNode.isMissingNode() || contentNode.isNull() || contentNode.asText().trim().isEmpty()) {
+                throw new IaServiceException("La respuesta del proveedor Ollama no contiene contenido utilizable.");
+            }
+            return contentNode.asText();
+        } catch (IaServiceException e) {
+            throw e;
         } catch (Exception e) {
             throw new IaServiceException("Respuesta inválida del proveedor Ollama", e);
         }

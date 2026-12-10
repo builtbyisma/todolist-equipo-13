@@ -18,6 +18,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.jsonPath;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withServerError;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 public class OllamaLlmProviderTest {
@@ -84,6 +85,30 @@ public class OllamaLlmProviderTest {
         assertThatThrownBy(() -> provider.generarJson("Sistema", "Usuario"))
                 .isInstanceOf(IaServiceException.class)
                 .hasMessageContaining("timeout");
+
+        mockServer.verify();
+    }
+
+    @Test
+    public void ollamaLlmProviderLanzaIaServiceExceptionCuandoRespuestaHttpOJsonEsInvalido() {
+        mockServer.expect(requestTo("http://localhost:11434/api/chat"))
+                .andExpect(method(HttpMethod.POST))
+                .andRespond(withServerError());
+
+        assertThatThrownBy(() -> provider.generarJson("Sistema", "Usuario"))
+                .isInstanceOf(IaServiceException.class)
+                .hasMessageContaining("500");
+
+        mockServer.verify();
+        mockServer.reset();
+
+        mockServer.expect(requestTo("http://localhost:11434/api/chat"))
+                .andExpect(method(HttpMethod.POST))
+                .andRespond(withSuccess("{\"done\":true}", MediaType.APPLICATION_JSON));
+
+        assertThatThrownBy(() -> provider.generarJson("Sistema", "Usuario"))
+                .isInstanceOf(IaServiceException.class)
+                .hasMessageContaining("contenido");
 
         mockServer.verify();
     }
