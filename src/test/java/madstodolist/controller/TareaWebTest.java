@@ -5,6 +5,7 @@ import madstodolist.dto.EquipoData;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
 import madstodolist.service.EquipoService;
+import madstodolist.service.SubtareaService;
 import madstodolist.service.TareaService;
 import madstodolist.service.UsuarioService;
 import org.junit.jupiter.api.Test;
@@ -41,6 +42,9 @@ public class TareaWebTest {
 
     @Autowired
     private UsuarioService usuarioService;
+
+    @Autowired
+    private SubtareaService subtareaService;
 
     // Moqueamos el managerUserSession para poder moquear el usuario logeado
     @MockBean
@@ -1965,5 +1969,72 @@ public class TareaWebTest {
                 .andExpect(status().isForbidden());
         assertThat(tareaService.findById(creada.getId()).getDescripcion())
                 .isEqualTo("Añadir también copia de seguridad diaria.");
+    }
+
+    @Test
+    public void gestionarSubtareasDeTareaPersonalDesdeModalFlotanteYBadgeDeProgreso() throws Exception {
+        // GIVEN: un usuario con una tarea personal y otro usuario ajeno
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+
+        UsuarioData otro = new UsuarioData();
+        otro.setEmail("ajeno-submodal@ua");
+        otro.setPassword("456");
+        Long otroId = usuarioService.registrar(otro).getId();
+
+        // Otro usuario no puede consultar el JSON de subtareas de una tarea personal ajena
+        when(managerUserSession.usuarioLogeado()).thenReturn(otroId);
+        this.mockMvc.perform(get("/tareas/" + tareaId + "/subtareas/json"))
+                .andExpect(status().isUnauthorized());
+
+        // WHEN: el propietario crea, completa, edita y consulta subtareas vía AJAX (modal flotante)
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/subtareas")
+                        .header("X-Requested-With", "XMLHttpRequest")
+                        .param("titulo", "Subtarea modal")
+                        .param("descripcion", "Detalle inicial"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Subtarea modal"),
+                        containsString("\"total\":1"),
+                        containsString("\"completadas\":0")
+                )));
+
+        Long subtareaId = subtareaService.subtareasTarea(tareaId).get(0).getId();
+
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/subtareas/" + subtareaId + "/estado")
+                        .header("X-Requested-With", "XMLHttpRequest")
+                        .param("completada", "true"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("\"completadas\":1"),
+                        containsString("\"porcentaje\":100")
+                )));
+
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/subtareas/" + subtareaId + "/editar")
+                        .header("X-Requested-With", "XMLHttpRequest")
+                        .param("titulo", "Subtarea modal editada")
+                        .param("descripcion", "Detalle actualizado"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Subtarea modal editada"),
+                        containsString("Detalle actualizado")
+                )));
+
+        // THEN: el listado muestra el badge de progreso y el modal contiene la sección de subtareas
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("id=\"modalDetalleSubtareas\""),
+                        containsString("id=\"formModalNuevaSubtarea\""),
+                        containsString("1/1")
+                )));
+
+        // Eliminar subtarea vía AJAX
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/subtareas/" + subtareaId + "/eliminar")
+                        .header("X-Requested-With", "XMLHttpRequest"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("\"total\":0")));
     }
 }
