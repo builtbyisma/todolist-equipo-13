@@ -8,6 +8,7 @@ import madstodolist.controller.exception.UsuarioNoMiembroEquipoException;
 import madstodolist.controller.exception.UsuarioNoLogeadoException;
 import madstodolist.controller.exception.UsuarioSinPermisoTareasEquipoException;
 import madstodolist.controller.exception.TareaNotFoundException;
+import madstodolist.dto.ProgresoSubtareasData;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.EquipoData;
 import madstodolist.dto.UsuarioData;
@@ -216,11 +217,16 @@ public class TareaController {
                 ? tareaService.tareasEquipoAsignadasPorEquipo(idUsuario)
                 : tareaService.buscarTareasEquipoAsignadasPorEquipo(idUsuario, busqueda);
         Map<Long, RolEquipo> rolesEquipos = equipoService.rolesEquiposUsuario(idUsuario);
+        Map<Long, ProgresoSubtareasData> progresoSubtareasPorTarea = new HashMap<>();
+        for (TareaData tarea : tareas) {
+            progresoSubtareasPorTarea.put(tarea.getId(), subtareaService.progresoSubtareas(tarea.getId()));
+        }
         model.addAttribute("usuario", usuario);
         model.addAttribute("tareas", tareas);
         model.addAttribute("tableroTareas", tableroTareas);
         model.addAttribute("tareasEquipoPorEquipo", tareasEquipoPorEquipo);
         model.addAttribute("rolesEquipos", rolesEquipos);
+        model.addAttribute("progresoSubtareasPorTarea", progresoSubtareasPorTarea);
         model.addAttribute("estadosTablero", Tarea.ESTADOS_TABLERO);
         model.addAttribute("vista", vistaActual);
         model.addAttribute("busqueda", busqueda != null ? busqueda : "");
