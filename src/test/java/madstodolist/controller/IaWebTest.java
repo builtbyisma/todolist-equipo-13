@@ -20,6 +20,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -69,15 +70,16 @@ public class IaWebTest {
 
         mockMvc.perform(get("/usuarios/" + usuario.getId() + "/tareas"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Copiloto IA")))
+                .andExpect(content().string(containsString("Lumen")))
                 .andExpect(content().string(containsString("/copiloto")))
                 .andExpect(content().string(containsString("Generar con IA")));
 
         mockMvc.perform(get("/copiloto"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Copiloto IA")))
-                .andExpect(content().string(containsString("granite4:3b")))
-                .andExpect(content().string(containsString("copilotoForm")));
+                .andExpect(content().string(containsString("Lumen")))
+                .andExpect(content().string(containsString("copilotoForm")))
+                .andExpect(content().string(not(containsString("granite4:3b"))))
+                .andExpect(content().string(not(containsString("CPU local"))));
     }
 
     @Test
