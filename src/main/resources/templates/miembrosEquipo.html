@@ -55,7 +55,12 @@
                 <tbody>
                 <tr th:each="miembro : ${miembros}">
                     <td th:if="${usuario.administrador}" th:text="${miembro.id}"></td>
-                    <td th:text="${miembro.nombre}"></td>
+                    <td>
+                        <div class="d-flex align-items-center gap-2">
+                            <img th:replace="~{fragments :: fotoPerfil(${miembro}, 32)}"/>
+                            <span th:text="${miembro.nombre}"></span>
+                        </div>
+                    </td>
                     <td th:text="${miembro.email}"></td>
                     <td th:text="${rolesMiembros[miembro.id]}"></td>
                     <td class="text-end text-nowrap" th:if="${puedeGestionarRoles}">

@@ -47,6 +47,11 @@ public class FotoPerfilService {
                 .orElse(null);
     }
 
+    @Transactional(readOnly = true)
+    public boolean tieneFoto(Long usuarioId) {
+        return fotoPerfilRepository.existsById(usuarioId);
+    }
+
     // Si el usuario no tiene foto no hace nada
     @Transactional
     public void eliminarFoto(Long usuarioId) {

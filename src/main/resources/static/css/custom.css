@@ -1533,19 +1533,12 @@ body.td-auth-body .td-card {
     white-space: nowrap;
 }
 
-.td-sidebar-user::before {
-    content: attr(data-initial);
-    width: 28px;
-    height: 28px;
+/* Foto de perfil circular; recorta las imágenes que no son cuadradas */
+.td-avatar {
     border-radius: 50%;
-    background-color: var(--td-primary);
-    color: #ffffff;
-    font-size: 0.8rem;
-    font-weight: 600;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
+    object-fit: cover;
     flex-shrink: 0;
+    background-color: var(--td-primary-soft);
 }
 
 .td-sidebar-user::after {

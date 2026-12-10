@@ -15,7 +15,7 @@
     </script>
     <link rel="stylesheet" th:href="@{/css/bootstrap.min.css}"/>
     <link rel="stylesheet" th:href="@{/css/bootstrap-icons.min.css}"/>
-    <link rel="stylesheet" th:href="@{/css/custom.css(v=12)}"/>
+    <link rel="stylesheet" th:href="@{/css/custom.css(v=13)}"/>
 </head>
 
 <nav th:fragment="menuVisitante" class="navbar navbar-expand td-navbar" aria-label="Navegación principal">
@@ -84,9 +84,7 @@
         <div class="td-sidebar-footer">
             <div class="dropup w-100">
                 <button class="btn td-sidebar-user dropdown-toggle" type="button" id="menuUsuario"
-                        data-bs-toggle="dropdown" aria-expanded="false"
-                        th:data-initial="${#strings.isEmpty(usuario.nombre) ? 'U' : #strings.toUpperCase(#strings.substring(usuario.nombre, 0, 1))}"
-                        th:text="${usuario.nombre}">Nombre del usuario</button>
+                        data-bs-toggle="dropdown" aria-expanded="false"><img th:replace="~{fragments :: fotoPerfil(${usuario}, 28)}"/>[[${usuario.nombre}]]</button>
                 <div class="dropdown-menu td-sidebar-dropdown w-100" aria-labelledby="menuUsuario">
                     <div class="px-3 py-2 border-bottom mb-1">
                         <div class="fw-semibold small text-truncate" th:text="${usuario.nombre}">Usuario</div>
@@ -188,6 +186,12 @@
         });
     </script>
 </div>
+
+<!-- Foto de perfil de un usuario, o la predeterminada si no tiene. Tamaño en píxeles -->
+<img th:fragment="fotoPerfil(persona, tamano)" class="td-avatar"
+     th:src="@{/usuarios/{id}/foto(id=${persona.id})}"
+     th:alt="${'Foto de perfil de ' + (#strings.isEmpty(persona.nombre) ? persona.email : persona.nombre)}"
+     th:width="${tamano}" th:height="${tamano}"/>
 
 <!-- Badge con el color asociado a cada estado de la tarea -->
 <span th:fragment="badgeEstado(estado)" class="badge rounded-pill td-badge-estado"
