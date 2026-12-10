@@ -131,6 +131,16 @@ public class TareaService {
         String dificultadTarea = (dificultad == null || dificultad.trim().isEmpty()) ? "Trivial" : dificultad;
         String prioridadTarea = (prioridad == null || prioridad.trim().isEmpty()) ? "Low" : prioridad;
         Integer duracionTarea = (duracion == null || duracion < 0) ? 0 : duracion;
+        if (idUsuarioAsignado != null) {
+            responsable = usuarioRepository.findById(idUsuarioAsignado)
+                    .orElseThrow(() -> new TareaServiceException(
+                            "No existe usuario con id " + idUsuarioAsignado));
+            boolean esMiembro = equipo.getUsuarios().stream()
+                    .anyMatch(miembro -> idUsuarioAsignado.equals(miembro.getId()));
+            if (!esMiembro) {
+                throw new TareaServiceException("El usuario asignado no pertenece al equipo");
+            }
+        }
         Tarea tarea = new Tarea(responsable, equipo, tituloTarea, estadoTarea, dificultadTarea, prioridadTarea, duracionTarea);
         tarea.setFechaLimite(fechaLimite);
         tarea.setDescripcion(normalizarDescripcion(descripcion));

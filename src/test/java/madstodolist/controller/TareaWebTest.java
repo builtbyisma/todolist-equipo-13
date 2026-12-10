@@ -170,12 +170,16 @@ public class TareaWebTest {
         equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro.getId());
         TareaData tarea = tareaService.nuevaTareaEquipo(
                 equipo.getId(), propietario.getId(), "Preparar entrega", "Pendiente", "Baja", "Low", 0);
+        tareaService.asignarTareaEquipo(equipo.getId(), propietario.getId(), tarea.getId(), null);
         when(managerUserSession.usuarioLogeado()).thenReturn(propietario.getId());
 
         mockMvc.perform(get("/equipos/" + equipo.getId() + "/tareas"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Preparar entrega")))
                 .andExpect(content().string(containsString("Sin asignar")))
+                .andExpect(content().string(containsString("bi-person-plus")))
+                .andExpect(content().string(containsString("class=\"td-team-assignee-avatar\">M</span>")))
+                .andExpect(content().string(not(containsString("Guardar asignación"))))
                 .andExpect(content().string(containsString(
                         "action=\"/equipos/" + equipo.getId() + "/tareas/" + tarea.getId() + "/asignar\"")))
                 .andExpect(content().string(containsString("Miembro del equipo")));
@@ -253,7 +257,9 @@ public class TareaWebTest {
 
         mockMvc.perform(get("/equipos/" + equipo.getId() + "/tareas"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Asignarme")));
+                .andExpect(content().string(containsString("Asignarme")))
+                .andExpect(content().string(containsString("td-team-self-assignment-btn")))
+                .andExpect(content().string(containsString("bi-person-plus-fill")));
         mockMvc.perform(post("/equipos/" + equipo.getId() + "/tareas/" + tarea.getId() + "/asignar")
                         .param("idUsuarioAsignado", colaborador.getId().toString()))
                 .andExpect(status().is3xxRedirection())
@@ -262,7 +268,8 @@ public class TareaWebTest {
         assertThat(tareaService.findById(tarea.getId()).getUsuarioId()).isEqualTo(colaborador.getId());
         mockMvc.perform(get("/equipos/" + equipo.getId() + "/tareas"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Desasignarme")));
+                .andExpect(content().string(containsString("Desasignarme")))
+                .andExpect(content().string(containsString("bi-person-dash-fill")));
         mockMvc.perform(post("/equipos/" + equipo.getId() + "/tareas/" + tarea.getId() + "/asignar")
                         .param("idUsuarioAsignado", ""))
                 .andExpect(status().is3xxRedirection())
@@ -365,7 +372,7 @@ public class TareaWebTest {
 
         mockMvc.perform(get("/equipos/" + equipo.getId() + "/tareas"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Otro responsable")))
+                .andExpect(content().string(not(containsString("Otro responsable"))))
                 .andExpect(content().string(not(containsString("Asignarme"))))
                 .andExpect(content().string(not(containsString("Desasignarme"))))
                 .andExpect(content().string(not(containsString("/editar"))));
@@ -447,26 +454,52 @@ public class TareaWebTest {
         coordinador.setEmail("coordinador@ua");
         coordinador.setPassword("456");
         coordinador = usuarioService.registrar(coordinador);
+        UsuarioData miembro = new UsuarioData();
+        miembro.setEmail("miembro@ua");
+        miembro.setNombre("Miembro del equipo");
+        miembro.setPassword("789");
+        miembro = usuarioService.registrar(miembro);
         EquipoData equipo = equipoService.crearEquipo("Proyecto", propietario.getId());
         equipoService.añadirUsuarioAEquipo(equipo.getId(), coordinador.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro.getId());
         equipoService.asignarRolCoordinador(equipo.getId(), propietario.getId(), coordinador.getId());
         when(managerUserSession.usuarioLogeado()).thenReturn(coordinador.getId());
 
         mockMvc.perform(get("/equipos/" + equipo.getId() + "/tareas"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString(
-                        "href=\"/equipos/" + equipo.getId() + "/tareas/nueva\">")));
+                        "href=\"/equipos/" + equipo.getId() + "/tareas/nueva\">")))
+                .andExpect(content().string(not(containsString("name=\"idUsuarioAsignado\""))))
+                .andExpect(content().string(containsString("name=\"estado\"")))
+                .andExpect(content().string(containsString("name=\"dificultad\"")))
+                .andExpect(content().string(containsString("name=\"prioridad\"")))
+                .andExpect(content().string(containsString("name=\"duracion\"")));
         mockMvc.perform(get("/equipos/" + equipo.getId() + "/tareas/nueva"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("formNuevaTareaEquipo"))
-                .andExpect(content().string(containsString("name=\"titulo\"")));
+                .andExpect(content().string(containsString("name=\"titulo\"")))
+                .andExpect(content().string(not(containsString("idUsuarioAsignado"))))
+                .andExpect(content().string(containsString("name=\"estado\"")))
+                .andExpect(content().string(containsString("name=\"dificultad\"")))
+                .andExpect(content().string(containsString("name=\"prioridad\"")))
+                .andExpect(content().string(containsString("name=\"duracion\"")));
 
         mockMvc.perform(post("/equipos/" + equipo.getId() + "/tareas/nueva")
-                        .param("titulo", "Revisar entrega"))
+                        .param("titulo", "Revisar entrega")
+                        .param("estado", "En progreso")
+                        .param("dificultad", "Alta")
+                        .param("prioridad", "High")
+                        .param("duracion", "90"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/equipos/" + equipo.getId() + "/tareas"))
                 .andExpect(flash().attribute("mensaje", "Tarea creada correctamente"));
 
+        TareaData tareaCreada = tareaService.tareasEquipo(equipo.getId(), coordinador.getId()).get(0);
+        assertThat(tareaCreada.getUsuarioId()).isNull();
+        assertThat(tareaCreada.getEstado()).isEqualTo("En progreso");
+        assertThat(tareaCreada.getDificultad()).isEqualTo("Alta");
+        assertThat(tareaCreada.getPrioridad()).isEqualTo("High");
+        assertThat(tareaCreada.getDuracion()).isEqualTo(90);
         mockMvc.perform(get("/equipos/" + equipo.getId() + "/tareas"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Revisar entrega")));
@@ -508,23 +541,35 @@ public class TareaWebTest {
         equipoService.añadirUsuarioAEquipo(equipo.getId(), coordinador.getId());
         equipoService.asignarRolCoordinador(equipo.getId(), propietario.getId(), coordinador.getId());
         TareaData tarea = tareaService.nuevaTareaEquipo(
-                equipo.getId(), propietario.getId(), "Título original", "Pendiente", "Trivial", "Low", 0);
+                equipo.getId(), propietario.getId(), "Título original", "Pendiente", "Trivial", "Low", 0,
+                coordinador.getId());
         when(managerUserSession.usuarioLogeado()).thenReturn(coordinador.getId());
 
         mockMvc.perform(get("/equipos/" + equipo.getId() + "/tareas"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString(
-                        "href=\"/equipos/" + equipo.getId() + "/tareas/" + tarea.getId() + "/editar\"")));
+                        "href=\"/equipos/" + equipo.getId() + "/tareas/" + tarea.getId() + "/editar\"")))
+                .andExpect(content().string(containsString("title=\"Previsualizar tarea\"")))
+                .andExpect(content().string(containsString("id=\"modalPrevisualizarTareaEquipo\"")));
         mockMvc.perform(get("/equipos/" + equipo.getId() + "/tareas/" + tarea.getId() + "/editar"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("formEditarTareaEquipo"))
                 .andExpect(model().attribute("equipo", equipo))
                 .andExpect(model().attribute("tarea", tarea))
                 .andExpect(model().attribute("tareaData", hasProperty("titulo", equalTo("Título original"))))
-                .andExpect(content().string(containsString("name=\"titulo\"")));
+                .andExpect(content().string(containsString("name=\"titulo\"")))
+                .andExpect(content().string(containsString("name=\"estado\"")))
+                .andExpect(content().string(containsString("name=\"dificultad\"")))
+                .andExpect(content().string(containsString("name=\"prioridad\"")))
+                .andExpect(content().string(containsString("name=\"duracion\"")))
+                .andExpect(content().string(not(containsString("idUsuarioAsignado"))));
 
         mockMvc.perform(post("/equipos/" + equipo.getId() + "/tareas/" + tarea.getId() + "/editar")
-                        .param("titulo", "Título actualizado"))
+                        .param("titulo", "Título actualizado")
+                        .param("estado", "En progreso")
+                        .param("dificultad", "Alta")
+                        .param("prioridad", "High")
+                        .param("duracion", "60"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/equipos/" + equipo.getId() + "/tareas"))
                 .andExpect(flash().attribute("mensaje", "Tarea modificada correctamente"));
@@ -532,9 +577,62 @@ public class TareaWebTest {
         TareaData actualizada = tareaService.findById(tarea.getId());
         assertThat(actualizada.getTitulo()).isEqualTo("Título actualizado");
         assertThat(actualizada.getEquipoId()).isEqualTo(equipo.getId());
+        assertThat(actualizada.getEstado()).isEqualTo("En progreso");
+        assertThat(actualizada.getDificultad()).isEqualTo("Alta");
+        assertThat(actualizada.getPrioridad()).isEqualTo("High");
+        assertThat(actualizada.getDuracion()).isEqualTo(60);
+        assertThat(actualizada.getUsuarioId()).isEqualTo(coordinador.getId());
         mockMvc.perform(get("/equipos/" + equipo.getId() + "/tareas"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Título actualizado")));
+    }
+
+    @Test
+    public void soloPropietarioPuedeEliminarTareaDesdeElEquipo() throws Exception {
+        UsuarioData propietario = new UsuarioData();
+        propietario.setEmail("propietario@ua");
+        propietario.setPassword("123");
+        propietario = usuarioService.registrar(propietario);
+        UsuarioData coordinador = new UsuarioData();
+        coordinador.setEmail("coordinador@ua");
+        coordinador.setPassword("456");
+        coordinador = usuarioService.registrar(coordinador);
+        EquipoData equipo = equipoService.crearEquipo("Proyecto", propietario.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), coordinador.getId());
+        equipoService.asignarRolCoordinador(equipo.getId(), propietario.getId(), coordinador.getId());
+        TareaData tarea = tareaService.nuevaTareaEquipo(
+                equipo.getId(), propietario.getId(), "Tarea eliminable", "Pendiente", "Trivial", "Low", 0);
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(propietario.getId());
+        mockMvc.perform(get("/equipos/" + equipo.getId() + "/tareas"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(">Acciones</th>")))
+                .andExpect(content().string(containsString("class=\"td-team-task-actions\" data-label=\"Acciones\"")))
+                .andExpect(content().string(containsString("class=\"td-team-task-action-buttons\"")))
+                .andExpect(content().string(containsString("td-team-action-preview")))
+                .andExpect(content().string(containsString("td-team-action-edit")))
+                .andExpect(content().string(containsString("td-team-action-delete")))
+                .andExpect(content().string(containsString("title=\"Previsualizar tarea\"")))
+                .andExpect(content().string(containsString("title=\"Modificar tarea\"")))
+                .andExpect(content().string(containsString("title=\"Eliminar tarea\"")))
+                .andExpect(content().string(containsString("id=\"modalEliminarTareaEquipo\"")));
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(coordinador.getId());
+        mockMvc.perform(get("/equipos/" + equipo.getId() + "/tareas"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("title=\"Eliminar tarea\""))))
+                .andExpect(content().string(not(containsString("id=\"modalEliminarTareaEquipo\""))));
+        mockMvc.perform(post("/equipos/" + equipo.getId() + "/tareas/" + tarea.getId() + "/eliminar"))
+                .andExpect(status().isForbidden())
+                .andExpect(status().reason("No tienes permiso para gestionar tareas de este equipo"));
+        assertThat(tareaService.findById(tarea.getId())).isNotNull();
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(propietario.getId());
+        mockMvc.perform(post("/equipos/" + equipo.getId() + "/tareas/" + tarea.getId() + "/eliminar"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/equipos/" + equipo.getId() + "/tareas"))
+                .andExpect(flash().attribute("mensaje", "Tarea eliminada correctamente"));
+        assertThat(tareaService.findById(tarea.getId())).isNull();
     }
 
     @Test

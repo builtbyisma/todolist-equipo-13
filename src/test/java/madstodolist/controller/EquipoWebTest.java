@@ -644,8 +644,9 @@ public class EquipoWebTest {
         mockMvc.perform(get("/equipos/" + equipo.getId() + "/miembros")
                         .session(sesion(propietario.getId())))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("<td>PROPIETARIO</td>")))
-                .andExpect(content().string(containsString("<td>COLABORADOR</td>")))
+                .andExpect(content().string(containsString("td-role-propietario")))
+                .andExpect(content().string(containsString(">Propietario</span>")))
+                .andExpect(content().string(containsString(">Colaborador</span>")))
                 .andExpect(content().string(containsString("Hacer coordinador")))
                 .andExpect(content().string(containsString("Transferir propiedad")))
                 .andExpect(content().string(containsString("Eliminar miembro")));

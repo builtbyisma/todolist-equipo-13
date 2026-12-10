@@ -60,10 +60,12 @@
             <table class="table table-hover align-middle td-team-tasks-table">
                 <thead>
                 <tr>
-                    <th scope="col">Tarea</th>
-                    <th scope="col" style="width: 200px;">Responsable</th>
-                    <th scope="col" style="width: 150px;">Fecha límite</th>
-                    <th scope="col" class="text-end" th:if="${puedeGestionarTareas or puedeAsignarsePropio}">Acciones</th>
+                    <th scope="col" class="td-team-col-task">Tarea</th>
+                    <th scope="col" class="td-team-col-assignee">Responsable</th>
+                    <th scope="col" class="td-team-col-details">Detalles</th>
+                    <th scope="col" class="td-team-col-due">Fecha límite</th>
+                    <th scope="col" class="td-team-col-actions text-end"
+                        th:if="${puedeGestionarTareas or puedeAsignarsePropio}">Acciones</th>
                 </tr>
                 </thead>
                 <tbody>
@@ -73,50 +75,82 @@
                            th:text="${tarea.titulo}"></a>
                     </td>
                     <td>
-                        <span class="badge rounded-pill td-prio-low" th:if="${tarea.usuarioId == null}">Sin asignar</span>
-                        <span class="badge rounded-pill td-estado-progreso"
-                              th:if="${tarea.usuarioId != null and nombresMiembros.containsKey(tarea.usuarioId)}"
-                              th:text="${nombresMiembros[tarea.usuarioId]}"></span>
-                        <span class="badge rounded-pill td-prio-low"
-                              th:if="${tarea.usuarioId != null and !nombresMiembros.containsKey(tarea.usuarioId)}"
-                              th:text="'Usuario #' + ${tarea.usuarioId}"></span>
+                        <span th:if="${tarea.usuarioId == null}" class="d-inline-flex align-items-center gap-2">
+                            <span th:if="${puedeGestionarTareas}"
+                                  class="td-team-assignee-avatar">M</span>
+                            <span class="text-muted">Sin asignar</span>
+                        </span>
+                        <span th:if="${tarea.usuarioId != null and puedeGestionarTareas}"
+                              class="d-inline-flex align-items-center gap-2">
+                            <span class="td-team-assignee-avatar"
+                                  th:text="${nombresMiembros.get(tarea.usuarioId) != null ? #strings.substring(nombresMiembros.get(tarea.usuarioId),0,1).toUpperCase() : '?'}">M</span>
+                        </span>
+                        <span th:if="${tarea.usuarioId != null and !puedeGestionarTareas and tarea.usuarioId == usuario.id}"
+                              class="d-inline-flex align-items-center gap-2">
+                            <span class="td-team-assignee-avatar"
+                                  th:text="${nombresMiembros.get(tarea.usuarioId) != null ? #strings.substring(nombresMiembros.get(tarea.usuarioId),0,1).toUpperCase() : '?'}">M</span>
+                            <span th:text="${nombresMiembros.get(tarea.usuarioId)}"></span>
+                        </span>
+                        <span th:if="${tarea.usuarioId != null and !puedeGestionarTareas and tarea.usuarioId != usuario.id}"
+                              class="text-muted">Asignada a otro responsable</span>
+
+                        <form th:if="${puedeGestionarTareas}" method="post"
+                              class="td-assign-form mt-2"
+                              th:action="@{/equipos/{id}/tareas/{idTarea}/asignar(id=${equipo.id},idTarea=${tarea.id})}">
+                            <select class="form-select form-select-sm td-assign-select" name="idUsuarioAsignado"
+                                    aria-label="Asignar responsable">
+                                <option value="" th:selected="${tarea.usuarioId == null}">Sin asignar</option>
+                                <option th:each="miembro : ${nombresMiembros}"
+                                        th:value="${miembro.key}"
+                                        th:text="${miembro.value}"
+                                        th:selected="${miembro.key == tarea.usuarioId}"></option>
+                            </select>
+                            <button class="btn btn-sm td-assign-btn text-nowrap" type="submit" title="Asignar">
+                                <i class="bi bi-person-plus"></i>
+                            </button>
+                        </form>
+
+                        <form th:if="${!puedeGestionarTareas and puedeAsignarsePropio and tarea.usuarioId == null}"
+                              method="post" class="d-inline"
+                              th:action="@{/equipos/{id}/tareas/{idTarea}/asignar(id=${equipo.id},idTarea=${tarea.id})}">
+                            <input type="hidden" name="idUsuarioAsignado" th:value="${usuario.id}">
+                            <button class="btn td-team-self-assignment-btn mt-2" type="submit">
+                                <i class="bi bi-person-plus-fill" aria-hidden="true"></i>
+                                <span>Asignarme</span>
+                            </button>
+                        </form>
+
+                        <form th:if="${!puedeGestionarTareas and puedeAsignarsePropio and tarea.usuarioId == usuario.id}"
+                              method="post" class="d-inline"
+                              th:action="@{/equipos/{id}/tareas/{idTarea}/asignar(id=${equipo.id},idTarea=${tarea.id})}">
+                            <button class="btn td-team-self-assignment-btn td-team-self-assignment-release mt-2"
+                                    type="submit">
+                                <i class="bi bi-person-dash-fill" aria-hidden="true"></i>
+                                <span>Desasignarme</span>
+                            </button>
+                        </form>
+                    </td>
+                    <td class="td-team-task-details">
+                        <div class="td-team-task-detail-row">
+                            <span th:replace="fragments :: badgeEstado(${tarea.estado})"></span>
+                            <span th:replace="fragments :: badgeDificultad(${tarea.dificultad})"></span>
+                            <span th:replace="fragments :: badgePrioridad(${tarea.prioridad})"></span>
+                        </div>
+                        <div th:replace="fragments :: duracionTarea(${tarea.duracion})"></div>
                     </td>
                     <td class="text-nowrap">
                         <span th:replace="fragments :: fechaLimiteTarea(${tarea.fechaLimite})"></span>
                     </td>
-                    <td class="text-end" th:if="${puedeGestionarTareas or puedeAsignarsePropio}">
-                        <div class="d-inline-flex flex-wrap align-items-center justify-content-end gap-2">
-                            <form th:if="${puedeGestionarTareas}" method="post"
-                                  class="d-inline-flex align-items-center td-assign-form"
-                                  th:action="@{/equipos/{id}/tareas/{idTarea}/asignar(id=${equipo.id},idTarea=${tarea.id})}">
-                                <select class="form-select form-select-sm td-assign-select" name="idUsuarioAsignado"
-                                        aria-label="Asignar responsable">
-                                    <option value="" th:selected="${tarea.usuarioId == null}">Sin asignar</option>
-                                    <option th:each="miembro : ${nombresMiembros}"
-                                            th:value="${miembro.key}"
-                                            th:text="${miembro.value}"
-                                            th:selected="${miembro.key == tarea.usuarioId}"></option>
-                                </select>
-                                <button class="btn btn-sm td-assign-btn text-nowrap" type="submit" title="Guardar asignación">
-                                    <i class="bi bi-check2"></i>
-                                    <span>Asignar</span>
-                                </button>
-                            </form>
-
-                            <form th:if="${!puedeGestionarTareas and puedeAsignarsePropio and tarea.usuarioId == null}"
-                                  method="post" class="d-inline"
-                                  th:action="@{/equipos/{id}/tareas/{idTarea}/asignar(id=${equipo.id},idTarea=${tarea.id})}">
-                                <input type="hidden" name="idUsuarioAsignado" th:value="${usuario.id}">
-                                <button class="btn btn-sm btn-outline-primary" type="submit">Asignarme</button>
-                            </form>
-
-                            <form th:if="${!puedeGestionarTareas and puedeAsignarsePropio and tarea.usuarioId == usuario.id}"
-                                  method="post" class="d-inline"
-                                  th:action="@{/equipos/{id}/tareas/{idTarea}/asignar(id=${equipo.id},idTarea=${tarea.id})}">
-                                <button class="btn btn-sm btn-outline-secondary" type="submit">Desasignarme</button>
-                            </form>
-
-                            <a th:if="${puedeGestionarTareas}" class="btn td-icon-btn td-icon-btn-edit"
+                    <td class="td-team-task-actions" data-label="Acciones"
+                        th:if="${puedeGestionarTareas or puedeAsignarsePropio}">
+                        <div class="td-team-task-action-buttons">
+                            <button class="btn td-icon-btn td-icon-btn-view td-team-action-preview" type="button"
+                                    title="Previsualizar tarea" aria-label="Previsualizar tarea"
+                                    data-bs-toggle="modal" data-bs-target="#modalPrevisualizarTareaEquipo"
+                                    th:attr="data-titulo=${tarea.titulo},data-estado=${tarea.estado},data-dificultad=${tarea.dificultad},data-prioridad=${tarea.prioridad},data-duracion=${tarea.duracion}">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                            <a th:if="${puedeGestionarTareas}" class="btn td-icon-btn td-icon-btn-edit td-team-action-edit"
                                title="Modificar tarea" aria-label="Modificar"
                                data-bs-toggle="modal" data-bs-target="#modalEditarTareaEquipo"
                                th:attr="data-titulo=${tarea.titulo},data-descripcion=${tarea.descripcion},data-estado=${tarea.estado},data-dificultad=${tarea.dificultad},data-prioridad=${tarea.prioridad},data-duracion=${tarea.duracion},data-fecha-limite=${tarea.fechaLimite},data-usuario-id=${tarea.usuarioId},data-edit-action=@{/equipos/{id}/tareas/{idTarea}/editar(id=${equipo.id},idTarea=${tarea.id})}"
@@ -124,10 +158,10 @@
                                 <i class="bi bi-pencil"></i>
                             </a>
 
-                            <button th:if="${puedeEliminarTareas}" class="btn td-icon-btn td-icon-btn-delete"
+                            <button th:if="${puedeEliminarTareas}" class="btn td-icon-btn td-icon-btn-delete td-team-action-delete"
                                     type="button" title="Eliminar tarea" aria-label="Eliminar tarea"
                                     data-bs-toggle="modal" data-bs-target="#modalEliminarTareaEquipo"
-                                    th:attr="data-titulo=${tarea.titulo},data-delete-url=@{/equipos/{id}/tareas/{idTarea}(id=${equipo.id},idTarea=${tarea.id})}">
+                                    th:attr="data-titulo=${tarea.titulo},data-delete-url=@{/equipos/{id}/tareas/{idTarea}/eliminar(id=${equipo.id},idTarea=${tarea.id})}">
                                 <i class="bi bi-trash"></i>
                             </button>
                         </div>
@@ -339,7 +373,7 @@
 <!-- Modal: Nueva tarea de equipo -->
 <div class="modal fade" id="modalNuevaTareaEquipo" tabindex="-1" aria-labelledby="modalNuevaTareaEquipoLabel"
      aria-hidden="true" th:if="${puedeGestionarTareas}">
-    <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
         <div class="modal-content border-0 shadow" style="border-radius: var(--td-radius-lg);">
             <div class="modal-header border-bottom px-4 py-3">
                 <h2 class="modal-title h5 mb-0" id="modalNuevaTareaEquipoLabel">Nueva tarea del equipo</h2>
@@ -412,9 +446,30 @@
 </div>
 
 <!-- Modal: Modificar tarea de equipo -->
+<div class="modal fade" id="modalPrevisualizarTareaEquipo" tabindex="-1"
+     aria-labelledby="modalPrevisualizarTareaEquipoLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow" style="border-radius: var(--td-radius-lg);">
+            <div class="modal-header border-bottom px-4 py-3">
+                <h2 class="modal-title h5 mb-0" id="modalPrevisualizarTareaEquipoLabel">Previsualizar tarea</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body px-4 py-3">
+                <p class="fw-medium mb-2" id="previsualizarTareaEquipoTitulo"></p>
+                <div class="d-flex flex-wrap gap-2">
+                    <span id="previsualizarTareaEquipoEstado"></span>
+                    <span id="previsualizarTareaEquipoDificultad"></span>
+                    <span id="previsualizarTareaEquipoPrioridad"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Modificar tarea de equipo -->
 <div class="modal fade" id="modalEditarTareaEquipo" tabindex="-1" aria-labelledby="modalEditarTareaEquipoLabel"
      aria-hidden="true" th:if="${puedeGestionarTareas}">
-    <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
         <div class="modal-content border-0 shadow" style="border-radius: var(--td-radius-lg);">
             <div class="modal-header border-bottom px-4 py-3">
                 <h2 class="modal-title h5 mb-0" id="modalEditarTareaEquipoLabel">Modificar tarea del equipo</h2>
@@ -433,15 +488,6 @@
                         <textarea class="form-control" id="editarTareaEquipoDescripcion" name="descripcion" rows="3" maxlength="2000"
                                   placeholder="Añade detalles, instrucciones o notas adicionales (opcional)"></textarea>
                         <div class="form-text">Déjalo vacío para eliminar la descripción.</div>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label" for="editarTareaEquipoAsignado">Responsable asignado</label>
-                        <select class="form-select" id="editarTareaEquipoAsignado" name="idUsuarioAsignado">
-                            <option value="">Sin asignar</option>
-                            <option th:each="miembro : ${nombresMiembros}"
-                                    th:value="${miembro.key}"
-                                    th:text="${miembro.value}"></option>
-                        </select>
                     </div>
                     <div class="row g-3 mb-3">
                         <div class="col-sm-4">

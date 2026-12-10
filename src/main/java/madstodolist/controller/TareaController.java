@@ -108,6 +108,22 @@ public class TareaController {
         return "redirect:" + rutaBase + ("tablero".equalsIgnoreCase(vista) ? "?vista=tablero" : "");
     }
 
+    private void comprobarPermisoEliminarTareaEquipo(RolEquipo rol) {
+        if (rol != RolEquipo.PROPIETARIO) {
+            throw new UsuarioSinPermisoTareasEquipoException();
+        }
+    }
+
+    private Map<Long, String> nombresMiembrosEquipo(Long idEquipo) {
+        Map<Long, String> nombresMiembros = new HashMap<>();
+        for (UsuarioData miembro : equipoService.usuariosEquipo(idEquipo)) {
+            String nombreVisible = miembro.getNombre() == null || miembro.getNombre().trim().isEmpty()
+                    ? miembro.getEmail() : miembro.getNombre();
+            nombresMiembros.put(miembro.getId(), nombreVisible);
+        }
+        return nombresMiembros;
+    }
+
     private TareaData tareaDeEquipo(Long idEquipo, Long idTarea) {
         TareaData tarea = tareaService.findById(idTarea);
         if (tarea == null || !idEquipo.equals(tarea.getEquipoId())) {
@@ -360,7 +376,8 @@ public class TareaController {
         model.addAttribute("puedeGestionarTareas", puedeGestionarTareas(rol));
         model.addAttribute("puedeEliminarTareas", rol == RolEquipo.PROPIETARIO);
         model.addAttribute("puedeAsignarsePropio", rol == RolEquipo.COLABORADOR);
-        model.addAttribute("nombresMiembros", nombresMiembros);
+        model.addAttribute("puedeEliminarTareas", rol == RolEquipo.PROPIETARIO);
+        model.addAttribute("nombresMiembros", nombresMiembrosEquipo(idEquipo));
         return "listaTareasEquipo";
     }
 
@@ -456,7 +473,7 @@ public class TareaController {
         comprobarPermisoGestionarTareas(rolDelUsuarioEnEquipo(idEquipo, usuario.getId()));
 
         tareaService.nuevaTareaEquipo(idEquipo, usuario.getId(), tareaData.getTitulo(), tareaData.getEstado(),
-                tareaData.getDificultad(), tareaData.getPrioridad(), tareaData.getDuracion(), usuario.getId(),
+                tareaData.getDificultad(), tareaData.getPrioridad(), tareaData.getDuracion(), null,
                 tareaData.getFechaLimite(), tareaData.getDescripcion());
         flash.addFlashAttribute("mensaje", "Tarea creada correctamente");
         return redireccionVista("/equipos/" + idEquipo + "/tareas", vista);
@@ -540,6 +557,20 @@ public class TareaController {
         }
         flash.addFlashAttribute("mensaje", "Tarea modificada correctamente");
         return redireccionVista("/equipos/" + idEquipo + "/tareas", vista);
+    }
+
+    @PostMapping("/equipos/{id}/tareas/{idTarea}/eliminar")
+    public String eliminarTareaEquipo(@PathVariable("id") Long idEquipo,
+                                      @PathVariable("idTarea") Long idTarea,
+                                      RedirectAttributes flash) {
+        UsuarioData usuario = usuarioActual();
+        equipoExistente(idEquipo);
+        comprobarPermisoEliminarTareaEquipo(rolDelUsuarioEnEquipo(idEquipo, usuario.getId()));
+        tareaDeEquipo(idEquipo, idTarea);
+
+        tareaService.eliminarTareaEquipo(idEquipo, usuario.getId(), idTarea);
+        flash.addFlashAttribute("mensaje", "Tarea eliminada correctamente");
+        return "redirect:/equipos/" + idEquipo + "/tareas";
     }
 
     @GetMapping("/tareas/{id}/editar")
