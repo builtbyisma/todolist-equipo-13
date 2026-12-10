@@ -256,10 +256,121 @@
                         <label class="form-label" for="editarTareaEquipoTitulo">Título de la tarea</label>
                         <input class="form-control" id="editarTareaEquipoTitulo" name="titulo" required type="text"/>
                     </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-sm-4">
+                            <label class="form-label" for="editarTareaEquipoEstado">Estado</label>
+                            <select class="form-select" id="editarTareaEquipoEstado" name="estado">
+                                <option value="Pendiente">Pendiente</option>
+                                <option value="En progreso">En progreso</option>
+                                <option value="Completada">Completada</option>
+                            </select>
+                        </div>
+                        <div class="col-sm-4">
+                            <label class="form-label" for="editarTareaEquipoDificultad">Dificultad</label>
+                            <select class="form-select" id="editarTareaEquipoDificultad" name="dificultad">
+                                <option value="Trivial">Trivial</option>
+                                <option value="Baja">Baja</option>
+                                <option value="Moderada">Moderada</option>
+                                <option value="Alta">Alta</option>
+                                <option value="Crítica">Crítica</option>
+                            </select>
+                        </div>
+                        <div class="col-sm-4">
+                            <label class="form-label" for="editarTareaEquipoPrioridad">Prioridad</label>
+                            <select class="form-select" id="editarTareaEquipoPrioridad" name="prioridad">
+                                <option value="Low">Low</option>
+                                <option value="Medium">Medium</option>
+                                <option value="High">High</option>
+                                <option value="Critical">Critical</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="form-label" for="editarTareaEquipoDuracion">Duración estimada</label>
+                        <div class="input-group">
+                            <input class="form-control" id="editarTareaEquipoDuracion" name="duracion"
+                                   type="number" min="0" step="5" placeholder="Sin duración estimada"/>
+                            <span class="input-group-text">minutos</span>
+                        </div>
+                    </div>
                 </div>
                 <div class="modal-footer border-top px-4 py-3">
                     <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cancelar</button>
                     <button type="submit" class="btn btn-primary">Guardar cambios</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Previsualizar tarea de equipo -->
+<div class="modal fade" id="modalPrevisualizarTareaEquipo" tabindex="-1"
+     aria-labelledby="modalPrevisualizarTareaEquipoLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow" style="border-radius: var(--td-radius-lg);">
+            <div class="modal-header border-bottom px-4 py-3">
+                <div>
+                    <div class="small text-muted">Previsualización de tarea</div>
+                    <h2 class="modal-title h5 mb-0" id="modalPrevisualizarTareaEquipoLabel"></h2>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body px-4 py-3">
+                <dl class="row mb-0 gy-2">
+                    <dt class="col-4 text-muted fw-medium small">Estado</dt>
+                    <dd class="col-8 mb-2">
+                        <span id="previsualizarEquipoEstado" class="badge rounded-pill td-badge-estado"></span>
+                    </dd>
+
+                    <dt class="col-4 text-muted fw-medium small">Dificultad</dt>
+                    <dd class="col-8 mb-2">
+                        <span id="previsualizarEquipoDificultad" class="badge td-badge-dificultad"></span>
+                    </dd>
+
+                    <dt class="col-4 text-muted fw-medium small">Prioridad</dt>
+                    <dd class="col-8 mb-2">
+                        <span id="previsualizarEquipoPrioridad" class="badge rounded-pill"></span>
+                    </dd>
+
+                    <dt class="col-4 text-muted fw-medium small">Duración</dt>
+                    <dd class="col-8 mb-0">
+                        <div class="duracion-tarea" style="min-width: 110px;">
+                            <small id="previsualizarEquipoDuracion" class="text-muted"></small>
+                            <div id="previsualizarEquipoBarraContenedor" class="progress mt-1"
+                                 style="height: 6px; background-color: #eceff1;">
+                                <div id="previsualizarEquipoBarra" class="progress-bar" role="progressbar"
+                                     style="width: 0%;"></div>
+                            </div>
+                        </div>
+                    </dd>
+                </dl>
+            </div>
+            <div class="modal-footer border-top px-4 py-3">
+                <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cerrar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Confirmar eliminación de tarea de equipo -->
+<div class="modal fade" id="modalEliminarTareaEquipo" tabindex="-1"
+     aria-labelledby="modalEliminarTareaEquipoLabel" aria-hidden="true" th:if="${puedeEliminarTareas}">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content border-0 shadow" style="border-radius: var(--td-radius-lg);">
+            <div class="modal-body text-center px-4 pt-4 pb-3">
+                <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-3"
+                     style="width: 48px; height: 48px; background-color: var(--td-danger-soft); color: var(--td-danger);">
+                    <i class="bi bi-trash fs-5"></i>
+                </div>
+                <h2 class="h5 mb-2" id="modalEliminarTareaEquipoLabel">Eliminar tarea</h2>
+                <p class="text-muted small mb-0">
+                    ¿Seguro que quieres eliminar <strong class="text-dark" id="eliminarTareaEquipoNombre"></strong>?
+                </p>
+            </div>
+            <form id="formModalEliminarTareaEquipo" method="post" action="">
+                <div class="modal-footer border-0 justify-content-center gap-2 px-4 pb-4 pt-1">
+                    <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-danger">Eliminar tarea</button>
                 </div>
             </form>
         </div>
@@ -285,10 +396,78 @@
                 if (!trigger) return;
                 document.getElementById('formModalEditarTareaEquipo').setAttribute('action', trigger.getAttribute('data-edit-action'));
                 document.getElementById('editarTareaEquipoTitulo').value = trigger.getAttribute('data-titulo') || '';
+                document.getElementById('editarTareaEquipoEstado').value = trigger.getAttribute('data-estado') || 'Pendiente';
+                document.getElementById('editarTareaEquipoDificultad').value = trigger.getAttribute('data-dificultad') || 'Trivial';
+                document.getElementById('editarTareaEquipoPrioridad').value = trigger.getAttribute('data-prioridad') || 'Low';
+                var duracion = parseInt(trigger.getAttribute('data-duracion'), 10);
+                document.getElementById('editarTareaEquipoDuracion').value = (duracion && duracion > 0) ? duracion : '';
             });
             modalEditar.addEventListener('shown.bs.modal', function () {
                 var input = document.getElementById('editarTareaEquipoTitulo');
                 if (input) input.focus();
+            });
+        }
+
+        var modalPrevisualizar = document.getElementById('modalPrevisualizarTareaEquipo');
+        if (modalPrevisualizar) {
+            modalPrevisualizar.addEventListener('show.bs.modal', function (event) {
+                var trigger = event.relatedTarget;
+                if (!trigger) return;
+
+                var titulo = trigger.getAttribute('data-titulo') || '';
+                var estado = trigger.getAttribute('data-estado') || 'Pendiente';
+                var dificultad = trigger.getAttribute('data-dificultad') || 'Trivial';
+                var prioridad = trigger.getAttribute('data-prioridad') || 'Low';
+                var duracion = parseInt(trigger.getAttribute('data-duracion'), 10);
+
+                document.getElementById('modalPrevisualizarTareaEquipoLabel').textContent = titulo;
+
+                var detalleEstado = document.getElementById('previsualizarEquipoEstado');
+                detalleEstado.textContent = estado;
+                detalleEstado.className = 'badge rounded-pill td-badge-estado ' +
+                    (estado === 'Completada' ? 'td-estado-completada'
+                        : estado === 'En progreso' ? 'td-estado-progreso' : 'td-estado-pendiente');
+
+                var detalleDificultad = document.getElementById('previsualizarEquipoDificultad');
+                detalleDificultad.textContent = dificultad;
+                detalleDificultad.className = 'badge td-badge-dificultad ' +
+                    (dificultad === 'Crítica' ? 'td-dif-critica'
+                        : dificultad === 'Alta' ? 'td-dif-alta'
+                            : dificultad === 'Moderada' ? 'td-dif-moderada'
+                                : dificultad === 'Baja' ? 'td-dif-baja' : 'td-dif-trivial');
+
+                var detallePrioridad = document.getElementById('previsualizarEquipoPrioridad');
+                detallePrioridad.textContent = prioridad;
+                detallePrioridad.className = 'badge rounded-pill ' +
+                    (prioridad === 'Critical' ? 'td-prio-critical'
+                        : prioridad === 'High' ? 'td-prio-high'
+                            : prioridad === 'Medium' ? 'td-prio-medium' : 'td-prio-low');
+
+                var duracionLabel = document.getElementById('previsualizarEquipoDuracion');
+                var barraContenedor = document.getElementById('previsualizarEquipoBarraContenedor');
+                var barra = document.getElementById('previsualizarEquipoBarra');
+                if (!duracion || duracion <= 0) {
+                    duracionLabel.textContent = 'Sin duración estimada';
+                    barraContenedor.hidden = true;
+                } else {
+                    duracionLabel.textContent = duracion >= 60
+                        ? Math.floor(duracion / 60) + ' h ' + String(duracion % 60).padStart(2, '0') + ' min'
+                        : duracion + ' min';
+                    barraContenedor.hidden = false;
+                    barra.style.width = Math.min(100, Math.floor(duracion * 100 / 240)) + '%';
+                }
+            });
+        }
+
+        var modalEliminar = document.getElementById('modalEliminarTareaEquipo');
+        if (modalEliminar) {
+            modalEliminar.addEventListener('show.bs.modal', function (event) {
+                var trigger = event.relatedTarget;
+                if (!trigger) return;
+                document.getElementById('formModalEliminarTareaEquipo')
+                    .setAttribute('action', trigger.getAttribute('data-delete-action'));
+                document.getElementById('eliminarTareaEquipoNombre').textContent =
+                    trigger.getAttribute('data-titulo') || 'esta tarea';
             });
         }
     });

@@ -248,6 +248,48 @@ public class TareaService {
     }
 
     @Transactional
+    public TareaData modificarTareaEquipo(Long idEquipo, Long idUsuario, Long idTarea,
+                                          String nuevoTitulo, String nuevoEstado,
+                                          String nuevaDificultad, String nuevaPrioridad,
+                                          Integer nuevaDuracion, Long idUsuarioAsignado) {
+        if (idEquipo == null || idUsuario == null || idTarea == null) {
+            throw new TareaServiceException("Los identificadores del equipo, usuario y tarea son obligatorios");
+        }
+        Equipo equipo = equipoRepository.findById(idEquipo)
+                .orElseThrow(() -> new TareaServiceException("No existe equipo con id " + idEquipo));
+        Usuario usuario = usuarioRepository.findById(idUsuario)
+                .orElseThrow(() -> new TareaServiceException("No existe usuario con id " + idUsuario));
+        comprobarPermisoGestionarTareasEquipo(equipo, usuario, "modificar");
+
+        Tarea tarea = tareaRepository.findById(idTarea)
+                .orElseThrow(() -> new TareaServiceException("No existe tarea con id " + idTarea));
+        if (tarea.getEquipo() == null || !idEquipo.equals(tarea.getEquipo().getId())) {
+            throw new TareaServiceException("La tarea no pertenece al equipo");
+        }
+
+        Usuario usuarioAsignado = null;
+        if (idUsuarioAsignado != null) {
+            usuarioAsignado = usuarioRepository.findById(idUsuarioAsignado)
+                    .orElseThrow(() -> new TareaServiceException(
+                            "No existe usuario con id " + idUsuarioAsignado));
+            boolean esMiembro = equipo.getUsuarios().stream()
+                    .anyMatch(miembro -> idUsuarioAsignado.equals(miembro.getId()));
+            if (!esMiembro) {
+                throw new TareaServiceException("El usuario asignado no pertenece al equipo");
+            }
+        }
+
+        tarea.setTitulo(nuevoTitulo);
+        tarea.setEstado(nuevoEstado == null || nuevoEstado.trim().isEmpty() ? "Pendiente" : nuevoEstado);
+        tarea.setDificultad(nuevaDificultad == null || nuevaDificultad.trim().isEmpty() ? "Trivial" : nuevaDificultad);
+        tarea.setPrioridad(nuevaPrioridad == null || nuevaPrioridad.trim().isEmpty() ? "Low" : nuevaPrioridad);
+        tarea.setDuracion(nuevaDuracion == null || nuevaDuracion < 0 ? 0 : nuevaDuracion);
+        tarea.setUsuario(usuarioAsignado);
+        tareaRepository.save(tarea);
+        return tareaData(tarea);
+    }
+
+    @Transactional
     public void eliminarTareaEquipo(Long idEquipo, Long idUsuario, Long idTarea) {
         if (idEquipo == null || idUsuario == null || idTarea == null) {
             throw new TareaServiceException("Los identificadores del equipo, usuario y tarea son obligatorios");

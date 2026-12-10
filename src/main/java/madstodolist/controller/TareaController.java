@@ -267,6 +267,10 @@ public class TareaController {
         TareaData tarea = tareaDeEquipo(idEquipo, idTarea);
         TareaData tareaData = new TareaData();
         tareaData.setTitulo(tarea.getTitulo());
+        tareaData.setEstado(tarea.getEstado());
+        tareaData.setDificultad(tarea.getDificultad());
+        tareaData.setPrioridad(tarea.getPrioridad());
+        tareaData.setDuracion(tarea.getDuracion());
 
         model.addAttribute("usuario", usuario);
         model.addAttribute("equipo", equipo);
@@ -283,9 +287,10 @@ public class TareaController {
         UsuarioData usuario = usuarioActual();
         equipoExistente(idEquipo);
         comprobarPermisoGestionarTareas(rolDelUsuarioEnEquipo(idEquipo, usuario.getId()));
-        tareaDeEquipo(idEquipo, idTarea);
-
-        tareaService.modificarTareaEquipo(idEquipo, usuario.getId(), idTarea, tareaData.getTitulo());
+        TareaData tarea = tareaDeEquipo(idEquipo, idTarea);
+        tareaService.modificarTareaEquipo(idEquipo, usuario.getId(), idTarea, tareaData.getTitulo(),
+                tareaData.getEstado(), tareaData.getDificultad(), tareaData.getPrioridad(),
+                tareaData.getDuracion(), tarea.getUsuarioId());
         flash.addFlashAttribute("mensaje", "Tarea modificada correctamente");
         return "redirect:/equipos/" + idEquipo + "/tareas";
     }
