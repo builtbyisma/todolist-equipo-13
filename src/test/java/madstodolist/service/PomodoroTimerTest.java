@@ -97,4 +97,16 @@ public class PomodoroTimerTest {
         assertThat(temporizador.getSegundosRestantes()).isEqualTo(5 * 60);
         assertThat(temporizador.getPeriodoActual()).isEqualTo(PomodoroTimer.Periodo.DESCANSO_CORTO);
     }
+
+    @Test
+    public void finalizarManualmenteDetieneLaSesionActual() {
+        PomodoroTimer temporizador = new PomodoroTimer();
+
+        temporizador.iniciar();
+        temporizador.tick();
+        temporizador.finalizarSesionActual();
+
+        assertThat(temporizador.getSegundosRestantes()).isEqualTo(25 * 60);
+        assertThat(temporizador.getPeriodoActual()).isEqualTo(PomodoroTimer.Periodo.TRABAJO);
+    }
 }

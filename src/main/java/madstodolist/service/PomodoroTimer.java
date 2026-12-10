@@ -66,4 +66,9 @@ public class PomodoroTimer {
             }
         }
     }
+
+    public void finalizarSesionActual() {
+        enMarcha = false;
+        segundosRestantes = periodoActual.getSegundos();
+    }
 }
