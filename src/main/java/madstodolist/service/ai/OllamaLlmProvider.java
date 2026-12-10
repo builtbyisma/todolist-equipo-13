@@ -12,6 +12,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestTemplate;
 
 import java.util.Arrays;
@@ -62,7 +63,12 @@ public class OllamaLlmProvider implements LlmProvider {
         headers.setContentType(MediaType.APPLICATION_JSON);
         HttpEntity<Map<String, Object>> request = new HttpEntity<>(body, headers);
 
-        ResponseEntity<String> response = restTemplate.postForEntity(url, request, String.class);
+        ResponseEntity<String> response;
+        try {
+            response = restTemplate.postForEntity(url, request, String.class);
+        } catch (ResourceAccessException e) {
+            throw new IaServiceException("No se pudo conectar con el servicio local de Ollama. Comprueba que está en ejecución.", e);
+        }
         String responseBody = response.getBody();
         try {
             JsonNode root = objectMapper.readTree(responseBody);

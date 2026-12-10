@@ -10,7 +10,10 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestTemplate;
 
+import java.net.ConnectException;
+
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.jsonPath;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
@@ -52,5 +55,20 @@ public class OllamaLlmProviderTest {
         assertThat(json).isEqualTo("{\"descripcion\":\"Preparar diapositivas\"}");
         assertThat(provider.getNombreProveedor()).isEqualTo("ollama");
         assertThat(provider.getModelo()).isEqualTo("granite4:3b");
+    }
+
+    @Test
+    public void ollamaLlmProviderLanzaIaServiceExceptionCuandoServicioNoEstaDisponible() {
+        mockServer.expect(requestTo("http://localhost:11434/api/chat"))
+                .andExpect(method(HttpMethod.POST))
+                .andRespond(request -> {
+                    throw new ConnectException("Connection refused");
+                });
+
+        assertThatThrownBy(() -> provider.generarJson("Sistema", "Usuario"))
+                .isInstanceOf(IaServiceException.class)
+                .hasMessageContaining("Ollama");
+
+        mockServer.verify();
     }
 }
