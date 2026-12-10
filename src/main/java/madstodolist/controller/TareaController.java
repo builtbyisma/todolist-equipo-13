@@ -250,7 +250,9 @@ public class TareaController {
         equipoExistente(idEquipo);
         comprobarPermisoGestionarTareas(rolDelUsuarioEnEquipo(idEquipo, usuario.getId()));
 
-        tareaService.nuevaTareaEquipo(idEquipo, usuario.getId(), tareaData.getTitulo(), tareaData.getEstado(), tareaData.getDificultad(), tareaData.getPrioridad(), tareaData.getDuracion());
+        tareaService.nuevaTareaEquipo(idEquipo, usuario.getId(), tareaData.getTitulo(), tareaData.getEstado(),
+                tareaData.getDificultad(), tareaData.getPrioridad(), tareaData.getDuracion(),
+                null);
         flash.addFlashAttribute("mensaje", "Tarea creada correctamente");
         return "redirect:/equipos/" + idEquipo + "/tareas";
     }

@@ -193,6 +193,44 @@
                         <input class="form-control" id="nuevaTareaEquipoTitulo" name="titulo"
                                placeholder="Ej. Revisar entrega" required type="text"/>
                     </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-sm-4">
+                            <label class="form-label" for="nuevaTareaEquipoEstado">Estado</label>
+                            <select class="form-select" id="nuevaTareaEquipoEstado" name="estado">
+                                <option value="Pendiente" selected>Pendiente</option>
+                                <option value="En progreso">En progreso</option>
+                                <option value="Completada">Completada</option>
+                            </select>
+                        </div>
+                        <div class="col-sm-4">
+                            <label class="form-label" for="nuevaTareaEquipoDificultad">Dificultad</label>
+                            <select class="form-select" id="nuevaTareaEquipoDificultad" name="dificultad">
+                                <option value="Trivial" selected>Trivial</option>
+                                <option value="Baja">Baja</option>
+                                <option value="Moderada">Moderada</option>
+                                <option value="Alta">Alta</option>
+                                <option value="Crítica">Crítica</option>
+                            </select>
+                        </div>
+                        <div class="col-sm-4">
+                            <label class="form-label" for="nuevaTareaEquipoPrioridad">Prioridad</label>
+                            <select class="form-select" id="nuevaTareaEquipoPrioridad" name="prioridad">
+                                <option value="Low" selected>Low</option>
+                                <option value="Medium">Medium</option>
+                                <option value="High">High</option>
+                                <option value="Critical">Critical</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="form-label" for="nuevaTareaEquipoDuracion">Duración estimada</label>
+                        <div class="input-group">
+                            <input class="form-control" id="nuevaTareaEquipoDuracion" name="duracion"
+                                   type="number" min="0" step="5" placeholder="Sin duración estimada"/>
+                            <span class="input-group-text">minutos</span>
+                        </div>
+                        <div class="form-text">Déjalo vacío si la tarea no tiene duración estimada.</div>
+                    </div>
                 </div>
                 <div class="modal-footer border-top px-4 py-3">
                     <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cancelar</button>

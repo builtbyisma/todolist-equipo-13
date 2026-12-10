@@ -54,6 +54,13 @@ public class TareaService {
 
     @Transactional
     public TareaData nuevaTareaEquipo(Long idEquipo, Long idUsuarioCreador, String tituloTarea, String estado, String dificultad, String prioridad, Integer duracion) {
+        return nuevaTareaEquipo(idEquipo, idUsuarioCreador, tituloTarea, estado, dificultad, prioridad, duracion, idUsuarioCreador);
+    }
+
+    @Transactional
+    public TareaData nuevaTareaEquipo(Long idEquipo, Long idUsuarioCreador, String tituloTarea,
+                                      String estado, String dificultad, String prioridad,
+                                      Integer duracion, Long idUsuarioAsignado) {
         if (idEquipo == null || idUsuarioCreador == null) {
             throw new TareaServiceException("Los identificadores del equipo y del creador son obligatorios");
         }
@@ -67,7 +74,18 @@ public class TareaService {
         String dificultadTarea = (dificultad == null || dificultad.trim().isEmpty()) ? "Trivial" : dificultad;
         String prioridadTarea = (prioridad == null || prioridad.trim().isEmpty()) ? "Low" : prioridad;
         Integer duracionTarea = (duracion == null || duracion < 0) ? 0 : duracion;
-        Tarea tarea = new Tarea(creador, equipo, tituloTarea, estadoTarea, dificultadTarea, prioridadTarea, duracionTarea);
+        Usuario usuarioAsignado = null;
+        if (idUsuarioAsignado != null) {
+            usuarioAsignado = usuarioRepository.findById(idUsuarioAsignado)
+                    .orElseThrow(() -> new TareaServiceException(
+                            "No existe usuario con id " + idUsuarioAsignado));
+            boolean esMiembro = equipo.getUsuarios().stream()
+                    .anyMatch(miembro -> idUsuarioAsignado.equals(miembro.getId()));
+            if (!esMiembro) {
+                throw new TareaServiceException("El usuario asignado no pertenece al equipo");
+            }
+        }
+        Tarea tarea = new Tarea(usuarioAsignado, equipo, tituloTarea, estadoTarea, dificultadTarea, prioridadTarea, duracionTarea);
         tareaRepository.save(tarea);
         return tareaData(tarea);
     }
