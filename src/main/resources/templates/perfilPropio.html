@@ -7,18 +7,49 @@
 <nav th:replace="~{fragments :: menuUsuario(${usuario})}"></nav>
 
 <main class="td-page-narrow" style="max-width: 640px;">
+    <div class="td-toast-container" th:if="${mensaje != null or error != null}">
+        <div class="alert alert-success alert-dismissible fade show d-flex align-items-center gap-2 td-toast"
+             role="status" th:if="${mensaje}">
+            <i class="bi bi-check-circle-fill"></i>
+            <span th:text="${mensaje}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+        </div>
+
+        <div class="alert alert-danger alert-dismissible fade show d-flex align-items-center gap-2 td-toast"
+             role="alert" th:if="${error}">
+            <i class="bi bi-exclamation-circle-fill"></i>
+            <span th:text="${error}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+        </div>
+    </div>
+
     <div class="td-card">
         <div class="td-card-body p-4 p-sm-5">
             <div class="d-flex align-items-center gap-3 mb-4 pb-3 border-bottom">
-                <div class="d-inline-flex align-items-center justify-content-center rounded-circle flex-shrink-0"
-                     style="width: 52px; height: 52px; background-color: var(--td-primary-soft); color: var(--td-primary);">
-                    <i class="bi bi-person fs-4"></i>
-                </div>
-                <div>
+                <img th:replace="~{fragments :: fotoPerfil(${perfil}, 96)}"/>
+                <div class="text-break">
                     <h1 class="h4 mb-0">Mi perfil</h1>
                     <p class="text-muted small mb-0" th:text="${perfil.email}"></p>
                 </div>
             </div>
+
+            <section class="mb-4 pb-4 border-bottom" aria-labelledby="tituloFotoPerfil">
+                <h2 class="h6 mb-2" id="tituloFotoPerfil">Foto de perfil</h2>
+                <form id="formFotoPerfil" method="post" enctype="multipart/form-data" th:action="@{/cuenta/foto}">
+                    <label class="visually-hidden" for="foto">Selecciona una imagen</label>
+                    <input class="form-control" id="foto" name="foto" type="file" required
+                           accept="image/jpeg,image/png" aria-describedby="ayudaFoto"
+                           th:data-max-bytes="${maxBytesFoto}"/>
+                    <div class="form-text" id="ayudaFoto">Imagen JPG o PNG de 2 MB como máximo.</div>
+                </form>
+                <div class="d-flex flex-wrap gap-2 mt-3">
+                    <button type="submit" class="btn btn-primary" form="formFotoPerfil"
+                            th:text="${tieneFoto} ? 'Cambiar foto' : 'Subir foto'">Subir foto</button>
+                    <form method="post" th:if="${tieneFoto}" th:action="@{/cuenta/foto/eliminar}">
+                        <button type="submit" class="btn btn-outline-danger">Eliminar foto</button>
+                    </form>
+                </div>
+            </section>
 
             <dl class="row mb-4 gy-2">
                 <dt class="col-sm-4 text-muted fw-medium small" th:if="${usuario.administrador}">Identificador</dt>
@@ -125,6 +156,15 @@
 
 <script type="text/javascript">
     document.addEventListener('DOMContentLoaded', function () {
+        // Avisar del tamaño antes de enviar la foto; el servidor lo vuelve a comprobar
+        var inputFoto = document.getElementById('foto');
+        inputFoto.addEventListener('change', function () {
+            var archivo = inputFoto.files[0];
+            var supera = archivo && archivo.size > Number(inputFoto.dataset.maxBytes);
+            inputFoto.setCustomValidity(supera ? 'La foto no puede superar los 2 MB' : '');
+            inputFoto.reportValidity();
+        });
+
         var modalEditar = document.getElementById('modalEditarPerfil');
         if (modalEditar) {
             modalEditar.addEventListener('shown.bs.modal', function () {

@@ -4,6 +4,8 @@ import madstodolist.authentication.ManagerUserSession;
 import madstodolist.controller.exception.UsuarioNoAdministradorException;
 import madstodolist.controller.exception.UsuarioNotFoundException;
 import madstodolist.dto.UsuarioData;
+import madstodolist.model.FotoPerfil;
+import madstodolist.service.FotoPerfilService;
 import madstodolist.service.UsuarioService;
 
 import javax.servlet.http.HttpSession;
@@ -28,6 +30,9 @@ public class UsuarioController {
 
     @Autowired
     private UsuarioService usuarioService;
+
+    @Autowired
+    private FotoPerfilService fotoPerfilService;
 
     @Autowired
     private ManagerUserSession managerUserSession;
@@ -95,6 +100,8 @@ public class UsuarioController {
 
         model.addAttribute("usuario", perfil);
         model.addAttribute("perfil", perfil);
+        model.addAttribute("tieneFoto", fotoPerfilService.tieneFoto(usuarioId));
+        model.addAttribute("maxBytesFoto", FotoPerfil.MAX_BYTES);
 
         return "perfilPropio";
     }
