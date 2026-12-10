@@ -142,6 +142,8 @@ public class TareaService {
             }
         }
         Tarea tarea = new Tarea(responsable, equipo, tituloTarea, estadoTarea, dificultadTarea, prioridadTarea, duracionTarea);
+        tarea.setFechaLimite(fechaLimite);
+        tarea.setDescripcion(normalizarDescripcion(descripcion));
         tareaRepository.save(tarea);
         return tareaData(tarea);
     }

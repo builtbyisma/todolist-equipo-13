@@ -73,6 +73,26 @@
                            th:text="${tarea.titulo}"></a>
                     </td>
                     <td>
+                        <span th:if="${tarea.usuarioId == null}" class="d-inline-flex align-items-center gap-2">
+                            <span th:if="${puedeGestionarTareas}"
+                                  class="td-team-assignee-avatar">M</span>
+                            <span class="text-muted">Sin asignar</span>
+                        </span>
+                        <span th:if="${tarea.usuarioId != null and puedeGestionarTareas}" class="d-inline-flex align-items-center gap-2">
+                            <span class="td-team-assignee-avatar"
+                                  th:text="${nombresMiembros.get(tarea.usuarioId) != null ? #strings.substring(nombresMiembros.get(tarea.usuarioId),0,1).toUpperCase() : '?'}">M</span>
+                            <span th:text="${nombresMiembros.get(tarea.usuarioId)}"></span>
+                        </span>
+                        <span th:if="${tarea.usuarioId != null and !puedeGestionarTareas and tarea.usuarioId == usuario.id}"
+                              class="d-inline-flex align-items-center gap-2">
+                            <span class="td-team-assignee-avatar"
+                                  th:text="${nombresMiembros.get(tarea.usuarioId) != null ? #strings.substring(nombresMiembros.get(tarea.usuarioId),0,1).toUpperCase() : '?'}">M</span>
+                            <span th:text="${nombresMiembros.get(tarea.usuarioId)}"></span>
+                        </span>
+                        <span th:if="${tarea.usuarioId != null and !puedeGestionarTareas and tarea.usuarioId != usuario.id}"
+                              class="text-muted">Asignada a otro responsable</span>
+                    </td>
+                    <td>
                         <span th:replace="fragments :: badgeEstado(${tarea.estado})"></span>
                     </td>
                     <td>
@@ -100,8 +120,8 @@
                                             th:text="${miembro.value}"
                                             th:selected="${miembro.key == tarea.usuarioId}"></option>
                                 </select>
-                                <button class="btn btn-sm td-assign-btn text-nowrap" type="submit" title="Guardar asignación">
-                                    <i class="bi bi-check2"></i>
+                                <button class="btn btn-sm td-assign-btn text-nowrap" type="submit" title="Asignar">
+                                    <i class="bi bi-person-plus"></i>
                                     <span>Asignar</span>
                                 </button>
                             </form>
@@ -144,10 +164,10 @@
                                 <i class="bi bi-pencil"></i>
                             </a>
 
-                            <button th:if="${puedeEliminarTareas}" class="btn td-icon-btn td-icon-btn-delete"
+                            <button th:if="${puedeEliminarTareas}" class="btn td-icon-btn td-icon-btn-delete td-team-action-delete"
                                     type="button" title="Eliminar tarea" aria-label="Eliminar tarea"
                                     data-bs-toggle="modal" data-bs-target="#modalEliminarTareaEquipo"
-                                    th:attr="data-titulo=${tarea.titulo},data-delete-url=@{/equipos/{id}/tareas/{idTarea}(id=${equipo.id},idTarea=${tarea.id})}">
+                                    th:attr="data-titulo=${tarea.titulo},data-delete-url=@{/equipos/{id}/tareas/{idTarea}/eliminar(id=${equipo.id},idTarea=${tarea.id})}">
                                 <i class="bi bi-trash"></i>
                             </button>
                         </div>
@@ -432,6 +452,27 @@
 </div>
 
 <!-- Modal: Modificar tarea de equipo -->
+<div class="modal fade" id="modalPrevisualizarTareaEquipo" tabindex="-1"
+     aria-labelledby="modalPrevisualizarTareaEquipoLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow" style="border-radius: var(--td-radius-lg);">
+            <div class="modal-header border-bottom px-4 py-3">
+                <h2 class="modal-title h5 mb-0" id="modalPrevisualizarTareaEquipoLabel">Previsualizar tarea</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body px-4 py-3">
+                <p class="fw-medium mb-2" id="previsualizarTareaEquipoTitulo"></p>
+                <div class="d-flex flex-wrap gap-2">
+                    <span id="previsualizarTareaEquipoEstado"></span>
+                    <span id="previsualizarTareaEquipoDificultad"></span>
+                    <span id="previsualizarTareaEquipoPrioridad"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Modificar tarea de equipo -->
 <div class="modal fade" id="modalEditarTareaEquipo" tabindex="-1" aria-labelledby="modalEditarTareaEquipoLabel"
      aria-hidden="true" th:if="${puedeGestionarTareas}">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
@@ -453,15 +494,6 @@
                         <textarea class="form-control" id="editarTareaEquipoDescripcion" name="descripcion" rows="3" maxlength="2000"
                                   placeholder="Añade detalles, instrucciones o notas adicionales (opcional)"></textarea>
                         <div class="form-text">Déjalo vacío para eliminar la descripción.</div>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label" for="editarTareaEquipoAsignado">Responsable asignado</label>
-                        <select class="form-select" id="editarTareaEquipoAsignado" name="idUsuarioAsignado">
-                            <option value="">Sin asignar</option>
-                            <option th:each="miembro : ${nombresMiembros}"
-                                    th:value="${miembro.key}"
-                                    th:text="${miembro.value}"></option>
-                        </select>
                     </div>
                     <div class="row g-3 mb-3">
                         <div class="col-sm-4">

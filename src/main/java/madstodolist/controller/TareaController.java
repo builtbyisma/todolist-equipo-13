@@ -473,7 +473,7 @@ public class TareaController {
         comprobarPermisoGestionarTareas(rolDelUsuarioEnEquipo(idEquipo, usuario.getId()));
 
         tareaService.nuevaTareaEquipo(idEquipo, usuario.getId(), tareaData.getTitulo(), tareaData.getEstado(),
-                tareaData.getDificultad(), tareaData.getPrioridad(), tareaData.getDuracion(), usuario.getId(),
+                tareaData.getDificultad(), tareaData.getPrioridad(), tareaData.getDuracion(), null,
                 tareaData.getFechaLimite(), tareaData.getDescripcion());
         flash.addFlashAttribute("mensaje", "Tarea creada correctamente");
         return redireccionVista("/equipos/" + idEquipo + "/tareas", vista);
