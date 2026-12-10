@@ -2,8 +2,11 @@ package madstodolist.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import madstodolist.dto.RespuestaCopilotoIaData;
 import madstodolist.dto.SubtareaData;
 import madstodolist.dto.SubtareaSugeridaData;
+import madstodolist.dto.TareaCreadaIaData;
+import madstodolist.dto.TareaData;
 import madstodolist.model.Tarea;
 import madstodolist.repository.TareaRepository;
 import madstodolist.repository.UsuarioRepository;
@@ -12,8 +15,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 
 @Service
 public class IaService {
@@ -22,6 +29,11 @@ public class IaService {
     public static final int MAX_TITULO_LENGTH = 255;
     public static final int MAX_SUBTAREA_DESC_LENGTH = 255;
     public static final int MAX_SUBTAREAS = 10;
+    public static final int MAX_TAREAS_COPILOTO = 10;
+
+    public static final String MENSAJE_GUARDRAIL_POR_DEFECTO =
+            "Solo puedo ayudarte a crear o planificar tareas y subtareas. "
+                    + "Indícame qué actividades pendientes quieres añadir.";
 
     private static final String SYSTEM_PROMPT_DESCRIPCION =
             "Eres un asistente de productividad para una aplicación ToDoList. "
@@ -35,6 +47,21 @@ public class IaService {
                     + "Tu única función es desglosar una tarea en entre 3 y 6 subtareas concretas y accionables en español. "
                     + "Responde SIEMPRE únicamente con un JSON válido con el formato exacto: "
                     + "{\"subtareas\": [{\"titulo\": \"...\", \"descripcion\": \"...\"}]}. "
+                    + "No incluyas markdown ni texto fuera del JSON.";
+
+    private static final String SYSTEM_PROMPT_COPILOTO =
+            "Eres el Copiloto IA de una aplicación ToDoList. "
+                    + "GUARDRAIL ESTRICTO: Tu ÚNICA función es interpretar peticiones del usuario para crear o planificar tareas. "
+                    + "Si el mensaje es una pregunta general, un saludo sin tareas, un chiste, conversación irrelevante o texto sin tareas identificables, "
+                    + "DEBES responder con \"esSolicitudValida\": false, \"tareas\": [] y un mensaje breve indicando que solo procesas solicitudes de tareas. "
+                    + "Si el mensaje sí describe una o varias tareas, extrae cada tarea con sus atributos y subtareas útiles. "
+                    + "Valores permitidos: prioridad en {Low, Medium, High, Critical}, dificultad en {Trivial, Baja, Moderada, Alta, Crítica}, "
+                    + "duracion en minutos (entero >= 0), fechaLimite en formato ISO YYYY-MM-DD o null. "
+                    + "Responde SIEMPRE únicamente con un JSON válido con el formato exacto: "
+                    + "{\"esSolicitudValida\": true|false, \"mensaje\": \"...\", \"tareas\": ["
+                    + "{\"titulo\": \"...\", \"descripcion\": \"...\", \"prioridad\": \"Low|Medium|High|Critical\", "
+                    + "\"dificultad\": \"Trivial|Baja|Moderada|Alta|Crítica\", \"duracion\": 30, \"fechaLimite\": \"YYYY-MM-DD\"|null, "
+                    + "\"subtareas\": [{\"titulo\": \"...\", \"descripcion\": \"...\"}]}]}. "
                     + "No incluyas markdown ni texto fuera del JSON.";
 
     @Autowired
@@ -115,6 +142,122 @@ public class IaService {
             creadas.add(subtareaService.nuevaSubtarea(idUsuario, idTarea, sugerida.getTitulo(), sugerida.getDescripcion()));
         }
         return creadas;
+    }
+
+    @Transactional
+    public RespuestaCopilotoIaData procesarMensajeCopiloto(Long idUsuario, String mensajeUsuario) {
+        validarUsuarioExiste(idUsuario);
+        if (mensajeUsuario == null || mensajeUsuario.trim().isEmpty()) {
+            return new RespuestaCopilotoIaData(false, MENSAJE_GUARDRAIL_POR_DEFECTO, Collections.emptyList());
+        }
+
+        String userPrompt = "Fecha actual: " + LocalDate.now() + "\nMensaje del usuario: " + mensajeUsuario.trim();
+        String jsonRespuesta = llmProvider.generarJson(SYSTEM_PROMPT_COPILOTO, userPrompt);
+        JsonNode root = parsearJson(jsonRespuesta);
+
+        boolean esSolicitudValida = root.path("esSolicitudValida").asBoolean(false);
+        String mensajeModelo = root.path("mensaje").asText("").trim();
+        JsonNode tareasNode = root.path("tareas");
+
+        if (!esSolicitudValida || !tareasNode.isArray() || tareasNode.size() == 0) {
+            String aviso = mensajeModelo.isEmpty() ? MENSAJE_GUARDRAIL_POR_DEFECTO : mensajeModelo;
+            return new RespuestaCopilotoIaData(false, aviso, Collections.emptyList());
+        }
+
+        List<TareaCreadaIaData> tareasCreadas = new ArrayList<>();
+        for (JsonNode tareaNode : tareasNode) {
+            if (tareasCreadas.size() >= MAX_TAREAS_COPILOTO) {
+                break;
+            }
+            String titulo = tareaNode.path("titulo").asText("").trim();
+            if (titulo.isEmpty()) {
+                continue;
+            }
+            String descripcion = truncar(tareaNode.path("descripcion").asText("").trim(), MAX_DESCRIPCION_LENGTH);
+            if (descripcion != null && descripcion.isEmpty()) {
+                descripcion = null;
+            }
+            String prioridad = normalizarPrioridad(tareaNode.path("prioridad").asText(null));
+            String dificultad = normalizarDificultad(tareaNode.path("dificultad").asText(null));
+            int duracion = Math.max(0, tareaNode.path("duracion").asInt(0));
+            LocalDate fechaLimite = parsearFechaLimite(tareaNode.path("fechaLimite").asText(null));
+
+            TareaData tareaCreada = tareaService.nuevaTareaUsuario(
+                    idUsuario,
+                    truncar(titulo, MAX_TITULO_LENGTH),
+                    Tarea.ESTADO_PENDIENTE,
+                    dificultad,
+                    prioridad,
+                    duracion,
+                    fechaLimite,
+                    descripcion
+            );
+
+            List<SubtareaData> subtareasCreadas = new ArrayList<>();
+            for (SubtareaSugeridaData sugerida : extraerSubtareas(tareaNode.path("subtareas"))) {
+                subtareasCreadas.add(subtareaService.nuevaSubtarea(
+                        idUsuario, tareaCreada.getId(), sugerida.getTitulo(), sugerida.getDescripcion()));
+            }
+            tareasCreadas.add(new TareaCreadaIaData(tareaCreada, subtareasCreadas));
+        }
+
+        if (tareasCreadas.isEmpty()) {
+            String aviso = mensajeModelo.isEmpty() ? MENSAJE_GUARDRAIL_POR_DEFECTO : mensajeModelo;
+            return new RespuestaCopilotoIaData(false, aviso, Collections.emptyList());
+        }
+
+        String mensajeFinal = mensajeModelo.isEmpty()
+                ? "Se han creado " + tareasCreadas.size() + " tarea(s) correctamente."
+                : mensajeModelo;
+        return new RespuestaCopilotoIaData(true, mensajeFinal, tareasCreadas);
+    }
+
+    private String normalizarPrioridad(String prioridad) {
+        if (prioridad == null || prioridad.trim().isEmpty()) {
+            return "Low";
+        }
+        String p = prioridad.trim().toLowerCase(Locale.ROOT);
+        if (p.equals("high") || p.equals("alta")) {
+            return "High";
+        }
+        if (p.equals("medium") || p.equals("media") || p.equals("normal")) {
+            return "Medium";
+        }
+        if (p.equals("critical") || p.equals("critica") || p.equals("crítica") || p.equals("urgente")) {
+            return "Critical";
+        }
+        return "Low";
+    }
+
+    private String normalizarDificultad(String dificultad) {
+        if (dificultad == null || dificultad.trim().isEmpty()) {
+            return "Trivial";
+        }
+        String d = dificultad.trim().toLowerCase(Locale.ROOT);
+        if (d.equals("baja") || d.equals("low")) {
+            return "Baja";
+        }
+        if (d.equals("moderada") || d.equals("media") || d.equals("medium")) {
+            return "Moderada";
+        }
+        if (d.equals("alta") || d.equals("high")) {
+            return "Alta";
+        }
+        if (d.equals("crítica") || d.equals("critica") || d.equals("critical")) {
+            return "Crítica";
+        }
+        return "Trivial";
+    }
+
+    private LocalDate parsearFechaLimite(String fecha) {
+        if (fecha == null || fecha.trim().isEmpty() || "null".equalsIgnoreCase(fecha.trim())) {
+            return null;
+        }
+        try {
+            return LocalDate.parse(fecha.trim());
+        } catch (DateTimeParseException e) {
+            return null;
+        }
     }
 
     protected List<SubtareaSugeridaData> extraerSubtareas(JsonNode subtareasNode) {

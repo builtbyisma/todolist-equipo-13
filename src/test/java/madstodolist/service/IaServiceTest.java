@@ -1,5 +1,6 @@
 package madstodolist.service;
 
+import madstodolist.dto.RespuestaCopilotoIaData;
 import madstodolist.dto.SubtareaData;
 import madstodolist.dto.SubtareaSugeridaData;
 import madstodolist.dto.TareaData;
@@ -11,6 +12,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.test.context.jdbc.Sql;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -140,5 +142,69 @@ public class IaServiceTest {
 
         verifyNoInteractions(llmProvider);
         assertThat(subtareaService.subtareasTarea(tareaAjena.getId())).isEmpty();
+    }
+
+    @Test
+    public void copilotoCreaMultiplesTareasConAtributosDescripcionYSubtareas() {
+        UsuarioData usuario = crearUsuario("copiloto@ua.es");
+        UsuarioData otroUsuario = crearUsuario("otro-copiloto@ua.es");
+
+        String respuestaJson = "{"
+                + "\"esSolicitudValida\": true,"
+                + "\"mensaje\": \"He creado tus 2 tareas con sus subtareas.\","
+                + "\"tareas\": ["
+                + "  {"
+                + "    \"titulo\": \"Preparar presentación del viernes\","
+                + "    \"descripcion\": \"Elaborar diapositivas y repasar la exposición\","
+                + "    \"prioridad\": \"alta\","
+                + "    \"dificultad\": \"Alta\","
+                + "    \"duracion\": 90,"
+                + "    \"fechaLimite\": \"2026-12-18\","
+                + "    \"subtareas\": ["
+                + "      {\"titulo\": \"Crear diapositivas\", \"descripcion\": \"Diseño y esquema\"},"
+                + "      {\"titulo\": \"Ensayar charla\", \"descripcion\": \"Medir tiempo\"}"
+                + "    ]"
+                + "  },"
+                + "  {"
+                + "    \"titulo\": \"Comprar ingredientes para la cena\","
+                + "    \"descripcion\": \"Ir al supermercado antes de las 20:00\","
+                + "    \"prioridad\": \"Medium\","
+                + "    \"dificultad\": \"Baja\","
+                + "    \"duracion\": 30,"
+                + "    \"fechaLimite\": \"2026-12-10\","
+                + "    \"subtareas\": ["
+                + "      {\"titulo\": \"Hacer lista de compra\", \"descripcion\": \"Revisar nevera\"}"
+                + "    ]"
+                + "  }"
+                + "]"
+                + "}";
+
+        when(llmProvider.generarJson(anyString(), anyString())).thenReturn(respuestaJson);
+
+        RespuestaCopilotoIaData respuesta = iaService.procesarMensajeCopiloto(
+                usuario.getId(),
+                "Tengo que preparar la presentación del viernes con prioridad alta y comprar ingredientes para la cena de hoy"
+        );
+
+        assertThat(respuesta.isAceptada()).isTrue();
+        assertThat(respuesta.getMensaje()).contains("2 tareas");
+        assertThat(respuesta.getTareasCreadas()).hasSize(2);
+
+        List<TareaData> tareasUsuario = tareaService.allTareasUsuario(usuario.getId());
+        assertThat(tareasUsuario).hasSize(2);
+        assertThat(tareaService.allTareasUsuario(otroUsuario.getId())).isEmpty();
+
+        TareaData presentacion = respuesta.getTareasCreadas().get(0).getTarea();
+        assertThat(presentacion.getTitulo()).isEqualTo("Preparar presentación del viernes");
+        assertThat(presentacion.getPrioridad()).isEqualTo("High");
+        assertThat(presentacion.getDificultad()).isEqualTo("Alta");
+        assertThat(presentacion.getDuracion()).isEqualTo(90);
+        assertThat(presentacion.getFechaLimite()).isEqualTo(LocalDate.of(2026, 12, 18));
+        assertThat(presentacion.getDescripcion()).isEqualTo("Elaborar diapositivas y repasar la exposición");
+        assertThat(subtareaService.subtareasTarea(presentacion.getId())).hasSize(2);
+
+        TareaData compra = respuesta.getTareasCreadas().get(1).getTarea();
+        assertThat(compra.getPrioridad()).isEqualTo("Medium");
+        assertThat(subtareaService.subtareasTarea(compra.getId())).hasSize(1);
     }
 }
