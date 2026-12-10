@@ -126,4 +126,19 @@ public class IaServiceTest {
                 .extracting(SubtareaData::getTitulo)
                 .containsExactly("Reservar alojamiento", "Comprar billetes");
     }
+
+    @Test
+    public void generarYGuardarSubtareasEnTareaImpideAccesoAOtroUsuarioSinInvocarLlm() {
+        UsuarioData propietario = crearUsuario("propietario@ua.es");
+        UsuarioData intruso = crearUsuario("intruso@ua.es");
+        TareaData tareaAjena = tareaService.nuevaTareaUsuario(
+                propietario.getId(), "Tarea confidencial", "Pendiente", "Alta", "High", 45);
+
+        assertThatThrownBy(() -> iaService.generarYGuardarSubtareasEnTarea(intruso.getId(), tareaAjena.getId()))
+                .isInstanceOf(IaServiceException.class)
+                .hasMessageContaining("permisos");
+
+        verifyNoInteractions(llmProvider);
+        assertThat(subtareaService.subtareasTarea(tareaAjena.getId())).isEmpty();
+    }
 }
