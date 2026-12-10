@@ -133,7 +133,7 @@
                         </form>
                         <i class="bi flex-shrink-0 mt-1" th:unless="${puedeModificarSubtareas}"
                            th:classappend="${subtarea.completada} ? 'bi-check-circle-fill text-success' : 'bi-circle text-muted'"></i>
-                        <div class="flex-grow-1">
+                        <div class="flex-grow-1 min-w-0 text-break">
                             <div class="fw-medium"
                                  th:classappend="${subtarea.completada} ? 'text-decoration-line-through text-muted'"
                                  th:text="${subtarea.titulo}">Título de subtarea</div>

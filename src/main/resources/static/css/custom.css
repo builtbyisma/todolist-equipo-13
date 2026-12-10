@@ -2423,6 +2423,10 @@ body.td-auth-body .td-card {
     --bs-table-hover-bg: transparent;
 }
 
+.fila-subtareas-inline > td {
+    max-width: 0;
+}
+
 .td-subtareas-expand {
     height: 0;
     overflow: hidden;
@@ -2493,7 +2497,7 @@ body.td-auth-body .td-card {
 
 .td-subtareas-inline-item {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 0.65rem;
     padding: 0.42rem 0.35rem;
     border-radius: 6px;
@@ -2508,6 +2512,7 @@ body.td-auth-body .td-card {
     background: transparent;
     border: 0;
     padding: 0;
+    margin-top: 0.1rem;
     line-height: 1;
     font-size: 1rem;
     color: var(--td-text-muted);
@@ -2526,6 +2531,8 @@ body.td-auth-body .td-card {
     font-weight: 500;
     color: var(--td-text);
     line-height: 1.3;
+    overflow-wrap: anywhere;
+    word-break: break-word;
 }
 
 .td-subtareas-inline-item.is-completed .td-subtarea-inline-title {
@@ -2537,6 +2544,14 @@ body.td-auth-body .td-card {
     font-size: 0.78rem;
     color: var(--td-text-muted);
     margin-top: 0.1rem;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+#modalSubtareasLista .td-subtarea-modal-text {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    word-break: break-word;
 }
 
 .td-subtarea-inline-badge {
@@ -2561,6 +2576,7 @@ body.td-auth-body .td-card {
 
     .td-tasks-table tbody tr.fila-subtareas-inline td {
         flex: 1 0 100%;
+        max-width: 100%;
     }
 
     .td-subtareas-inline-panel {
