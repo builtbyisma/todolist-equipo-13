@@ -402,6 +402,7 @@ public class PomodoroWebTest {
 
     @Test
     public void rutaPomodoroSinUsuarioEnURLDevuelveEstadoAjax() throws Exception {
+        UsuarioData usuario = registrarUsuario();
         MockHttpSession session = new MockHttpSession();
 
         mockMvc.perform(post("/pomodoro/iniciar")
