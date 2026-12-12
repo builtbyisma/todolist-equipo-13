@@ -3353,10 +3353,9 @@ body.td-auth-body .td-card {
    ========================================================================== */
 
 .td-quick-complete-btn {
-    width: 0;
+    width: 20px;
     height: 20px;
     padding: 0;
-    margin-right: -0.5rem;
     border-radius: 50%;
     border: 2px solid var(--td-border-strong);
     background-color: transparent;
@@ -3366,10 +3365,10 @@ body.td-auth-body .td-card {
     justify-content: center;
     flex-shrink: 0;
     opacity: 0;
-    overflow: hidden;
+    transform: scale(0.75);
     pointer-events: none;
-    transition: width 0.18s ease, margin-right 0.18s ease, opacity 0.18s ease,
-        background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+    transition: opacity 0.16s ease, transform 0.16s ease,
+        background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 .td-quick-complete-check {
@@ -3380,9 +3379,8 @@ body.td-auth-body .td-card {
 tr.fila-tarea:hover .td-quick-complete-btn,
 tr.fila-tarea:focus-within .td-quick-complete-btn,
 .td-quick-complete-btn.is-completed {
-    width: 20px;
-    margin-right: 0;
     opacity: 1;
+    transform: scale(1);
     pointer-events: auto;
 }
 
@@ -3390,7 +3388,7 @@ tr.fila-tarea:focus-within .td-quick-complete-btn,
     border-color: #16a34a;
     background-color: rgba(22, 163, 74, 0.12);
     color: #16a34a;
-    transform: scale(1.06);
+    transform: scale(1.08);
 }
 
 .td-quick-complete-btn.is-completed {
@@ -3402,14 +3400,13 @@ tr.fila-tarea:focus-within .td-quick-complete-btn,
 .td-quick-complete-btn.is-completed:hover {
     background-color: #15803d;
     border-color: #15803d;
-    transform: scale(1.06);
+    transform: scale(1.08);
 }
 
 @media (hover: none) {
     .td-quick-complete-btn {
-        width: 20px;
-        margin-right: 0;
         opacity: 0.75;
+        transform: scale(1);
         pointer-events: auto;
     }
 }

@@ -92,31 +92,33 @@
                     <tr class="fila-tarea"
                         th:classappend="${tarea.estado == 'Completada'} ? 'td-tarea-completada' : ''">
                         <td class="titulo-tarea fw-medium">
-                            <div class="d-inline-flex align-items-center gap-2 flex-wrap">
+                            <div class="d-flex align-items-center gap-2 flex-nowrap">
                                 <button type="button"
                                         class="td-quick-complete-btn"
                                         th:classappend="${tarea.estado == 'Completada'} ? 'is-completed' : ''"
                                         th:attr="data-tarea-id=${tarea.id},data-estado=${tarea.estado},data-url=@{/tareas/{id}/estado(id=${tarea.id})},aria-label=${tarea.estado == 'Completada' ? 'Marcar como pendiente' : 'Marcar como completada'},title=${tarea.estado == 'Completada' ? 'Marcar como pendiente' : 'Marcar como completada'}">
                                     <i class="bi bi-check-lg td-quick-complete-check" aria-hidden="true"></i>
                                 </button>
-                                <a class="text-decoration-none text-dark d-inline-flex align-items-center gap-2"
-                                   th:href="@{/tareas/{id}(id=${tarea.id})}"
-                                   data-bs-toggle="modal" data-bs-target="#modalDetalleTarea"
-                                   th:attr="data-id=${tarea.id},data-titulo=${tarea.titulo},data-descripcion=${tarea.descripcion},data-estado=${tarea.estado},data-dificultad=${tarea.dificultad},data-prioridad=${tarea.prioridad},data-duracion=${tarea.duracion},data-fecha-limite=${tarea.fechaLimite},data-edit-action=@{/tareas/{id}/editar(id=${tarea.id})}">
-                                    <span th:text="${tarea.titulo}"></span>
-                                </a>
-                                <button type="button"
-                                        class="badge rounded-pill text-bg-light border small td-subtareas-badge td-subtareas-toggle"
-                                        aria-expanded="false"
-                                        title="Mostrar u ocultar subtareas"
-                                        th:with="prog=${progresoSubtareasPorTarea != null ? progresoSubtareasPorTarea.get(tarea.id) : null}"
-                                        th:attr="data-subtareas-badge-tarea-id=${tarea.id},data-subtareas-toggle-tarea-id=${tarea.id},data-tarea-titulo=${tarea.titulo}"
-                                        th:style="${prog == null or prog.total == 0} ? 'display:none;' : ''">
-                                    <i class="bi bi-list-check me-1"></i>
-                                    <span class="td-subtareas-badge-text"
-                                          th:text="${prog != null ? (prog.completadas + '/' + prog.total) : '0/0'}">0/0</span>
-                                    <i class="bi bi-chevron-down ms-1 td-subtareas-chevron"></i>
-                                </button>
+                                <div class="d-flex align-items-center gap-2 flex-wrap min-w-0 flex-grow-1">
+                                    <a class="text-decoration-none text-dark d-inline-flex align-items-center gap-2 text-break"
+                                       th:href="@{/tareas/{id}(id=${tarea.id})}"
+                                       data-bs-toggle="modal" data-bs-target="#modalDetalleTarea"
+                                       th:attr="data-id=${tarea.id},data-titulo=${tarea.titulo},data-descripcion=${tarea.descripcion},data-estado=${tarea.estado},data-dificultad=${tarea.dificultad},data-prioridad=${tarea.prioridad},data-duracion=${tarea.duracion},data-fecha-limite=${tarea.fechaLimite},data-edit-action=@{/tareas/{id}/editar(id=${tarea.id})}">
+                                        <span th:text="${tarea.titulo}"></span>
+                                    </a>
+                                    <button type="button"
+                                            class="badge rounded-pill text-bg-light border small td-subtareas-badge td-subtareas-toggle"
+                                            aria-expanded="false"
+                                            title="Mostrar u ocultar subtareas"
+                                            th:with="prog=${progresoSubtareasPorTarea != null ? progresoSubtareasPorTarea.get(tarea.id) : null}"
+                                            th:attr="data-subtareas-badge-tarea-id=${tarea.id},data-subtareas-toggle-tarea-id=${tarea.id},data-tarea-titulo=${tarea.titulo}"
+                                            th:style="${prog == null or prog.total == 0} ? 'display:none;' : ''">
+                                        <i class="bi bi-list-check me-1"></i>
+                                        <span class="td-subtareas-badge-text"
+                                              th:text="${prog != null ? (prog.completadas + '/' + prog.total) : '0/0'}">0/0</span>
+                                        <i class="bi bi-chevron-down ms-1 td-subtareas-chevron"></i>
+                                    </button>
+                                </div>
                             </div>
                         </td>
                         <td>
