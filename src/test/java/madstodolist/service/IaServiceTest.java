@@ -1,5 +1,6 @@
 package madstodolist.service;
 
+import madstodolist.dto.EquipoData;
 import madstodolist.dto.RespuestaCopilotoIaData;
 import madstodolist.dto.SubtareaData;
 import madstodolist.dto.SubtareaSugeridaData;
@@ -39,6 +40,9 @@ public class IaServiceTest {
 
     @Autowired
     private SubtareaService subtareaService;
+
+    @Autowired
+    private EquipoService equipoService;
 
     @MockBean
     private LlmProvider llmProvider;
@@ -307,5 +311,40 @@ public class IaServiceTest {
         assertThat(respEstado.getAccion()).isEqualTo("CAMBIAR_ESTADO");
         assertThat(respEstado.getTareasActualizadas()).hasSize(1);
         assertThat(tareaService.findById(activa.getId()).getEstado()).isEqualTo("Completada");
+    }
+
+    @Test
+    public void copilotoIncluyeTareasDeEquipoAsignadasEnRecomendacionesYCambioDeEstado() {
+        UsuarioData usuario = crearUsuario("equipo-ia@ua.es");
+        UsuarioData companero = crearUsuario("companero-ia@ua.es");
+        EquipoData equipo = equipoService.crearEquipo("Backend", usuario.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), companero.getId());
+
+        TareaData asignadaAlUsuario = tareaService.nuevaTareaEquipo(
+                equipo.getId(), usuario.getId(), "Revisar API pagos", "Pendiente", "Alta", "Critical", 45, usuario.getId());
+        TareaData asignadaAOtro = tareaService.nuevaTareaEquipo(
+                equipo.getId(), usuario.getId(), "Tarea del compañero", "Pendiente", "Alta", "Critical", 30, companero.getId());
+
+        when(llmProvider.generarJson(anyString(), anyString()))
+                .thenReturn("{\"esSolicitudValida\":true,\"accion\":\"RECOMENDAR\","
+                        + "\"mensaje\":\"Te recomiendo priorizar la revisión de la API de pagos del equipo Backend.\","
+                        + "\"tareasIds\":[" + asignadaAlUsuario.getId() + "," + asignadaAOtro.getId() + "]}");
+
+        RespuestaCopilotoIaData resp = iaService.procesarMensajeCopiloto(usuario.getId(), "¿Qué tengo urgente hoy?");
+
+        assertThat(resp.isAceptada()).isTrue();
+        assertThat(resp.getTareasRecomendadas())
+                .extracting(TareaData::getId)
+                .containsExactly(asignadaAlUsuario.getId());
+        assertThat(resp.getNombresEquipoPorId()).containsEntry(equipo.getId(), "Backend");
+
+        when(llmProvider.generarJson(anyString(), anyString()))
+                .thenReturn("{\"esSolicitudValida\":true,\"accion\":\"CAMBIAR_ESTADO\","
+                        + "\"mensaje\":\"He pasado la tarea de equipo a En progreso.\","
+                        + "\"nuevoEstado\":\"En progreso\",\"tareasIds\":[" + asignadaAlUsuario.getId() + "]}");
+
+        RespuestaCopilotoIaData respEstado = iaService.procesarMensajeCopiloto(usuario.getId(), "Pon en progreso revisar API pagos");
+        assertThat(respEstado.isAceptada()).isTrue();
+        assertThat(tareaService.findById(asignadaAlUsuario.getId()).getEstado()).isEqualTo("En progreso");
     }
 }

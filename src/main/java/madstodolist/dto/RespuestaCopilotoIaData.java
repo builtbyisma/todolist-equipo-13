@@ -2,7 +2,9 @@ package madstodolist.dto;
 
 import java.io.Serializable;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 public class RespuestaCopilotoIaData implements Serializable {
 
@@ -11,10 +13,13 @@ public class RespuestaCopilotoIaData implements Serializable {
     private boolean aceptada;
     private String accion;
     private String mensaje;
+    private boolean requiereConfirmacion;
     private List<TareaCreadaIaData> tareasCreadas = new ArrayList<>();
     private List<TareaData> tareasRecomendadas = new ArrayList<>();
     private List<TareaData> tareasActualizadas = new ArrayList<>();
     private List<TareaData> tareasEliminadas = new ArrayList<>();
+    private List<TareaData> tareasPendientesEliminar = new ArrayList<>();
+    private Map<Long, String> nombresEquipoPorId = new LinkedHashMap<>();
 
     public RespuestaCopilotoIaData() {
     }
@@ -79,5 +84,29 @@ public class RespuestaCopilotoIaData implements Serializable {
 
     public void setTareasEliminadas(List<TareaData> tareasEliminadas) {
         this.tareasEliminadas = tareasEliminadas != null ? tareasEliminadas : new ArrayList<>();
+    }
+
+    public boolean isRequiereConfirmacion() {
+        return requiereConfirmacion;
+    }
+
+    public void setRequiereConfirmacion(boolean requiereConfirmacion) {
+        this.requiereConfirmacion = requiereConfirmacion;
+    }
+
+    public List<TareaData> getTareasPendientesEliminar() {
+        return tareasPendientesEliminar;
+    }
+
+    public void setTareasPendientesEliminar(List<TareaData> tareasPendientesEliminar) {
+        this.tareasPendientesEliminar = tareasPendientesEliminar != null ? tareasPendientesEliminar : new ArrayList<>();
+    }
+
+    public Map<Long, String> getNombresEquipoPorId() {
+        return nombresEquipoPorId;
+    }
+
+    public void setNombresEquipoPorId(Map<Long, String> nombresEquipoPorId) {
+        this.nombresEquipoPorId = nombresEquipoPorId != null ? nombresEquipoPorId : new LinkedHashMap<>();
     }
 }

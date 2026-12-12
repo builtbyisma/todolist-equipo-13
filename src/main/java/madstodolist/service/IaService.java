@@ -2,6 +2,7 @@ package madstodolist.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import madstodolist.dto.EquipoData;
 import madstodolist.dto.RespuestaCopilotoIaData;
 import madstodolist.dto.SubtareaData;
 import madstodolist.dto.SubtareaSugeridaData;
@@ -159,13 +160,23 @@ public class IaService {
             return new RespuestaCopilotoIaData(false, MENSAJE_GUARDRAIL_POR_DEFECTO, Collections.emptyList());
         }
 
-        List<TareaData> tareasActuales = tareaService.allTareasUsuario(idUsuario);
+        List<TareaData> tareasPersonales = tareaService.allTareasUsuario(idUsuario);
+        Map<EquipoData, List<TareaData>> tareasEquipoPorEquipo = tareaService.tareasEquipoAsignadasPorEquipo(idUsuario);
+
         Map<Long, TareaData> tareasPorId = new LinkedHashMap<>();
-        for (TareaData t : tareasActuales) {
+        Map<Long, String> nombresEquipoPorId = new LinkedHashMap<>();
+        for (TareaData t : tareasPersonales) {
             tareasPorId.put(t.getId(), t);
         }
+        for (Map.Entry<EquipoData, List<TareaData>> entry : tareasEquipoPorEquipo.entrySet()) {
+            EquipoData eq = entry.getKey();
+            nombresEquipoPorId.put(eq.getId(), eq.getNombre());
+            for (TareaData t : entry.getValue()) {
+                tareasPorId.put(t.getId(), t);
+            }
+        }
 
-        String userPrompt = construirPromptCopiloto(mensajeUsuario.trim(), tareasActuales);
+        String userPrompt = construirPromptCopiloto(mensajeUsuario.trim(), tareasPersonales, tareasEquipoPorEquipo);
         String jsonRespuesta = llmProvider.generarJson(SYSTEM_PROMPT_COPILOTO, userPrompt);
         JsonNode root = parsearJson(jsonRespuesta);
 
@@ -179,42 +190,63 @@ public class IaService {
         }
 
         if ("RECOMENDAR".equals(accion)) {
-            return ejecutarRecomendacion(root, mensajeModelo, mensajeUsuario.trim(), tareasPorId);
+            return ejecutarRecomendacion(root, mensajeModelo, mensajeUsuario.trim(), tareasPorId, nombresEquipoPorId);
         }
         if ("ELIMINAR_TAREAS".equals(accion)) {
             return ejecutarEliminacion(root, mensajeModelo, mensajeUsuario.trim(), tareasPorId);
         }
         if ("CAMBIAR_ESTADO".equals(accion)) {
-            return ejecutarCambioEstado(idUsuario, root, mensajeModelo, mensajeUsuario.trim(), tareasPorId);
+            return ejecutarCambioEstado(idUsuario, root, mensajeModelo, mensajeUsuario.trim(), tareasPorId, nombresEquipoPorId);
         }
 
         return ejecutarCreacionTareas(idUsuario, root, mensajeModelo, mensajeUsuario.trim());
     }
 
-    private String construirPromptCopiloto(String mensajeUsuario, List<TareaData> tareasActuales) {
+    private String construirPromptCopiloto(String mensajeUsuario, List<TareaData> tareasPersonales,
+                                           Map<EquipoData, List<TareaData>> tareasEquipoPorEquipo) {
         StringBuilder sb = new StringBuilder();
         sb.append("Fecha actual: ").append(LocalDate.now()).append("\n");
-        sb.append("Tareas actuales del usuario:\n");
-        if (tareasActuales.isEmpty()) {
-            sb.append("(El usuario no tiene tareas todavía)\n");
+        sb.append("Tareas personales actuales del usuario:\n");
+        if (tareasPersonales.isEmpty()) {
+            sb.append("(Sin tareas personales)\n");
         } else {
-            int limite = Math.min(tareasActuales.size(), 30);
+            int limite = Math.min(tareasPersonales.size(), 25);
             for (int i = 0; i < limite; i++) {
-                TareaData t = tareasActuales.get(i);
-                sb.append("- [id=").append(t.getId()).append("] ")
-                        .append(t.getTitulo())
-                        .append(" | estado=").append(t.getEstado())
-                        .append(" | prioridad=").append(t.getPrioridad())
-                        .append(" | dificultad=").append(t.getDificultad())
-                        .append(" | duracion=").append(t.getDuracion() != null ? t.getDuracion() : 0).append("min");
-                if (t.getFechaLimite() != null) {
-                    sb.append(" | fechaLimite=").append(t.getFechaLimite());
+                appendLineaTareaPrompt(sb, tareasPersonales.get(i), null);
+            }
+        }
+        sb.append("Tareas de equipo asignadas al usuario (pueden recomendarse o cambiar de estado, NO eliminarse):\n");
+        if (tareasEquipoPorEquipo == null || tareasEquipoPorEquipo.isEmpty()) {
+            sb.append("(Sin tareas de equipo asignadas)\n");
+        } else {
+            int contadorEquipo = 0;
+            for (Map.Entry<EquipoData, List<TareaData>> entry : tareasEquipoPorEquipo.entrySet()) {
+                String nombreEquipo = entry.getKey().getNombre();
+                for (TareaData t : entry.getValue()) {
+                    if (contadorEquipo >= 20) break;
+                    appendLineaTareaPrompt(sb, t, nombreEquipo);
+                    contadorEquipo++;
                 }
-                sb.append("\n");
             }
         }
         sb.append("Mensaje del usuario: ").append(mensajeUsuario);
         return sb.toString();
+    }
+
+    private void appendLineaTareaPrompt(StringBuilder sb, TareaData t, String nombreEquipo) {
+        sb.append("- [id=").append(t.getId()).append("]");
+        if (nombreEquipo != null) {
+            sb.append(" [equipo=").append(nombreEquipo).append("]");
+        }
+        sb.append(" ").append(t.getTitulo())
+                .append(" | estado=").append(t.getEstado())
+                .append(" | prioridad=").append(t.getPrioridad())
+                .append(" | dificultad=").append(t.getDificultad())
+                .append(" | duracion=").append(t.getDuracion() != null ? t.getDuracion() : 0).append("min");
+        if (t.getFechaLimite() != null) {
+            sb.append(" | fechaLimite=").append(t.getFechaLimite());
+        }
+        sb.append("\n");
     }
 
     private String normalizarAccion(String accion) {
@@ -292,7 +324,8 @@ public class IaService {
     }
 
     private RespuestaCopilotoIaData ejecutarRecomendacion(JsonNode root, String mensajeModelo,
-                                                          String mensajeUsuario, Map<Long, TareaData> tareasPorId) {
+                                                          String mensajeUsuario, Map<Long, TareaData> tareasPorId,
+                                                          Map<Long, String> nombresEquipoPorId) {
         List<TareaData> recomendadas = resolverTareasPropiasPorIds(root.path("tareasIds"), tareasPorId);
         String fallback = recomendadas.isEmpty()
                 ? "Ahora mismo no tienes tareas pendientes que priorizar."
@@ -301,6 +334,7 @@ public class IaService {
         RespuestaCopilotoIaData respuesta = new RespuestaCopilotoIaData(true, mensajeFinal, Collections.emptyList());
         respuesta.setAccion("RECOMENDAR");
         respuesta.setTareasRecomendadas(recomendadas);
+        respuesta.setNombresEquipoPorId(nombresEquipoPorId);
         return respuesta;
     }
 
@@ -341,14 +375,19 @@ public class IaService {
     }
 
     private RespuestaCopilotoIaData ejecutarCambioEstado(Long idUsuario, JsonNode root, String mensajeModelo,
-                                                         String mensajeUsuario, Map<Long, TareaData> tareasPorId) {
+                                                         String mensajeUsuario, Map<Long, TareaData> tareasPorId,
+                                                         Map<Long, String> nombresEquipoPorId) {
         String nuevoEstado = normalizarEstado(root.path("nuevoEstado").asText(null));
         List<TareaData> objetivo = resolverTareasPropiasPorIds(root.path("tareasIds"), tareasPorId);
         List<TareaData> actualizadas = new ArrayList<>();
 
         if (nuevoEstado != null) {
             for (TareaData t : objetivo) {
-                actualizadas.add(tareaService.cambiarEstadoTarea(idUsuario, t.getId(), nuevoEstado));
+                if (t.getEquipoId() != null) {
+                    actualizadas.add(tareaService.cambiarEstadoTareaEquipo(t.getEquipoId(), idUsuario, t.getId(), nuevoEstado));
+                } else {
+                    actualizadas.add(tareaService.cambiarEstadoTarea(idUsuario, t.getId(), nuevoEstado));
+                }
             }
         }
 
@@ -362,6 +401,7 @@ public class IaService {
         RespuestaCopilotoIaData respuesta = new RespuestaCopilotoIaData(true, mensajeFinal, Collections.emptyList());
         respuesta.setAccion("CAMBIAR_ESTADO");
         respuesta.setTareasActualizadas(actualizadas);
+        respuesta.setNombresEquipoPorId(nombresEquipoPorId);
         return respuesta;
     }
 
