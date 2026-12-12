@@ -1,5 +1,6 @@
 package madstodolist.service;
 
+import madstodolist.dto.EquipoData;
 import madstodolist.dto.RespuestaCopilotoIaData;
 import madstodolist.dto.SubtareaData;
 import madstodolist.dto.SubtareaSugeridaData;
@@ -13,7 +14,11 @@ import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.test.context.jdbc.Sql;
 
 import java.time.LocalDate;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -39,6 +44,9 @@ public class IaServiceTest {
 
     @Autowired
     private SubtareaService subtareaService;
+
+    @Autowired
+    private EquipoService equipoService;
 
     @MockBean
     private LlmProvider llmProvider;
@@ -252,5 +260,120 @@ public class IaServiceTest {
                 .isInstanceOf(IaServiceException.class)
                 .hasMessageContaining("JSON");
         assertThat(tareaService.allTareasUsuario(usuario.getId())).isEmpty();
+    }
+
+    @Test
+    public void copilotoRecomiendaTareasPropiasEIgnoraIdsAjenos() {
+        UsuarioData usuario = crearUsuario("recomienda@ua.es");
+        UsuarioData otro = crearUsuario("otro-rec@ua.es");
+        TareaData urgente = tareaService.nuevaTareaUsuario(usuario.getId(), "Entregar práctica", "Pendiente", "Alta", "Critical", 45);
+        TareaData ajena = tareaService.nuevaTareaUsuario(otro.getId(), "Tarea secreta", "Pendiente", "Alta", "Critical", 30);
+
+        when(llmProvider.generarJson(anyString(), anyString()))
+                .thenReturn("{\"esSolicitudValida\":true,\"accion\":\"RECOMENDAR\","
+                        + "\"mensaje\":\"Te recomiendo empezar por la práctica crítica.\","
+                        + "\"tareasIds\":[" + urgente.getId() + "," + ajena.getId() + "]}");
+
+        RespuestaCopilotoIaData resp = iaService.procesarMensajeCopiloto(usuario.getId(), "¿Qué tarea hago ahora?");
+
+        assertThat(resp.isAceptada()).isTrue();
+        assertThat(resp.getAccion()).isEqualTo("RECOMENDAR");
+        assertThat(resp.getTareasRecomendadas())
+                .extracting(TareaData::getId)
+                .containsExactly(urgente.getId());
+    }
+
+    @Test
+    public void copilotoEliminaTareasCanceladasYActualizaEstadoSoloDelUsuarioAutenticado() {
+        UsuarioData usuario = crearUsuario("gestion-ia@ua.es");
+        UsuarioData otro = crearUsuario("otro-gest@ua.es");
+        TareaData activa = tareaService.nuevaTareaUsuario(usuario.getId(), "Estudiar redes", "Pendiente", "Alta", "High", 60);
+        TareaData cancelada1 = tareaService.nuevaTareaUsuario(usuario.getId(), "Plan viejo", "Cancelada", "Baja", "Low", 10);
+        TareaData canceladaAjena = tareaService.nuevaTareaUsuario(otro.getId(), "Cancelada de otro", "Cancelada", "Baja", "Low", 10);
+
+        when(llmProvider.generarJson(anyString(), anyString()))
+                .thenReturn("{\"esSolicitudValida\":true,\"accion\":\"ELIMINAR_TAREAS\","
+                        + "\"mensaje\":\"¡Listo! He eliminado tus tareas canceladas.\","
+                        + "\"filtroEstado\":\"Cancelada\",\"tareasIds\":[" + canceladaAjena.getId() + "]}");
+
+        RespuestaCopilotoIaData respBorrar = iaService.procesarMensajeCopiloto(usuario.getId(), "Borra mis tareas canceladas");
+
+        // Paso 1: pide confirmación sin borrar nada todavía
+        assertThat(respBorrar.isAceptada()).isTrue();
+        assertThat(respBorrar.getAccion()).isEqualTo("ELIMINAR_TAREAS");
+        assertThat(respBorrar.isRequiereConfirmacion()).isTrue();
+        assertThat(respBorrar.getTareasEliminadas()).isEmpty();
+        assertThat(respBorrar.getTareasPendientesEliminar()).extracting(TareaData::getId).containsExactly(cancelada1.getId());
+        assertThat(tareaService.allTareasUsuario(usuario.getId())).hasSize(2);
+
+        // Paso 2: al confirmar, borra solo la tarea propia (ignora el ID ajeno)
+        RespuestaCopilotoIaData respConfirmada = iaService.confirmarEliminacionTareasCopiloto(
+                usuario.getId(), Arrays.asList(cancelada1.getId(), canceladaAjena.getId()));
+        assertThat(respConfirmada.isAceptada()).isTrue();
+        assertThat(respConfirmada.getTareasEliminadas()).extracting(TareaData::getId).containsExactly(cancelada1.getId());
+        assertThat(tareaService.allTareasUsuario(usuario.getId())).extracting(TareaData::getId).containsExactly(activa.getId());
+        assertThat(tareaService.allTareasUsuario(otro.getId())).extracting(TareaData::getId).containsExactly(canceladaAjena.getId());
+
+        when(llmProvider.generarJson(anyString(), anyString()))
+                .thenReturn("{\"esSolicitudValida\":true,\"accion\":\"CAMBIAR_ESTADO\","
+                        + "\"mensaje\":\"He marcado tu tarea como completada.\","
+                        + "\"nuevoEstado\":\"Completada\",\"tareasIds\":[" + activa.getId() + "]}");
+
+        RespuestaCopilotoIaData respEstado = iaService.procesarMensajeCopiloto(usuario.getId(), "Marca estudiar redes como completada");
+
+        assertThat(respEstado.isAceptada()).isTrue();
+        assertThat(respEstado.getAccion()).isEqualTo("CAMBIAR_ESTADO");
+        assertThat(respEstado.getTareasActualizadas()).hasSize(1);
+        assertThat(tareaService.findById(activa.getId()).getEstado()).isEqualTo("Completada");
+    }
+
+    @Test
+    public void copilotoIncluyeTareasDeEquipoAsignadasEnRecomendacionesYCambioDeEstado() {
+        UsuarioData usuario = crearUsuario("equipo-ia@ua.es");
+        UsuarioData companero = crearUsuario("companero-ia@ua.es");
+        EquipoData equipo = equipoService.crearEquipo("Backend", usuario.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), companero.getId());
+
+        TareaData asignadaAlUsuario = tareaService.nuevaTareaEquipo(
+                equipo.getId(), usuario.getId(), "Revisar API pagos", "Pendiente", "Alta", "Critical", 45, usuario.getId());
+        TareaData asignadaAOtro = tareaService.nuevaTareaEquipo(
+                equipo.getId(), usuario.getId(), "Tarea del compañero", "Pendiente", "Alta", "Critical", 30, companero.getId());
+
+        when(llmProvider.generarJson(anyString(), anyString()))
+                .thenReturn("{\"esSolicitudValida\":true,\"accion\":\"RECOMENDAR\","
+                        + "\"mensaje\":\"Te recomiendo priorizar la revisión de la API de pagos del equipo Backend.\","
+                        + "\"tareasIds\":[" + asignadaAlUsuario.getId() + "," + asignadaAOtro.getId() + "]}");
+
+        RespuestaCopilotoIaData resp = iaService.procesarMensajeCopiloto(usuario.getId(), "¿Qué tengo urgente hoy?");
+
+        assertThat(resp.isAceptada()).isTrue();
+        assertThat(resp.getTareasRecomendadas())
+                .extracting(TareaData::getId)
+                .containsExactly(asignadaAlUsuario.getId());
+        assertThat(resp.getNombresEquipoPorId()).containsEntry(equipo.getId(), "Backend");
+
+        when(llmProvider.generarJson(anyString(), anyString()))
+                .thenReturn("{\"esSolicitudValida\":true,\"accion\":\"CAMBIAR_ESTADO\","
+                        + "\"mensaje\":\"He pasado la tarea de equipo a En progreso.\","
+                        + "\"nuevoEstado\":\"En progreso\",\"tareasIds\":[" + asignadaAlUsuario.getId() + "]}");
+
+        RespuestaCopilotoIaData respEstado = iaService.procesarMensajeCopiloto(usuario.getId(), "Pon en progreso revisar API pagos");
+        assertThat(respEstado.isAceptada()).isTrue();
+        assertThat(tareaService.findById(asignadaAlUsuario.getId()).getEstado()).isEqualTo("En progreso");
+    }
+
+    @Test
+    public void copilotoIncluyeHistorialRecienteEnElPromptDeContexto() {
+        UsuarioData usuario = crearUsuario("historial-ia@ua.es");
+        Map<String, String> turnoPrevio = new LinkedHashMap<>();
+        turnoPrevio.put("rol", "user");
+        turnoPrevio.put("texto", "Quiero organizar mi examen de redes");
+
+        when(llmProvider.generarJson(anyString(), anyString()))
+                .thenReturn("{\"esSolicitudValida\":true,\"accion\":\"RECOMENDAR\",\"mensaje\":\"Aquí tienes tu recomendación.\",\"tareasIds\":[]}");
+
+        iaService.procesarMensajeCopiloto(usuario.getId(), "¿Qué hago primero?", Collections.singletonList(turnoPrevio));
+
+        verify(llmProvider).generarJson(anyString(), contains("Quiero organizar mi examen de redes"));
     }
 }

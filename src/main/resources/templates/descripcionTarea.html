@@ -95,7 +95,16 @@
     <!-- Subtareas de la tarea principal -->
     <div class="td-card mt-4" id="subtareas">
         <div class="td-card-body p-4">
-            <h2 class="h5 mb-3">Subtareas</h2>
+            <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+                <h2 class="h5 mb-0">Subtareas</h2>
+                <button type="button" class="btn-ia" id="btnGenerarSubtareasIaDetalle"
+                        th:if="${puedeModificarSubtareas}"
+                        th:attr="data-tarea-id=${tareaDescripcion.id}">
+                    <i class="bi bi-stars"></i>
+                    <span>Generar subtareas con IA</span>
+                </button>
+            </div>
+            <div class="alert alert-danger py-2 small d-none" role="alert" id="errorSubtareasIaDetalle"></div>
             <div class="mb-3" id="progresoSubtareas" th:unless="${#lists.isEmpty(subtareas)}"
                  th:with="total=${#lists.size(subtareas)},
                           completadas=${#lists.size(subtareas.?[completada])},
@@ -205,5 +214,49 @@
 </main>
 
 <div th:replace="fragments :: javascript"></div>
+<script type="text/javascript">
+    document.addEventListener('DOMContentLoaded', function () {
+        var btnIaSub = document.getElementById('btnGenerarSubtareasIaDetalle');
+        var errIaSub = document.getElementById('errorSubtareasIaDetalle');
+        if (!btnIaSub) return;
+
+        btnIaSub.addEventListener('click', function () {
+            var tareaId = btnIaSub.getAttribute('data-tarea-id');
+            if (!tareaId) return;
+
+            if (errIaSub) {
+                errIaSub.textContent = '';
+                errIaSub.classList.add('d-none');
+            }
+            var originalHtml = btnIaSub.innerHTML;
+            btnIaSub.disabled = true;
+            btnIaSub.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span><span>Generando...</span>';
+
+            fetch('/ia/tareas/' + tareaId + '/subtareas/generar', {
+                method: 'POST',
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            })
+                .then(function (resp) {
+                    return resp.json().then(function (data) {
+                        return { ok: resp.ok, data: data };
+                    });
+                })
+                .then(function (res) {
+                    if (!res.ok) {
+                        throw new Error((res.data && res.data.error) || 'No se pudieron generar subtareas con IA.');
+                    }
+                    window.location.reload();
+                })
+                .catch(function (err) {
+                    if (errIaSub) {
+                        errIaSub.textContent = err.message || 'No se pudo conectar con el servicio de IA.';
+                        errIaSub.classList.remove('d-none');
+                    }
+                    btnIaSub.disabled = false;
+                    btnIaSub.innerHTML = originalHtml;
+                });
+        });
+    });
+</script>
 </body>
 </html>

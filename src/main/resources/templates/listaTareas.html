@@ -92,27 +92,33 @@
                     <tr class="fila-tarea"
                         th:classappend="${tarea.estado == 'Completada'} ? 'td-tarea-completada' : ''">
                         <td class="titulo-tarea fw-medium">
-                            <div class="d-inline-flex align-items-center gap-2 flex-wrap">
-                                <a class="text-decoration-none text-dark d-inline-flex align-items-center gap-2"
-                                   th:href="@{/tareas/{id}(id=${tarea.id})}"
-                                   data-bs-toggle="modal" data-bs-target="#modalDetalleTarea"
-                                   th:attr="data-id=${tarea.id},data-titulo=${tarea.titulo},data-descripcion=${tarea.descripcion},data-estado=${tarea.estado},data-dificultad=${tarea.dificultad},data-prioridad=${tarea.prioridad},data-duracion=${tarea.duracion},data-fecha-limite=${tarea.fechaLimite},data-edit-action=@{/tareas/{id}/editar(id=${tarea.id})}">
-                                    <i class="bi bi-check-circle-fill text-success flex-shrink-0"
-                                       th:if="${tarea.estado == 'Completada'}"></i>
-                                    <span th:text="${tarea.titulo}"></span>
-                                </a>
+                            <div class="d-flex align-items-center gap-2 flex-nowrap">
                                 <button type="button"
-                                        class="badge rounded-pill text-bg-light border small td-subtareas-badge td-subtareas-toggle"
-                                        aria-expanded="false"
-                                        title="Mostrar u ocultar subtareas"
-                                        th:with="prog=${progresoSubtareasPorTarea != null ? progresoSubtareasPorTarea.get(tarea.id) : null}"
-                                        th:attr="data-subtareas-badge-tarea-id=${tarea.id},data-subtareas-toggle-tarea-id=${tarea.id},data-tarea-titulo=${tarea.titulo}"
-                                        th:style="${prog == null or prog.total == 0} ? 'display:none;' : ''">
-                                    <i class="bi bi-list-check me-1"></i>
-                                    <span class="td-subtareas-badge-text"
-                                          th:text="${prog != null ? (prog.completadas + '/' + prog.total) : '0/0'}">0/0</span>
-                                    <i class="bi bi-chevron-down ms-1 td-subtareas-chevron"></i>
+                                        class="td-quick-complete-btn"
+                                        th:classappend="${tarea.estado == 'Completada'} ? 'is-completed' : ''"
+                                        th:attr="data-tarea-id=${tarea.id},data-estado=${tarea.estado},data-url=@{/tareas/{id}/estado(id=${tarea.id})},aria-label=${tarea.estado == 'Completada' ? 'Marcar como pendiente' : 'Marcar como completada'},title=${tarea.estado == 'Completada' ? 'Marcar como pendiente' : 'Marcar como completada'}">
+                                    <i class="bi bi-check-lg td-quick-complete-check" aria-hidden="true"></i>
                                 </button>
+                                <div class="d-flex align-items-center gap-2 flex-wrap min-w-0 flex-grow-1">
+                                    <a class="text-decoration-none text-dark d-inline-flex align-items-center gap-2 text-break"
+                                       th:href="@{/tareas/{id}(id=${tarea.id})}"
+                                       data-bs-toggle="modal" data-bs-target="#modalDetalleTarea"
+                                       th:attr="data-id=${tarea.id},data-titulo=${tarea.titulo},data-descripcion=${tarea.descripcion},data-estado=${tarea.estado},data-dificultad=${tarea.dificultad},data-prioridad=${tarea.prioridad},data-duracion=${tarea.duracion},data-fecha-limite=${tarea.fechaLimite},data-edit-action=@{/tareas/{id}/editar(id=${tarea.id})}">
+                                        <span th:text="${tarea.titulo}"></span>
+                                    </a>
+                                    <button type="button"
+                                            class="badge rounded-pill text-bg-light border small td-subtareas-badge td-subtareas-toggle"
+                                            aria-expanded="false"
+                                            title="Mostrar u ocultar subtareas"
+                                            th:with="prog=${progresoSubtareasPorTarea != null ? progresoSubtareasPorTarea.get(tarea.id) : null}"
+                                            th:attr="data-subtareas-badge-tarea-id=${tarea.id},data-subtareas-toggle-tarea-id=${tarea.id},data-tarea-titulo=${tarea.titulo}"
+                                            th:style="${prog == null or prog.total == 0} ? 'display:none;' : ''">
+                                        <i class="bi bi-list-check me-1"></i>
+                                        <span class="td-subtareas-badge-text"
+                                              th:text="${prog != null ? (prog.completadas + '/' + prog.total) : '0/0'}">0/0</span>
+                                        <i class="bi bi-chevron-down ms-1 td-subtareas-chevron"></i>
+                                    </button>
+                                </div>
                             </div>
                         </td>
                         <td>
@@ -396,9 +402,17 @@
                                placeholder="Ej. Preparar presentación" required type="text"/>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label" for="nuevaDescripcion">Descripción</label>
+                        <div class="d-flex align-items-center justify-content-between mb-1">
+                            <label class="form-label mb-0" for="nuevaDescripcion">Descripción</label>
+                            <button type="button" class="btn-ia td-btn-ia-descripcion" id="btnIaDescripcionModalNueva"
+                                    data-ia-titulo="nuevaTitulo" data-ia-descripcion="nuevaDescripcion" data-ia-error="iaErrorModalNueva">
+                                <i class="bi bi-stars"></i>
+                                <span>Generar con IA</span>
+                            </button>
+                        </div>
                         <textarea class="form-control" id="nuevaDescripcion" name="descripcion" rows="3" maxlength="2000"
                                   placeholder="Añade detalles, instrucciones o notas adicionales (opcional)"></textarea>
+                        <div class="alert alert-danger py-1 px-2 small mt-2 mb-0 d-none" role="alert" id="iaErrorModalNueva"></div>
                     </div>
                     <div class="row g-3 mb-3">
                         <div class="col-sm-4">
@@ -470,10 +484,18 @@
                         <input class="form-control" id="editarTitulo" name="titulo" required type="text"/>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label" for="editarDescripcion">Descripción</label>
+                        <div class="d-flex align-items-center justify-content-between mb-1">
+                            <label class="form-label mb-0" for="editarDescripcion">Descripción</label>
+                            <button type="button" class="btn-ia td-btn-ia-descripcion" id="btnIaDescripcionModalEditar"
+                                    data-ia-titulo="editarTitulo" data-ia-descripcion="editarDescripcion" data-ia-error="iaErrorModalEditar">
+                                <i class="bi bi-stars"></i>
+                                <span>Generar con IA</span>
+                            </button>
+                        </div>
                         <textarea class="form-control" id="editarDescripcion" name="descripcion" rows="3" maxlength="2000"
                                   placeholder="Añade detalles, instrucciones o notas adicionales (opcional)"></textarea>
                         <div class="form-text">Déjalo vacío para eliminar la descripción.</div>
+                        <div class="alert alert-danger py-1 px-2 small mt-2 mb-0 d-none" role="alert" id="iaErrorModalEditar"></div>
                     </div>
                     <div class="row g-3 mb-3">
                         <div class="col-sm-4">
@@ -593,10 +615,16 @@
                             <input class="form-control form-control-sm" id="modalNuevaSubtareaDescripcion"
                                    name="descripcion" placeholder="Descripción (opcional)" type="text"/>
                         </div>
-                        <button type="submit" class="btn btn-outline-primary btn-sm d-inline-flex align-items-center gap-1">
-                            <i class="bi bi-plus-lg"></i>
-                            <span>Añadir subtarea</span>
-                        </button>
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <button type="submit" class="btn btn-outline-primary btn-sm d-inline-flex align-items-center gap-1">
+                                <i class="bi bi-plus-lg"></i>
+                                <span>Añadir subtarea</span>
+                            </button>
+                            <button type="button" class="btn-ia" id="btnModalDetalleGenerarSubtareasIa">
+                                <i class="bi bi-stars"></i>
+                                <span>Generar con IA</span>
+                            </button>
+                        </div>
                     </form>
                 </div>
             </div>
@@ -652,10 +680,16 @@
                         <input class="form-control form-control-sm" id="modalGestionNuevaSubtareaDescripcion"
                                name="descripcion" placeholder="Descripción (opcional)" type="text"/>
                     </div>
-                    <button type="submit" class="btn btn-primary btn-sm d-inline-flex align-items-center gap-1">
-                        <i class="bi bi-plus-lg"></i>
-                        <span>Añadir subtarea</span>
-                    </button>
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <button type="submit" class="btn btn-primary btn-sm d-inline-flex align-items-center gap-1">
+                            <i class="bi bi-plus-lg"></i>
+                            <span>Añadir subtarea</span>
+                        </button>
+                        <button type="button" class="btn-ia" id="btnModalGestionGenerarSubtareasIa">
+                            <i class="bi bi-stars"></i>
+                            <span>Generar con IA</span>
+                        </button>
+                    </div>
                 </form>
             </div>
             <div class="modal-footer border-top px-4 py-3">
@@ -1337,6 +1371,64 @@
             });
         }
 
+        function generarSubtareasConIaEnModal(btn, tareaId, cfg) {
+            if (!btn || !tareaId) return;
+            var errEl = document.getElementById(cfg.errorId);
+            if (errEl) {
+                errEl.textContent = '';
+                errEl.classList.add('d-none');
+            }
+            var originalHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span><span>Generando...</span>';
+
+            fetch('/ia/tareas/' + tareaId + '/subtareas/generar', {
+                method: 'POST',
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            })
+                .then(function (resp) {
+                    return resp.json().then(function (data) {
+                        return { ok: resp.ok, data: data };
+                    });
+                })
+                .then(function (res) {
+                    if (!res.ok) {
+                        throw new Error((res.data && res.data.error) || 'No se pudieron generar subtareas con IA.');
+                    }
+                    renderSubtareasEnModal(tareaId, {
+                        subtareas: res.data.subtareas || [],
+                        progreso: res.data.progreso || { total: 0, completadas: 0, porcentaje: 0 },
+                        puedeModificar: true
+                    }, cfg);
+                })
+                .catch(function (err) {
+                    if (errEl) {
+                        errEl.textContent = err.message || 'No se pudo conectar con el servicio de IA.';
+                        errEl.classList.remove('d-none');
+                    }
+                })
+                .finally(function () {
+                    btn.disabled = false;
+                    btn.innerHTML = originalHtml;
+                });
+        }
+
+        var btnDetalleIaSub = document.getElementById('btnModalDetalleGenerarSubtareasIa');
+        if (btnDetalleIaSub) {
+            btnDetalleIaSub.addEventListener('click', function () {
+                if (!datosDetalleActual || !datosDetalleActual.id) return;
+                generarSubtareasConIaEnModal(btnDetalleIaSub, datosDetalleActual.id, modalDetalleCfg);
+            });
+        }
+
+        var btnGestionIaSub = document.getElementById('btnModalGestionGenerarSubtareasIa');
+        if (btnGestionIaSub) {
+            btnGestionIaSub.addEventListener('click', function () {
+                if (!tareaGestionSubtareasActualId) return;
+                generarSubtareasConIaEnModal(btnGestionIaSub, tareaGestionSubtareasActualId, modalGestionCfg);
+            });
+        }
+
         // Expansión inline animada de subtareas al pulsar la pill en la tabla
         function renderSubtareasInline(tareaId, data) {
             var panel = document.getElementById('subtareasInlinePanel-' + tareaId);
@@ -1570,6 +1662,74 @@
                 }
             });
         }
+
+        // Atajo circular en hover para marcar/desmarcar una tarea como completada desde la lista
+        document.addEventListener('click', function (event) {
+            var quickBtn = event.target.closest('.td-quick-complete-btn');
+            if (!quickBtn || quickBtn.disabled) return;
+            event.preventDefault();
+            event.stopPropagation();
+
+            var url = quickBtn.getAttribute('data-url');
+            var estadoActual = quickBtn.getAttribute('data-estado') || 'Pendiente';
+            var nuevoEstado = estadoActual === 'Completada' ? 'Pendiente' : 'Completada';
+            if (!url) return;
+
+            quickBtn.disabled = true;
+            var params = new URLSearchParams();
+            params.append('estado', nuevoEstado);
+
+            fetch(url, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: params.toString()
+            })
+                .then(function (resp) {
+                    if (!resp.ok) throw new Error('No se pudo actualizar el estado');
+                    return resp.json();
+                })
+                .then(function (tareaActualizada) {
+                    var estadoFinal = (tareaActualizada && tareaActualizada.estado) || nuevoEstado;
+                    var esCompletada = estadoFinal === 'Completada';
+                    var fila = quickBtn.closest('tr.fila-tarea');
+
+                    quickBtn.setAttribute('data-estado', estadoFinal);
+                    quickBtn.classList.toggle('is-completed', esCompletada);
+                    var label = esCompletada ? 'Marcar como pendiente' : 'Marcar como completada';
+                    quickBtn.setAttribute('title', label);
+                    quickBtn.setAttribute('aria-label', label);
+
+                    if (fila) {
+                        fila.classList.toggle('td-tarea-completada', esCompletada);
+                        var badge = fila.querySelector('.td-badge-estado');
+                        if (badge) {
+                            badge.textContent = estadoFinal;
+                            badge.classList.remove('td-estado-completada', 'td-estado-progreso', 'td-estado-cancelada', 'td-estado-pendiente');
+                            if (esCompletada) {
+                                badge.classList.add('td-estado-completada');
+                                badge.style.backgroundColor = '#39ff14';
+                                badge.style.color = '#111';
+                            } else {
+                                badge.classList.add('td-estado-pendiente');
+                                badge.style.backgroundColor = '#ccff00';
+                                badge.style.color = '#111';
+                            }
+                        }
+                        fila.querySelectorAll('[data-estado]').forEach(function (el) {
+                            el.setAttribute('data-estado', estadoFinal);
+                        });
+                    }
+                })
+                .catch(function () {
+                    // Si falla la petición AJAX, no rompemos el estado visual
+                })
+                .finally(function () {
+                    quickBtn.disabled = false;
+                });
+        });
     });
 </script>
 

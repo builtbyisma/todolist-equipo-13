@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="fragments :: head (titulo='Lumen · Asistente IA')"></head>
+
+<body>
+<nav th:replace="fragments :: menuUsuario(${usuario})"></nav>
+
+<main class="td-page td-lumen-page" th:attr="data-usuario-id=${usuario.id}">
+    <div class="td-lumen-layout" id="lumenLayout">
+        <!-- Panel de historial de conversaciones -->
+        <aside class="td-lumen-history" id="lumenHistoryPanel" aria-label="Historial de conversaciones">
+            <div class="td-lumen-history-head">
+                <span class="td-lumen-history-title">Historial</span>
+                <button type="button" class="btn btn-primary btn-sm d-inline-flex align-items-center gap-1 py-1 px-2"
+                        id="btnNuevaConversacion" title="Nueva conversación">
+                    <i class="bi bi-plus-lg"></i>
+                    <span>Nueva</span>
+                </button>
+            </div>
+            <div class="td-lumen-history-list" id="lumenHistoryList">
+                <div class="td-lumen-history-empty">Tus conversaciones aparecerán aquí.</div>
+            </div>
+        </aside>
+
+        <!-- Área principal del chat -->
+        <div class="td-lumen-shell" id="copilotoChat">
+            <!-- Fondo animado ambiental -->
+            <div class="td-lumen-ambient" aria-hidden="true">
+                <span class="td-lumen-blob td-lumen-blob-1"></span>
+                <span class="td-lumen-blob td-lumen-blob-2"></span>
+                <span class="td-lumen-blob td-lumen-blob-3"></span>
+            </div>
+
+            <!-- Cabecera minimalista -->
+            <header class="td-lumen-header">
+                <div class="d-flex align-items-center gap-2 min-w-0">
+                    <button type="button" class="btn btn-ghost btn-sm px-2" id="btnToggleHistory"
+                            title="Mostrar u ocultar historial" aria-label="Mostrar u ocultar historial">
+                        <i class="bi bi-layout-sidebar-inset"></i>
+                    </button>
+                    <div class="td-lumen-brand-icon" aria-hidden="true">
+                        <i class="bi bi-stars"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="d-flex align-items-center gap-2">
+                            <h1 class="h6 mb-0 fw-bold">Lumen</h1>
+                            <span class="td-lumen-status-pill">
+                                <span class="td-lumen-status-dot"></span>
+                                <span>Asistente IA</span>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+                <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                    <button type="button" class="btn btn-ghost btn-sm d-inline-flex align-items-center gap-1"
+                            id="btnNuevaConversacionHeader" title="Nueva conversación">
+                        <i class="bi bi-pencil-square"></i>
+                        <span class="d-none d-sm-inline">Nuevo chat</span>
+                    </button>
+                    <a class="btn btn-ghost btn-sm d-inline-flex align-items-center gap-1"
+                       th:href="@{/usuarios/{id}/tareas(id=${usuario.id})}">
+                        <i class="bi bi-list-task"></i>
+                        <span class="d-none d-sm-inline">Mis tareas</span>
+                    </a>
+                </div>
+            </header>
+
+            <!-- Área de conversación -->
+            <div class="td-lumen-feed" id="copilotoMensajes" aria-live="polite">
+                <div class="td-lumen-hero" id="lumenHero">
+                    <div class="td-lumen-orb" aria-hidden="true">
+                        <i class="bi bi-stars"></i>
+                    </div>
+                    <h2 class="td-lumen-hero-title">
+                        Hola, <span th:text="${usuario.nombre}">usuario</span>
+                    </h2>
+                    <p class="td-lumen-hero-sub">
+                        Pídeme crear y planificar tareas, recomendar qué hacer ahora o gestionar tus pendientes (completar, cambiar estado o limpiar canceladas).
+                    </p>
+                    <div class="td-lumen-scope-note">
+                        <i class="bi bi-shield-check"></i>
+                        <span>Especializado exclusivamente en gestionar y planificar tus tareas</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Barra de entrada flotante -->
+            <div class="td-lumen-composer-wrap">
+                <form class="td-lumen-composer" id="copilotoForm">
+                    <textarea class="td-lumen-input" id="copilotoInput" rows="1" maxlength="1500"
+                              placeholder="Describe una o varias tareas que quieras añadir..."
+                              aria-label="Mensaje para Lumen" required></textarea>
+                    <button class="td-lumen-send" type="submit" id="copilotoEnviarBtn"
+                            title="Enviar mensaje" aria-label="Enviar mensaje">
+                        <i class="bi bi-arrow-up"></i>
+                    </button>
+                </form>
+                <div class="td-lumen-composer-hint">
+                    <span>Enter para enviar · Shift + Enter para nueva línea</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<div th:replace="fragments :: javascript"></div>
+
+<script type="text/javascript">
+    document.addEventListener('DOMContentLoaded', function () {
+        var pageEl = document.querySelector('.td-lumen-page');
+        var usuarioId = pageEl ? (pageEl.getAttribute('data-usuario-id') || 'anon') : 'anon';
+        var STORAGE_KEY = 'td-lumen-conversaciones-u' + usuarioId;
+        var MAX_CONVERSACIONES = 30;
+
+        var layoutEl = document.getElementById('lumenLayout');
+        var historyListEl = document.getElementById('lumenHistoryList');
+        var btnToggleHistory = document.getElementById('btnToggleHistory');
+        var btnNuevaConv = document.getElementById('btnNuevaConversacion');
+        var btnNuevaConvHeader = document.getElementById('btnNuevaConversacionHeader');
+        var mensajesEl = document.getElementById('copilotoMensajes');
+        var heroEl = document.getElementById('lumenHero');
+        var formEl = document.getElementById('copilotoForm');
+        var inputEl = document.getElementById('copilotoInput');
+        var enviarBtn = document.getElementById('copilotoEnviarBtn');
+
+        var conversaciones = cargarConversaciones();
+        var conversacionActivaId = null;
+        var ocupado = false;
+
+        // En pantallas pequeñas el historial empieza colapsado
+        if (window.innerWidth < 992 && layoutEl) {
+            layoutEl.classList.add('is-history-collapsed');
+        }
+
+        function cargarConversaciones() {
+            try {
+                var raw = localStorage.getItem(STORAGE_KEY);
+                var parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function guardarConversaciones() {
+            try {
+                conversaciones.sort(function (a, b) { return (b.actualizado || 0) - (a.actualizado || 0); });
+                if (conversaciones.length > MAX_CONVERSACIONES) {
+                    conversaciones = conversaciones.slice(0, MAX_CONVERSACIONES);
+                }
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(conversaciones));
+            } catch (e) {
+                // Ignorar errores de cuota de localStorage
+            }
+        }
+
+        function obtenerConversacionActiva() {
+            if (!conversacionActivaId) return null;
+            for (var i = 0; i < conversaciones.length; i++) {
+                if (conversaciones[i].id === conversacionActivaId) return conversaciones[i];
+            }
+            return null;
+        }
+
+        function formatearFechaCorta(ts) {
+            if (!ts) return '';
+            var d = new Date(ts);
+            var hoy = new Date();
+            var esHoy = d.getDate() === hoy.getDate() && d.getMonth() === hoy.getMonth() && d.getFullYear() === hoy.getFullYear();
+            var hh = String(d.getHours()).padStart(2, '0');
+            var mm = String(d.getMinutes()).padStart(2, '0');
+            if (esHoy) return 'Hoy ' + hh + ':' + mm;
+            return d.toLocaleDateString('es-ES', { day: '2-digit', month: 'short' });
+        }
+
+        function renderHistorial() {
+            if (!historyListEl) return;
+            historyListEl.innerHTML = '';
+
+            if (conversaciones.length === 0) {
+                var empty = document.createElement('div');
+                empty.className = 'td-lumen-history-empty';
+                empty.textContent = 'Tus conversaciones aparecerán aquí.';
+                historyListEl.appendChild(empty);
+                return;
+            }
+
+            conversaciones.forEach(function (conv) {
+                var item = document.createElement('div');
+                item.className = 'td-lumen-history-item' + (conv.id === conversacionActivaId ? ' is-active' : '');
+                item.setAttribute('role', 'button');
+                item.setAttribute('tabindex', '0');
+
+                var icon = document.createElement('i');
+                icon.className = 'bi bi-chat-left-text flex-shrink-0 small';
+                item.appendChild(icon);
+
+                var body = document.createElement('div');
+                body.className = 'td-lumen-history-item-body';
+                var title = document.createElement('div');
+                title.className = 'td-lumen-history-item-title';
+                title.textContent = conv.titulo || 'Conversación';
+                var meta = document.createElement('div');
+                meta.className = 'td-lumen-history-item-meta';
+                meta.textContent = formatearFechaCorta(conv.actualizado);
+                body.appendChild(title);
+                body.appendChild(meta);
+                item.appendChild(body);
+
+                var delBtn = document.createElement('button');
+                delBtn.type = 'button';
+                delBtn.className = 'td-lumen-history-del';
+                delBtn.title = 'Eliminar conversación';
+                delBtn.setAttribute('aria-label', 'Eliminar conversación');
+                delBtn.innerHTML = '<i class="bi bi-trash"></i>';
+                delBtn.addEventListener('click', function (ev) {
+                    ev.stopPropagation();
+                    eliminarConversacion(conv.id);
+                });
+                item.appendChild(delBtn);
+
+                item.addEventListener('click', function () {
+                    seleccionarConversacion(conv.id);
+                    if (window.innerWidth < 992 && layoutEl) {
+                        layoutEl.classList.add('is-history-collapsed');
+                    }
+                });
+                item.addEventListener('keydown', function (ev) {
+                    if (ev.key === 'Enter' || ev.key === ' ') {
+                        ev.preventDefault();
+                        seleccionarConversacion(conv.id);
+                    }
+                });
+
+                historyListEl.appendChild(item);
+            });
+        }
+
+        function limpiarMensajesDom() {
+            var nodos = Array.prototype.slice.call(mensajesEl.children);
+            nodos.forEach(function (n) {
+                if (n !== heroEl) n.remove();
+            });
+        }
+
+        function nuevaConversacion() {
+            conversacionActivaId = null;
+            limpiarMensajesDom();
+            if (heroEl) heroEl.classList.remove('d-none');
+            renderHistorial();
+            inputEl.focus();
+        }
+
+        function seleccionarConversacion(id) {
+            conversacionActivaId = id;
+            var conv = obtenerConversacionActiva();
+            limpiarMensajesDom();
+            if (!conv || !conv.mensajes || conv.mensajes.length === 0) {
+                if (heroEl) heroEl.classList.remove('d-none');
+                renderHistorial();
+                return;
+            }
+            if (heroEl) heroEl.classList.add('d-none');
+            conv.mensajes.forEach(function (msg, idx) {
+                if (msg.rol === 'user') {
+                    crearBurbujaUsuario(msg.texto);
+                } else {
+                    crearBurbujaAsistente(msg.datos || { mensaje: msg.texto }, msg.tipo || 'ok', idx);
+                }
+            });
+            renderHistorial();
+            scrollAlFinal();
+        }
+
+        function eliminarConversacion(id) {
+            conversaciones = conversaciones.filter(function (c) { return c.id !== id; });
+            guardarConversaciones();
+            if (conversacionActivaId === id) {
+                if (conversaciones.length > 0) {
+                    seleccionarConversacion(conversaciones[0].id);
+                } else {
+                    nuevaConversacion();
+                }
+            } else {
+                renderHistorial();
+            }
+        }
+
+        function asegurarConversacionActiva(primerMensaje) {
+            var conv = obtenerConversacionActiva();
+            if (!conv) {
+                var titulo = primerMensaje.length > 42 ? primerMensaje.substring(0, 42).trim() + '…' : primerMensaje;
+                conv = {
+                    id: 'conv-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+                    titulo: titulo,
+                    actualizado: Date.now(),
+                    mensajes: []
+                };
+                conversaciones.unshift(conv);
+                conversacionActivaId = conv.id;
+            }
+            conv.actualizado = Date.now();
+            return conv;
+        }
+
+        function obtenerHistorialParaBackend(conv) {
+            if (!conv || !conv.mensajes || conv.mensajes.length === 0) return [];
+            return conv.mensajes.slice(-6).map(function (m) {
+                return {
+                    rol: m.rol === 'user' ? 'user' : 'assistant',
+                    texto: m.rol === 'user' ? (m.texto || '') : ((m.datos && m.datos.mensaje) || m.texto || '')
+                };
+            });
+        }
+
+        function ajustarAlturaInput() {
+            inputEl.style.height = 'auto';
+            var nueva = Math.min(inputEl.scrollHeight, 140);
+            inputEl.style.height = nueva + 'px';
+        }
+
+        function ocultarHero() {
+            if (heroEl && !heroEl.classList.contains('d-none')) {
+                heroEl.classList.add('d-none');
+            }
+        }
+
+        function scrollAlFinal() {
+            mensajesEl.scrollTop = mensajesEl.scrollHeight;
+        }
+
+        function crearAvatarLumen() {
+            var av = document.createElement('div');
+            av.className = 'td-lumen-avatar';
+            av.setAttribute('aria-hidden', 'true');
+            av.innerHTML = '<i class="bi bi-stars"></i>';
+            return av;
+        }
+
+        function crearBurbujaUsuario(texto) {
+            ocultarHero();
+            var row = document.createElement('div');
+            row.className = 'td-lumen-msg td-lumen-msg-user';
+            var bubble = document.createElement('div');
+            bubble.className = 'td-lumen-bubble-user';
+            bubble.textContent = texto;
+            row.appendChild(bubble);
+            mensajesEl.appendChild(row);
+            scrollAlFinal();
+        }
+
+        function crearBurbujaCargando() {
+            var row = document.createElement('div');
+            row.className = 'td-lumen-msg td-lumen-msg-assistant';
+            row.appendChild(crearAvatarLumen());
+
+            var bubble = document.createElement('div');
+            bubble.className = 'td-lumen-bubble-assistant td-lumen-thinking';
+            bubble.innerHTML = '<span class="td-lumen-dots" aria-hidden="true"><span></span><span></span><span></span></span>'
+                + '<span class="text-muted small">Organizando tus tareas...</span>';
+            row.appendChild(bubble);
+            mensajesEl.appendChild(row);
+            scrollAlFinal();
+            return row;
+        }
+
+        function crearBadgeMeta(icono, texto) {
+            var span = document.createElement('span');
+            span.className = 'td-lumen-meta-pill';
+            var i = document.createElement('i');
+            i.className = 'bi ' + icono;
+            span.appendChild(i);
+            span.appendChild(document.createTextNode(texto));
+            return span;
+        }
+
+        function crearBurbujaAsistente(datos, tipo, msgIndex) {
+            var row = document.createElement('div');
+            row.className = 'td-lumen-msg td-lumen-msg-assistant';
+            row.appendChild(crearAvatarLumen());
+
+            var contentWrap = document.createElement('div');
+            contentWrap.className = 'td-lumen-assistant-body';
+
+            var bubble = document.createElement('div');
+            bubble.className = 'td-lumen-bubble-assistant';
+            var requiereConf = !!datos.requiereConfirmacion && datos.tareasPendientesEliminar && datos.tareasPendientesEliminar.length > 0;
+            if (tipo === 'guardrail' || requiereConf) {
+                bubble.classList.add('is-guardrail');
+            } else if (tipo === 'error') {
+                bubble.classList.add('is-error');
+            }
+
+            var header = document.createElement('div');
+            header.className = 'd-flex align-items-start gap-2';
+            var icon = document.createElement('i');
+            icon.className = (tipo === 'guardrail' || requiereConf)
+                ? 'bi bi-shield-exclamation text-warning mt-1 flex-shrink-0'
+                : (tipo === 'error' ? 'bi bi-exclamation-circle text-danger mt-1 flex-shrink-0' : 'bi bi-check-circle-fill text-success mt-1 flex-shrink-0');
+            var textDiv = document.createElement('div');
+            textDiv.textContent = datos.mensaje || '';
+            header.appendChild(icon);
+            header.appendChild(textDiv);
+            bubble.appendChild(header);
+            contentWrap.appendChild(bubble);
+
+            if (datos.tareasCreadas && datos.tareasCreadas.length > 0) {
+                var list = document.createElement('div');
+                list.className = 'td-lumen-task-grid';
+
+                datos.tareasCreadas.forEach(function (item) {
+                    var tarea = item.tarea || {};
+                    var subtareas = item.subtareas || [];
+
+                    var card = document.createElement('div');
+                    card.className = 'td-lumen-task-card';
+
+                    var top = document.createElement('div');
+                    top.className = 'd-flex justify-content-between align-items-start gap-2 mb-1';
+
+                    var titleLink = document.createElement('a');
+                    titleLink.className = 'td-lumen-task-title';
+                    titleLink.href = '/tareas/' + tarea.id + '?origen=mis-tareas';
+                    titleLink.textContent = tarea.titulo || 'Tarea sin título';
+                    top.appendChild(titleLink);
+
+                    var openBtn = document.createElement('a');
+                    openBtn.className = 'td-lumen-task-link flex-shrink-0';
+                    openBtn.href = '/tareas/' + tarea.id + '?origen=mis-tareas';
+                    openBtn.innerHTML = 'Abrir <i class="bi bi-arrow-up-right"></i>';
+                    top.appendChild(openBtn);
+                    card.appendChild(top);
+
+                    if (tarea.descripcion) {
+                        var desc = document.createElement('p');
+                        desc.className = 'small text-muted mb-2';
+                        desc.textContent = tarea.descripcion;
+                        card.appendChild(desc);
+                    }
+
+                    var meta = document.createElement('div');
+                    meta.className = 'd-flex flex-wrap gap-1 mb-2';
+                    if (tarea.prioridad) meta.appendChild(crearBadgeMeta('bi-flag', tarea.prioridad));
+                    if (tarea.dificultad) meta.appendChild(crearBadgeMeta('bi-bar-chart', tarea.dificultad));
+                    if (tarea.duracion && tarea.duracion > 0) meta.appendChild(crearBadgeMeta('bi-clock', tarea.duracion + ' min'));
+                    if (tarea.fechaLimite) meta.appendChild(crearBadgeMeta('bi-calendar-event', tarea.fechaLimite));
+                    card.appendChild(meta);
+
+                    if (subtareas.length > 0) {
+                        var subWrap = document.createElement('div');
+                        subWrap.className = 'td-lumen-subtasks';
+                        var subLabel = document.createElement('div');
+                        subLabel.className = 'td-lumen-subtasks-label';
+                        subLabel.textContent = subtareas.length === 1
+                            ? '1 subtarea creada'
+                            : (subtareas.length + ' subtareas creadas');
+                        subWrap.appendChild(subLabel);
+
+                        var ul = document.createElement('ul');
+                        ul.className = 'list-unstyled mb-0';
+                        subtareas.forEach(function (sub) {
+                            var li = document.createElement('li');
+                            li.className = 'td-lumen-subtask-item';
+                            var ci = document.createElement('i');
+                            ci.className = 'bi bi-circle';
+                            var span = document.createElement('span');
+                            span.textContent = sub.titulo + (sub.descripcion ? ' — ' + sub.descripcion : '');
+                            li.appendChild(ci);
+                            li.appendChild(span);
+                            ul.appendChild(li);
+                        });
+                        subWrap.appendChild(ul);
+                        card.appendChild(subWrap);
+                    }
+
+                    list.appendChild(card);
+                });
+
+                contentWrap.appendChild(list);
+            }
+
+            var nombresEquipo = datos.nombresEquipoPorId || {};
+
+            if (datos.tareasRecomendadas && datos.tareasRecomendadas.length > 0) {
+                contentWrap.appendChild(crearListaTarjetasSimples(datos.tareasRecomendadas, 'normal', nombresEquipo));
+            }
+
+            if (datos.tareasActualizadas && datos.tareasActualizadas.length > 0) {
+                contentWrap.appendChild(crearListaTarjetasSimples(datos.tareasActualizadas, 'normal', nombresEquipo));
+            }
+
+            if (requiereConf) {
+                contentWrap.appendChild(crearListaTarjetasSimples(datos.tareasPendientesEliminar, 'pendiente-eliminar', nombresEquipo));
+
+                var accionesWrap = document.createElement('div');
+                accionesWrap.className = 'd-flex flex-wrap align-items-center gap-2';
+
+                var btnConfirmar = document.createElement('button');
+                btnConfirmar.type = 'button';
+                btnConfirmar.className = 'btn btn-danger btn-sm d-inline-flex align-items-center gap-1';
+                btnConfirmar.innerHTML = '<i class="bi bi-trash"></i><span>Confirmar eliminación (' + datos.tareasPendientesEliminar.length + ')</span>';
+
+                var btnCancelar = document.createElement('button');
+                btnCancelar.type = 'button';
+                btnCancelar.className = 'btn btn-ghost btn-sm';
+                btnCancelar.textContent = 'Cancelar';
+
+                var idsPendientes = datos.tareasPendientesEliminar.map(function (t) { return t.id; });
+
+                function marcarConfirmacionResuelta() {
+                    var convActual = obtenerConversacionActiva();
+                    if (convActual && typeof msgIndex === 'number' && convActual.mensajes[msgIndex] && convActual.mensajes[msgIndex].datos) {
+                        convActual.mensajes[msgIndex].datos.requiereConfirmacion = false;
+                        guardarConversaciones();
+                    }
+                }
+
+                btnConfirmar.addEventListener('click', function () {
+                    btnConfirmar.disabled = true;
+                    btnCancelar.disabled = true;
+                    btnConfirmar.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span><span>Eliminando...</span>';
+
+                    fetch('/ia/copiloto/confirmar-eliminacion', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest'
+                        },
+                        body: JSON.stringify({ tareasIds: idsPendientes })
+                    })
+                        .then(function (resp) {
+                            return resp.json().then(function (data) {
+                                return { ok: resp.ok, data: data };
+                            });
+                        })
+                        .then(function (res) {
+                            accionesWrap.remove();
+                            marcarConfirmacionResuelta();
+                            if (!res.ok) {
+                                registrarYMostrarAsistente({
+                                    mensaje: (res.data && res.data.error) || 'No se pudieron eliminar las tareas.'
+                                }, 'error');
+                                return;
+                            }
+                            registrarYMostrarAsistente(res.data, 'ok');
+                        })
+                        .catch(function () {
+                            accionesWrap.remove();
+                            marcarConfirmacionResuelta();
+                            registrarYMostrarAsistente({
+                                mensaje: 'Error de comunicación al confirmar la eliminación.'
+                            }, 'error');
+                        });
+                });
+
+                btnCancelar.addEventListener('click', function () {
+                    accionesWrap.remove();
+                    marcarConfirmacionResuelta();
+                    registrarYMostrarAsistente({
+                        mensaje: 'Eliminación cancelada. No se ha borrado ninguna tarea.'
+                    }, 'guardrail');
+                });
+
+                accionesWrap.appendChild(btnConfirmar);
+                accionesWrap.appendChild(btnCancelar);
+                contentWrap.appendChild(accionesWrap);
+            }
+
+            if (datos.tareasEliminadas && datos.tareasEliminadas.length > 0) {
+                contentWrap.appendChild(crearListaTarjetasSimples(datos.tareasEliminadas, 'eliminada', nombresEquipo));
+            }
+
+            row.appendChild(contentWrap);
+            mensajesEl.appendChild(row);
+            scrollAlFinal();
+        }
+
+        function registrarYMostrarAsistente(datos, tipo) {
+            var conv = obtenerConversacionActiva();
+            var idx = -1;
+            if (conv) {
+                conv.mensajes.push({ rol: 'assistant', tipo: tipo, datos: datos });
+                conv.actualizado = Date.now();
+                idx = conv.mensajes.length - 1;
+                guardarConversaciones();
+                renderHistorial();
+            }
+            crearBurbujaAsistente(datos, tipo, idx);
+        }
+
+        function crearListaTarjetasSimples(tareas, modo, nombresEquipo) {
+            var list = document.createElement('div');
+            list.className = 'td-lumen-task-grid';
+
+            tareas.forEach(function (tarea) {
+                var card = document.createElement('div');
+                card.className = 'td-lumen-task-card';
+                if (modo === 'eliminada') {
+                    card.style.borderLeftColor = 'var(--td-danger)';
+                    card.style.opacity = '0.85';
+                } else if (modo === 'pendiente-eliminar') {
+                    card.style.borderLeftColor = '#f59e0b';
+                }
+
+                var top = document.createElement('div');
+                top.className = 'd-flex justify-content-between align-items-start gap-2 mb-1';
+
+                if (modo === 'eliminada') {
+                    var titleSpan = document.createElement('span');
+                    titleSpan.className = 'td-lumen-task-title text-decoration-line-through text-muted';
+                    titleSpan.textContent = tarea.titulo || 'Tarea eliminada';
+                    top.appendChild(titleSpan);
+
+                    var delBadge = document.createElement('span');
+                    delBadge.className = 'small text-danger fw-semibold flex-shrink-0';
+                    delBadge.innerHTML = '<i class="bi bi-trash me-1"></i>Eliminada';
+                    top.appendChild(delBadge);
+                } else {
+                    var titleLink = document.createElement('a');
+                    titleLink.className = 'td-lumen-task-title';
+                    titleLink.href = '/tareas/' + tarea.id + '?origen=mis-tareas';
+                    titleLink.textContent = tarea.titulo || 'Tarea';
+                    top.appendChild(titleLink);
+
+                    if (modo === 'pendiente-eliminar') {
+                        var warnBadge = document.createElement('span');
+                        warnBadge.className = 'small text-warning fw-semibold flex-shrink-0';
+                        warnBadge.innerHTML = '<i class="bi bi-exclamation-triangle me-1"></i>Se eliminará';
+                        top.appendChild(warnBadge);
+                    } else {
+                        var openBtn = document.createElement('a');
+                        openBtn.className = 'td-lumen-task-link flex-shrink-0';
+                        openBtn.href = '/tareas/' + tarea.id + '?origen=mis-tareas';
+                        openBtn.innerHTML = 'Abrir <i class="bi bi-arrow-up-right"></i>';
+                        top.appendChild(openBtn);
+                    }
+                }
+                card.appendChild(top);
+
+                var meta = document.createElement('div');
+                meta.className = 'd-flex flex-wrap gap-1';
+                if (tarea.equipoId) {
+                    var nombreEq = (nombresEquipo && nombresEquipo[tarea.equipoId]) ? nombresEquipo[tarea.equipoId] : 'Equipo';
+                    meta.appendChild(crearBadgeMeta('bi-people', nombreEq));
+                }
+                if (tarea.estado) meta.appendChild(crearBadgeMeta('bi-circle-half', tarea.estado));
+                if (tarea.prioridad) meta.appendChild(crearBadgeMeta('bi-flag', tarea.prioridad));
+                if (tarea.duracion && tarea.duracion > 0) meta.appendChild(crearBadgeMeta('bi-clock', tarea.duracion + ' min'));
+                if (tarea.fechaLimite) meta.appendChild(crearBadgeMeta('bi-calendar-event', tarea.fechaLimite));
+                card.appendChild(meta);
+
+                list.appendChild(card);
+            });
+
+            return list;
+        }
+
+        function enviarMensaje(texto) {
+            var limpio = (texto || '').trim();
+            if (!limpio || ocupado) return;
+
+            ocupado = true;
+            inputEl.value = '';
+            ajustarAlturaInput();
+            inputEl.disabled = true;
+            enviarBtn.disabled = true;
+
+            var conv = asegurarConversacionActiva(limpio);
+            var historialPrevio = obtenerHistorialParaBackend(conv);
+            conv.mensajes.push({ rol: 'user', texto: limpio });
+            guardarConversaciones();
+            renderHistorial();
+
+            crearBurbujaUsuario(limpio);
+            var loadingRow = crearBurbujaCargando();
+
+            fetch('/ia/copiloto/mensaje', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: JSON.stringify({
+                    mensaje: limpio,
+                    historial: historialPrevio
+                })
+            })
+                .then(function (resp) {
+                    return resp.json().then(function (data) {
+                        return { ok: resp.ok, data: data };
+                    });
+                })
+                .then(function (res) {
+                    loadingRow.remove();
+                    if (!res.ok) {
+                        registrarYMostrarAsistente({
+                            mensaje: (res.data && res.data.error) || 'No se pudo procesar tu solicitud en este momento.'
+                        }, 'error');
+                        return;
+                    }
+                    if (res.data.aceptada) {
+                        registrarYMostrarAsistente(res.data, 'ok');
+                    } else {
+                        registrarYMostrarAsistente(res.data, 'guardrail');
+                    }
+                })
+                .catch(function () {
+                    loadingRow.remove();
+                    registrarYMostrarAsistente({
+                        mensaje: 'No se pudo completar la petición ahora mismo. Inténtalo de nuevo en unos momentos.'
+                    }, 'error');
+                })
+                .finally(function () {
+                    ocupado = false;
+                    inputEl.disabled = false;
+                    enviarBtn.disabled = false;
+                    inputEl.focus();
+                });
+        }
+
+        if (btnToggleHistory && layoutEl) {
+            btnToggleHistory.addEventListener('click', function () {
+                layoutEl.classList.toggle('is-history-collapsed');
+            });
+        }
+
+        if (btnNuevaConv) {
+            btnNuevaConv.addEventListener('click', nuevaConversacion);
+        }
+        if (btnNuevaConvHeader) {
+            btnNuevaConvHeader.addEventListener('click', nuevaConversacion);
+        }
+
+        formEl.addEventListener('submit', function (e) {
+            e.preventDefault();
+            enviarMensaje(inputEl.value);
+        });
+
+        inputEl.addEventListener('input', ajustarAlturaInput);
+
+        inputEl.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                enviarMensaje(inputEl.value);
+            }
+        });
+
+        // Al entrar, renderizar historial (empezamos en un chat nuevo limpio o podemos elegir cualquiera del historial)
+        renderHistorial();
+    });
+</script>
+</body>
+</html>
