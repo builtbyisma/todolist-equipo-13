@@ -272,4 +272,82 @@ public class PomodoroWebTest {
                 .andExpect(jsonPath("$.segundosRestantes").value(899))
                 .andExpect(jsonPath("$.cambioSesion").value(false));
     }
+
+    @Test
+    public void sinUsuarioLogeadoNoPermiteAbrirNiControlarElTemporizador() throws Exception {
+        mockMvc.perform(get("/pomodoro"))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(post("/pomodoro/iniciar")
+                        .header("X-Requested-With", "XMLHttpRequest"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    public void reanudarUnaSesionPausadaContinuaLaCuentaAtras() throws Exception {
+        UsuarioData usuario = registrarUsuario();
+        String ruta = "/usuarios/" + usuario.getId() + "/pomodoro";
+        MockHttpSession session = new MockHttpSession();
+
+        mockMvc.perform(post(ruta + "/iniciar")
+                        .session(session)
+                        .header("X-Requested-With", "XMLHttpRequest"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post(ruta + "/tick")
+                        .session(session)
+                        .header("X-Requested-With", "XMLHttpRequest"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post(ruta + "/pausar")
+                        .session(session)
+                        .header("X-Requested-With", "XMLHttpRequest"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.enMarcha").value(false));
+
+        mockMvc.perform(post(ruta + "/reanudar")
+                        .session(session)
+                        .header("X-Requested-With", "XMLHttpRequest"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.enMarcha").value(true));
+
+        mockMvc.perform(post(ruta + "/tick")
+                        .session(session)
+                        .header("X-Requested-With", "XMLHttpRequest"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.segundosRestantes").value(1498));
+    }
+
+    @Test
+    public void finalizarDescansoLargoVuelveATrabajoSinAlterarSesionesCompletadas() throws Exception {
+        UsuarioData usuario = registrarUsuario();
+        String ruta = "/usuarios/" + usuario.getId() + "/pomodoro";
+        MockHttpSession session = new MockHttpSession();
+
+        PomodoroTimer temporizador = new PomodoroTimer();
+        for (int i = 0; i < 4; i++) {
+            temporizador.completarPeriodo();
+            if (i < 3) {
+                temporizador.completarPeriodo();
+            }
+        }
+        session.setAttribute("pomodoroTimer", temporizador);
+
+        mockMvc.perform(post(ruta + "/finalizar")
+                        .session(session)
+                        .header("X-Requested-With", "XMLHttpRequest"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.periodo").value("DESCANSO_LARGO"))
+                .andExpect(jsonPath("$.segundosRestantes").value(900))
+                .andExpect(jsonPath("$.sesionesCompletadas").value(4))
+                .andExpect(jsonPath("$.enMarcha").value(false));
+
+        temporizador.completarPeriodo();
+        session.setAttribute("pomodoroTimer", temporizador);
+
+        mockMvc.perform(get(ruta).session(session))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("25:00")))
+                .andExpect(content().string(containsString("Sesiones completadas: 4")));
+    }
 }
