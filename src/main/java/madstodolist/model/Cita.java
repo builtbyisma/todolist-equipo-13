@@ -1,20 +1,39 @@
 package madstodolist.model;
 
+import javax.persistence.*;
+import java.io.Serializable;
 import java.time.LocalDateTime;
+import java.util.Objects;
+import javax.validation.constraints.NotNull;
 
-public class Cita {
+@Entity
+@Table(name = "citas")
+public class Cita implements Serializable {
 
-    public static final String ESTADO_PENDIENTE = "Pendiente";
-    public static final String ESTADO_ACEPTADA = "Aceptada";
-    public static final String ESTADO_RECHAZADA = "Rechazada";
-    public static final String ESTADO_CANCELADA = "Cancelada";
+    public static final String ESTADO_PENDIENTE = "PENDIENTE";
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @NotNull
+    @ManyToOne
+    @JoinColumn(name = "remitente_id")
     private Usuario remitente;
+
+    @NotNull
+    @ManyToOne
+    @JoinColumn(name = "destinatario_id")
     private Usuario destinatario;
+
+    @NotNull
     private String motivo;
+
+    @NotNull
     private LocalDateTime fechaHora;
-    private String estado;
+
+    @NotNull
+    private String estado = ESTADO_PENDIENTE;
 
     public Cita() {}
 
@@ -23,7 +42,6 @@ public class Cita {
         this.destinatario = destinatario;
         this.motivo = motivo;
         this.fechaHora = fechaHora;
-        this.estado = ESTADO_PENDIENTE;
     }
 
     public Long getId() { return id; }
@@ -32,5 +50,20 @@ public class Cita {
     public String getMotivo() { return motivo; }
     public LocalDateTime getFechaHora() { return fechaHora; }
     public String getEstado() { return estado; }
-    public void setEstado(String estado) { this.estado = estado; }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof Cita)) return false;
+        Cita cita = (Cita) o;
+        if (id != null && cita.id != null) return Objects.equals(id, cita.id);
+        return Objects.equals(remitente, cita.remitente)
+                && Objects.equals(destinatario, cita.destinatario)
+                && Objects.equals(fechaHora, cita.fechaHora);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(remitente, destinatario, fechaHora);
+    }
 }
