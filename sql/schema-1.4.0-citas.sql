@@ -14,7 +14,9 @@ CREATE TABLE IF NOT EXISTS public.citas (
         REFERENCES public.usuarios(id) ON DELETE CASCADE,
     motivo          varchar(255) NOT NULL,
     fecha_hora      timestamp NOT NULL,
-    estado          varchar(255) NOT NULL
+    estado          varchar(255) NOT NULL,
+    tarea_id        bigint
+        REFERENCES public.tareas(id) ON DELETE SET NULL
 );
 
 CREATE TABLE IF NOT EXISTS public.notificaciones (

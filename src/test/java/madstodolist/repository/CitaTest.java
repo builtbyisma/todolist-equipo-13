@@ -2,6 +2,7 @@ package madstodolist.repository;
 
 import madstodolist.model.Cita;
 import madstodolist.model.Usuario;
+import madstodolist.model.Tarea;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -21,6 +22,9 @@ public class CitaTest {
 
     @Autowired
     CitaRepository citaRepository;
+
+    @Autowired 
+    TareaRepository tareaRepository;
 
     //
     // Tests modelo Cita en memoria, sin la conexión con la BD
@@ -62,4 +66,23 @@ public class CitaTest {
         assertThat(recuperada.getEstado()).isEqualTo(Cita.ESTADO_PENDIENTE);
     }
 
+    @Test
+    @Transactional
+    public void citaGuardaLaTareaVinculada() {
+        Usuario remitente = new Usuario("user1@ua");
+        usuarioRepository.save(remitente);
+        Usuario destinatario = new Usuario("user2@ua");
+        usuarioRepository.save(destinatario);
+        Cita cita = new Cita(remitente, destinatario, "Reunión de seguimiento",
+                LocalDateTime.of(2026, 12, 20, 10, 30));
+        Tarea tarea = new Tarea(remitente, "Cita: Reunión de seguimiento", Tarea.ESTADO_PENDIENTE, "Trivial", "Medium", 0);
+        tareaRepository.save(tarea);
+
+        cita.setTarea(tarea);
+        citaRepository.save(cita);
+
+        Cita recuperada = citaRepository.findById(cita.getId()).orElse(null);
+        assertThat(recuperada).isNotNull();
+        assertThat(recuperada.getTarea()).isEqualTo(tarea);
+    }
 }

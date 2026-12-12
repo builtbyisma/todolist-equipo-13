@@ -66,4 +66,11 @@ public class Cita implements Serializable {
     public int hashCode() {
         return Objects.hash(remitente, destinatario, fechaHora);
     }
+
+    @OneToOne
+    @JoinColumn(name = "tarea_id")
+    private Tarea tarea;
+
+    public Tarea getTarea() { return tarea; }
+    public void setTarea(Tarea tarea) { this.tarea = tarea; }
 }
