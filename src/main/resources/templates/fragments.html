@@ -87,6 +87,42 @@
             </li>
         </ul>
 
+        <div th:with="segundosWidget=${pomodoroSegundos},
+                       enMarchaWidget=${pomodoroEnMarcha}"
+             th:if="${ocultarWidgetPomodoro != true and pomodoroEnMarcha}"
+             class="td-pomodoro-widget"
+             th:data-segundos="${segundosWidget}"
+             th:data-en-marcha="${enMarchaWidget}"
+             th:data-tick-url="@{/usuarios/{id}/pomodoro/tick(id=${usuario.id})}">
+            <a class="td-pomodoro-widget-link"
+               th:href="@{/usuarios/{id}/pomodoro(id=${usuario.id})}"
+               aria-label="Abrir temporizador Pomodoro">
+                <i class="bi bi-stopwatch" aria-hidden="true"></i>
+                <span>Pomodoro</span>
+            </a>
+            <div class="td-pomodoro-widget-tiempo"
+                 th:text="${#numbers.formatInteger(segundosWidget / 60, 2) + ':' + #numbers.formatInteger(segundosWidget % 60, 2)}">
+                25:00
+            </div>
+            <div class="td-pomodoro-widget-actions">
+                <form th:action="@{/usuarios/{id}/pomodoro/pausar(id=${usuario.id})}"
+                      method="post"
+                      data-action="pausar"
+                      th:if="${enMarchaWidget}">
+                    <button type="submit" class="btn btn-sm btn-warning" title="Pausar">
+                        <i class="bi bi-pause-fill" aria-hidden="true"></i>
+                    </button>
+                </form>
+                <form th:action="@{/usuarios/{id}/pomodoro/finalizar(id=${usuario.id})}"
+                      method="post"
+                      data-action="finalizar">
+                    <button type="submit" class="btn btn-sm btn-outline-secondary" title="Finalizar">
+                        <i class="bi bi-stop-fill" aria-hidden="true"></i>
+                    </button>
+                </form>
+            </div>
+        </div>
+
         <div class="td-sidebar-footer">
             <div class="dropup w-100">
                 <button class="btn td-sidebar-user dropdown-toggle" type="button" id="menuUsuario"
@@ -139,6 +175,103 @@
                     }, 300);
                 });
             });
+
+            var widget = document.querySelector('.td-pomodoro-widget');
+            if (widget) {
+                var widgetReloj = widget.querySelector('.td-pomodoro-widget-tiempo');
+                var segundosWidget = parseInt(widget.getAttribute('data-segundos'), 10);
+                var enMarchaWidget = widget.getAttribute('data-en-marcha') === 'true';
+                var tickUrl = widget.getAttribute('data-tick-url');
+                var intervaloWidget = null;
+
+                function mostrarTiempoWidget() {
+                    var minutos = Math.floor(segundosWidget / 60);
+                    var resto = segundosWidget % 60;
+                    widgetReloj.textContent = String(minutos).padStart(2, '0') + ':' + String(resto).padStart(2, '0');
+                }
+
+                if (enMarchaWidget) {
+                    intervaloWidget = window.setInterval(function () {
+                        if (segundosWidget <= 0) {
+                            if (intervaloWidget) window.clearInterval(intervaloWidget);
+                            return;
+                        }
+
+                        segundosWidget--;
+                        mostrarTiempoWidget();
+                        fetch(tickUrl, {
+                            method: 'POST',
+                            headers: {'X-Requested-With': 'XMLHttpRequest'}
+                        }).then(function (response) {
+                            return response.ok ? response.json() : null;
+                        }).then(function (estado) {
+                            if (!estado) return;
+                            segundosWidget = estado.segundosRestantes;
+                            enMarchaWidget = estado.enMarcha;
+                            widget.setAttribute('data-segundos', segundosWidget);
+                            widget.setAttribute('data-en-marcha', enMarchaWidget);
+                            mostrarTiempoWidget();
+                            if (!enMarchaWidget && intervaloWidget) {
+                                window.clearInterval(intervaloWidget);
+                                intervaloWidget = null;
+                            }
+                        });
+                    }, 1000);
+                }
+
+                widget.querySelectorAll('form[data-action]').forEach(function (form) {
+                    form.addEventListener('submit', function (event) {
+                        event.preventDefault();
+                        fetch(form.getAttribute('action'), {
+                            method: 'POST',
+                            headers: {'X-Requested-With': 'XMLHttpRequest'}
+                        }).then(function (response) {
+                            if (!response.ok) return null;
+                            return response.json();
+                        }).then(function (estado) {
+                            if (!estado) return;
+
+                            segundosWidget = estado.segundosRestantes;
+                            enMarchaWidget = estado.enMarcha;
+                            widget.setAttribute('data-segundos', segundosWidget);
+                            widget.setAttribute('data-en-marcha', enMarchaWidget);
+                            mostrarTiempoWidget();
+
+                            var iniciar = widget.querySelector('form[data-action="iniciar"]');
+                            var reanudar = widget.querySelector('form[data-action="reanudar"]');
+                            var pausar = widget.querySelector('form[data-action="pausar"]');
+
+                            if (iniciar) iniciar.style.display = enMarchaWidget ? 'none' : '';
+                            if (reanudar) reanudar.style.display = enMarchaWidget ? 'none' : '';
+                            if (pausar) pausar.style.display = enMarchaWidget ? '' : 'none';
+
+                            if (enMarchaWidget && !intervaloWidget) {
+                                intervaloWidget = window.setInterval(function () {
+                                    if (segundosWidget <= 0) {
+                                        window.clearInterval(intervaloWidget);
+                                        intervaloWidget = null;
+                                        return;
+                                    }
+                                    segundosWidget--;
+                                    mostrarTiempoWidget();
+                                    fetch(tickUrl, {
+                                        method: 'POST',
+                                        headers: {'X-Requested-With': 'XMLHttpRequest'}
+                                    }).then(function (response) {
+                                        if (response.ok && segundosWidget === 0) {
+                                            window.clearInterval(intervaloWidget);
+                                            intervaloWidget = null;
+                                        }
+                                    });
+                                }, 1000);
+                            } else if (!enMarchaWidget && intervaloWidget) {
+                                window.clearInterval(intervaloWidget);
+                                intervaloWidget = null;
+                            }
+                        });
+                    });
+                });
+            }
 
             // Marcar pestaña activa en la barra de navegación o sidebar
             var path = window.location.pathname || '';

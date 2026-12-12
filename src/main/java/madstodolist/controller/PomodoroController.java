@@ -11,8 +11,12 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.http.ResponseEntity;
 
 import javax.servlet.http.HttpSession;
+import java.util.HashMap;
+import java.util.Map;
 
 @Controller
 public class PomodoroController {
@@ -46,6 +50,7 @@ public class PomodoroController {
     private void mostrarTemporizador(Model model, HttpSession session) {
         PomodoroTimer temporizador = temporizador(session);
         model.addAttribute("usuario", usuarioActual());
+        model.addAttribute("ocultarWidgetPomodoro", true);
         model.addAttribute("temporizador", temporizador);
         model.addAttribute("periodoActual", temporizador.getPeriodoActual());
         model.addAttribute("descripcionPeriodo", descripcionPeriodo(temporizador.getPeriodoActual()));
@@ -76,38 +81,77 @@ public class PomodoroController {
     }
 
     @PostMapping({"/pomodoro/iniciar", "/usuarios/{id}/pomodoro/iniciar"})
-    public String iniciar(@PathVariable(required = false) Long id, HttpSession session) {
+    public Object iniciar(@PathVariable(required = false) Long id,
+                          @RequestHeader(value = "X-Requested-With", required = false) String requestedWith,
+                          HttpSession session) {
         comprobarUsuario(id);
-        temporizador(session).iniciar();
+        PomodoroTimer temporizador = temporizador(session);
+        temporizador.iniciar();
+        if ("XMLHttpRequest".equals(requestedWith)) {
+            return estadoJson(temporizador);
+        }
         return "redirect:" + rutaTemporizador(id);
     }
 
     @PostMapping({"/pomodoro/pausar", "/usuarios/{id}/pomodoro/pausar"})
-    public String pausar(@PathVariable(required = false) Long id, HttpSession session) {
+    public Object pausar(@PathVariable(required = false) Long id,
+                         @RequestHeader(value = "X-Requested-With", required = false) String requestedWith,
+                         HttpSession session) {
         comprobarUsuario(id);
-        temporizador(session).pausar();
+        PomodoroTimer temporizador = temporizador(session);
+        temporizador.pausar();
+        if ("XMLHttpRequest".equals(requestedWith)) {
+            return estadoJson(temporizador);
+        }
         return "redirect:" + rutaTemporizador(id);
     }
 
     @PostMapping({"/pomodoro/reanudar", "/usuarios/{id}/pomodoro/reanudar"})
-    public String reanudar(@PathVariable(required = false) Long id, HttpSession session) {
+    public Object reanudar(@PathVariable(required = false) Long id,
+                           @RequestHeader(value = "X-Requested-With", required = false) String requestedWith,
+                           HttpSession session) {
         comprobarUsuario(id);
-        temporizador(session).reanudar();
+        PomodoroTimer temporizador = temporizador(session);
+        temporizador.reanudar();
+        if ("XMLHttpRequest".equals(requestedWith)) {
+            return estadoJson(temporizador);
+        }
         return "redirect:" + rutaTemporizador(id);
     }
 
     @PostMapping({"/pomodoro/finalizar", "/usuarios/{id}/pomodoro/finalizar"})
-    public String finalizar(@PathVariable(required = false) Long id, HttpSession session) {
+    public Object finalizar(@PathVariable(required = false) Long id,
+                            @RequestHeader(value = "X-Requested-With", required = false) String requestedWith,
+                            HttpSession session) {
         comprobarUsuario(id);
-        temporizador(session).finalizarSesionActual();
+        PomodoroTimer temporizador = temporizador(session);
+        temporizador.finalizarSesionActual();
+        if ("XMLHttpRequest".equals(requestedWith)) {
+            return estadoJson(temporizador);
+        }
         return "redirect:" + rutaTemporizador(id);
     }
 
     @PostMapping({"/pomodoro/tick", "/usuarios/{id}/pomodoro/tick"})
-    public String tick(@PathVariable(required = false) Long id, HttpSession session) {
+    public Object tick(@PathVariable(required = false) Long id,
+                       @RequestHeader(value = "X-Requested-With", required = false) String requestedWith,
+                       HttpSession session) {
         comprobarUsuario(id);
-        temporizador(session).tick();
+        PomodoroTimer temporizador = temporizador(session);
+        temporizador.tick();
+        if ("XMLHttpRequest".equals(requestedWith)) {
+            return estadoJson(temporizador);
+        }
         return "redirect:" + rutaTemporizador(id);
+    }
+
+    private ResponseEntity<Map<String, Object>> estadoJson(PomodoroTimer temporizador) {
+        Map<String, Object> estado = new HashMap<>();
+        estado.put("segundosRestantes", temporizador.getSegundosRestantes());
+        estado.put("enMarcha", temporizador.isEnMarcha());
+        estado.put("sesionesCompletadas", temporizador.getSesionesCompletadas());
+        estado.put("periodo", temporizador.getPeriodoActual().name());
+        return ResponseEntity.ok(estado);
     }
 
     private void comprobarUsuario(Long id) {

@@ -1787,6 +1787,54 @@ body.td-auth-body .td-card {
     opacity: 0.85;
 }
 
+.td-pomodoro-widget {
+    margin: auto 0.15rem 0.75rem;
+    padding: 0.75rem;
+    border: 1px solid var(--td-border);
+    border-radius: var(--td-radius);
+    background: var(--td-surface-hover);
+}
+
+.td-pomodoro-widget-link {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    color: var(--td-text-muted);
+    text-decoration: none;
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+
+.td-pomodoro-widget-link:hover,
+.td-pomodoro-widget-link:focus {
+    color: var(--td-primary);
+}
+
+.td-pomodoro-widget-link i {
+    color: var(--td-primary);
+}
+
+.td-pomodoro-widget-tiempo {
+    margin: 0.35rem 0 0.55rem;
+    color: var(--td-primary);
+    font-size: 1.55rem;
+    font-weight: 700;
+    line-height: 1.1;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.04em;
+}
+
+.td-pomodoro-widget-actions {
+    display: flex;
+    justify-content: center;
+    gap: 0.35rem;
+}
+
+.td-pomodoro-widget-actions form {
+    margin: 0;
+}
+
 .td-nav-ico-tareas::before {
     content: "\f271";
 }

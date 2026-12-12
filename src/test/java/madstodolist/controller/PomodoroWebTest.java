@@ -13,12 +13,14 @@ import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -47,13 +49,39 @@ public class PomodoroWebTest {
     @Test
     public void muestraElTemporizadorInicial() throws Exception {
         UsuarioData usuario = registrarUsuario();
+        MockHttpSession session = new MockHttpSession();
 
-        mockMvc.perform(get("/usuarios/" + usuario.getId() + "/pomodoro"))
+        mockMvc.perform(get("/usuarios/" + usuario.getId() + "/pomodoro").session(session))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Pomodoro")))
                 .andExpect(content().string(containsString("25:00")))
                 .andExpect(content().string(containsString("bi-stopwatch")))
+                .andExpect(content().string(containsString("href=\"/usuarios/" + usuario.getId() + "/pomodoro\"")))
+                .andExpect(content().string(not(containsString("class=\"td-pomodoro-widget\""))))
+                .andExpect(content().string(not(containsString("td-pomodoro-widget-link"))))
                 .andExpect(content().string(containsString("Sesiones completadas: 0")));
+    }
+
+    @Test
+    public void fueraDelTimerMuestraElWidgetEnLaBarraLateral() throws Exception {
+        UsuarioData usuario = registrarUsuario();
+        MockHttpSession session = new MockHttpSession();
+
+        mockMvc.perform(get("/about").session(session))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("class=\"td-pomodoro-widget\""))));
+
+        mockMvc.perform(post("/usuarios/" + usuario.getId() + "/pomodoro/iniciar")
+                        .session(session)
+                        .header("X-Requested-With", "XMLHttpRequest"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.enMarcha").value(true));
+
+        mockMvc.perform(get("/about").session(session))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("class=\"td-pomodoro-widget\"")))
+                .andExpect(content().string(containsString("25:00")))
+                .andExpect(content().string(containsString("data-tick-url=\"/usuarios/" + usuario.getId() + "/pomodoro/tick\"")));
     }
 
     @Test
@@ -103,5 +131,31 @@ public class PomodoroWebTest {
 
         mockMvc.perform(get("/usuarios/" + (usuario.getId() + 1000) + "/pomodoro"))
                 .andExpect(status().is4xxClientError());
+    }
+
+    @Test
+    public void lasAccionesAjaxDelWidgetNoRedirigen() throws Exception {
+        UsuarioData usuario = registrarUsuario();
+        String ruta = "/usuarios/" + usuario.getId() + "/pomodoro";
+        MockHttpSession session = new MockHttpSession();
+
+        mockMvc.perform(post(ruta + "/iniciar")
+                        .session(session)
+                        .header("X-Requested-With", "XMLHttpRequest"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.enMarcha").value(true))
+                .andExpect(jsonPath("$.segundosRestantes").value(1500));
+
+        mockMvc.perform(post(ruta + "/pausar")
+                        .session(session)
+                        .header("X-Requested-With", "XMLHttpRequest"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.enMarcha").value(false));
+
+        mockMvc.perform(post(ruta + "/finalizar")
+                        .session(session)
+                        .header("X-Requested-With", "XMLHttpRequest"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.segundosRestantes").value(1500));
     }
 }
