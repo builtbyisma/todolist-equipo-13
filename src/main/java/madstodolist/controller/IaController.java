@@ -122,15 +122,39 @@ public class IaController {
 
     @PostMapping("/ia/copiloto/mensaje")
     @ResponseBody
-    public ResponseEntity<?> procesarMensajeCopiloto(@RequestBody(required = false) Map<String, String> payload) {
+    public ResponseEntity<?> procesarMensajeCopiloto(@RequestBody(required = false) Map<String, Object> payload) {
         Long idUsuario = obtenerUsuarioLogeadoObligatorio();
-        String mensaje = payload != null ? payload.get("mensaje") : null;
+        String mensaje = payload != null && payload.get("mensaje") != null
+                ? String.valueOf(payload.get("mensaje"))
+                : null;
+        List<Map<String, String>> historial = extraerHistorial(payload);
         try {
-            RespuestaCopilotoIaData respuesta = iaService.procesarMensajeCopiloto(idUsuario, mensaje);
+            RespuestaCopilotoIaData respuesta = iaService.procesarMensajeCopiloto(idUsuario, mensaje, historial);
             return ResponseEntity.ok(respuesta);
         } catch (IaServiceException e) {
             return responderErrorIa(e);
         }
+    }
+
+    private List<Map<String, String>> extraerHistorial(Map<String, Object> payload) {
+        List<Map<String, String>> historial = new ArrayList<>();
+        if (payload == null || !(payload.get("historial") instanceof List<?>)) {
+            return historial;
+        }
+        for (Object item : (List<?>) payload.get("historial")) {
+            if (item instanceof Map<?, ?>) {
+                Map<?, ?> raw = (Map<?, ?>) item;
+                Object rol = raw.get("rol");
+                Object texto = raw.get("texto");
+                if (texto != null && !String.valueOf(texto).trim().isEmpty()) {
+                    Map<String, String> turno = new LinkedHashMap<>();
+                    turno.put("rol", rol != null ? String.valueOf(rol) : "user");
+                    turno.put("texto", String.valueOf(texto));
+                    historial.add(turno);
+                }
+            }
+        }
+        return historial;
     }
 
     @PostMapping("/ia/copiloto/confirmar-eliminacion")

@@ -15,7 +15,10 @@ import org.springframework.test.context.jdbc.Sql;
 
 import java.time.LocalDate;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -357,5 +360,20 @@ public class IaServiceTest {
         RespuestaCopilotoIaData respEstado = iaService.procesarMensajeCopiloto(usuario.getId(), "Pon en progreso revisar API pagos");
         assertThat(respEstado.isAceptada()).isTrue();
         assertThat(tareaService.findById(asignadaAlUsuario.getId()).getEstado()).isEqualTo("En progreso");
+    }
+
+    @Test
+    public void copilotoIncluyeHistorialRecienteEnElPromptDeContexto() {
+        UsuarioData usuario = crearUsuario("historial-ia@ua.es");
+        Map<String, String> turnoPrevio = new LinkedHashMap<>();
+        turnoPrevio.put("rol", "user");
+        turnoPrevio.put("texto", "Quiero organizar mi examen de redes");
+
+        when(llmProvider.generarJson(anyString(), anyString()))
+                .thenReturn("{\"esSolicitudValida\":true,\"accion\":\"RECOMENDAR\",\"mensaje\":\"Aquí tienes tu recomendación.\",\"tareasIds\":[]}");
+
+        iaService.procesarMensajeCopiloto(usuario.getId(), "¿Qué hago primero?", Collections.singletonList(turnoPrevio));
+
+        verify(llmProvider).generarJson(anyString(), contains("Quiero organizar mi examen de redes"));
     }
 }

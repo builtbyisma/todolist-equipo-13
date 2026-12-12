@@ -155,6 +155,12 @@ public class IaService {
 
     @Transactional
     public RespuestaCopilotoIaData procesarMensajeCopiloto(Long idUsuario, String mensajeUsuario) {
+        return procesarMensajeCopiloto(idUsuario, mensajeUsuario, Collections.emptyList());
+    }
+
+    @Transactional
+    public RespuestaCopilotoIaData procesarMensajeCopiloto(Long idUsuario, String mensajeUsuario,
+                                                           List<Map<String, String>> historial) {
         validarUsuarioExiste(idUsuario);
         if (mensajeUsuario == null || mensajeUsuario.trim().isEmpty()) {
             return new RespuestaCopilotoIaData(false, MENSAJE_GUARDRAIL_POR_DEFECTO, Collections.emptyList());
@@ -176,7 +182,7 @@ public class IaService {
             }
         }
 
-        String userPrompt = construirPromptCopiloto(mensajeUsuario.trim(), tareasPersonales, tareasEquipoPorEquipo);
+        String userPrompt = construirPromptCopiloto(mensajeUsuario.trim(), tareasPersonales, tareasEquipoPorEquipo, historial);
         String jsonRespuesta = llmProvider.generarJson(SYSTEM_PROMPT_COPILOTO, userPrompt);
         JsonNode root = parsearJson(jsonRespuesta);
 
@@ -203,7 +209,8 @@ public class IaService {
     }
 
     private String construirPromptCopiloto(String mensajeUsuario, List<TareaData> tareasPersonales,
-                                           Map<EquipoData, List<TareaData>> tareasEquipoPorEquipo) {
+                                           Map<EquipoData, List<TareaData>> tareasEquipoPorEquipo,
+                                           List<Map<String, String>> historial) {
         StringBuilder sb = new StringBuilder();
         sb.append("Fecha actual: ").append(LocalDate.now()).append("\n");
         sb.append("Tareas personales actuales del usuario:\n");
@@ -226,6 +233,19 @@ public class IaService {
                     if (contadorEquipo >= 20) break;
                     appendLineaTareaPrompt(sb, t, nombreEquipo);
                     contadorEquipo++;
+                }
+            }
+        }
+        if (historial != null && !historial.isEmpty()) {
+            int inicio = Math.max(0, historial.size() - 6);
+            sb.append("Historial reciente de esta conversación:\n");
+            for (int i = inicio; i < historial.size(); i++) {
+                Map<String, String> turno = historial.get(i);
+                if (turno == null) continue;
+                String rol = "assistant".equalsIgnoreCase(turno.get("rol")) ? "Lumen" : "Usuario";
+                String texto = turno.get("texto");
+                if (texto != null && !texto.trim().isEmpty()) {
+                    sb.append("- ").append(rol).append(": ").append(truncar(texto, 300)).append("\n");
                 }
             }
         }
