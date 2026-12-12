@@ -2089,4 +2089,24 @@ public class TareaServiceTest {
         assertThat(resumen).containsOnlyKeys("Pendiente", "En progreso", "Completada", "Cancelada");
         assertThat(resumen.values()).containsOnly(0L);
     }
+
+    @Test
+    public void resumenEstadosDeEquipoCuentaLasTareasDeCadaEstado() {
+        UsuarioData propietario = new UsuarioData();
+        propietario.setEmail("propietario@ua");
+        propietario.setPassword("123");
+        propietario = usuarioService.registrar(propietario);
+        EquipoData equipo = equipoService.crearEquipo("Proyecto", propietario.getId());
+        tareaService.nuevaTareaEquipo(equipo.getId(), propietario.getId(), "T1", "Pendiente", "Trivial", "Low", 0);
+        tareaService.nuevaTareaEquipo(equipo.getId(), propietario.getId(), "T2", "Pendiente", "Trivial", "Low", 0);
+        tareaService.nuevaTareaEquipo(equipo.getId(), propietario.getId(), "T3", "En progreso", "Trivial", "Low", 0);
+        tareaService.nuevaTareaEquipo(equipo.getId(), propietario.getId(), "T4", "Completada", "Trivial", "Low", 0);
+
+        Map<String, Long> resumen = tareaService.resumenEstadosTareasEquipo(equipo.getId(), propietario.getId());
+
+        assertThat(resumen).containsEntry("Pendiente", 2L)
+                .containsEntry("En progreso", 1L)
+                .containsEntry("Completada", 1L)
+                .containsEntry("Cancelada", 0L);
+    }
 }
