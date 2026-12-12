@@ -35,6 +35,10 @@ public class PomodoroTimer {
         return sesionesCompletadas;
     }
 
+    public boolean isEnMarcha() {
+        return enMarcha;
+    }
+
     public void iniciar() {
         enMarcha = true;
     }
