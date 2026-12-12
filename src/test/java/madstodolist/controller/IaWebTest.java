@@ -195,4 +195,36 @@ public class IaWebTest {
 
         assertThat(tareaService.allTareasUsuario(usuario.getId())).hasSize(2);
     }
+
+    @Test
+    public void endpointConfirmarEliminacionBorraSoloTareasPropiasTrasConfirmacion() throws Exception {
+        UsuarioData usuario = registrarUsuario("confirm-del@ua.es", "Sofía");
+        UsuarioData otro = registrarUsuario("otro-del@ua.es", "Mario");
+        TareaData cancelada = tareaService.nuevaTareaUsuario(usuario.getId(), "Obsoleta", "Cancelada", "Baja", "Low", 0);
+        TareaData ajena = tareaService.nuevaTareaUsuario(otro.getId(), "Ajena", "Cancelada", "Baja", "Low", 0);
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuario.getId());
+        when(llmProvider.generarJson(anyString(), anyString()))
+                .thenReturn("{\"esSolicitudValida\":true,\"accion\":\"ELIMINAR_TAREAS\",\"filtroEstado\":\"Cancelada\",\"tareasIds\":[]}");
+
+        mockMvc.perform(post("/ia/copiloto/mensaje")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"mensaje\":\"Borra mis tareas canceladas\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.requiereConfirmacion").value(true))
+                .andExpect(jsonPath("$.tareasPendientesEliminar", hasSize(1)))
+                .andExpect(jsonPath("$.tareasEliminadas", hasSize(0)));
+
+        assertThat(tareaService.findById(cancelada.getId())).isNotNull();
+
+        mockMvc.perform(post("/ia/copiloto/confirmar-eliminacion")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"tareasIds\":[" + cancelada.getId() + "," + ajena.getId() + "]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.tareasEliminadas", hasSize(1)))
+                .andExpect(jsonPath("$.tareasEliminadas[0].id").value(cancelada.getId()));
+
+        assertThat(tareaService.findById(cancelada.getId())).isNull();
+        assertThat(tareaService.findById(ajena.getId())).isNotNull();
+    }
 }

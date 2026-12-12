@@ -24,6 +24,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.ResponseBody;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -126,6 +127,31 @@ public class IaController {
         String mensaje = payload != null ? payload.get("mensaje") : null;
         try {
             RespuestaCopilotoIaData respuesta = iaService.procesarMensajeCopiloto(idUsuario, mensaje);
+            return ResponseEntity.ok(respuesta);
+        } catch (IaServiceException e) {
+            return responderErrorIa(e);
+        }
+    }
+
+    @PostMapping("/ia/copiloto/confirmar-eliminacion")
+    @ResponseBody
+    public ResponseEntity<?> confirmarEliminacionCopiloto(@RequestBody(required = false) Map<String, Object> payload) {
+        Long idUsuario = obtenerUsuarioLogeadoObligatorio();
+        List<Long> ids = new ArrayList<>();
+        if (payload != null && payload.get("tareasIds") instanceof List<?>) {
+            for (Object item : (List<?>) payload.get("tareasIds")) {
+                if (item instanceof Number) {
+                    ids.add(((Number) item).longValue());
+                } else if (item instanceof String) {
+                    try {
+                        ids.add(Long.parseLong(((String) item).trim()));
+                    } catch (NumberFormatException ignored) {
+                    }
+                }
+            }
+        }
+        try {
+            RespuestaCopilotoIaData respuesta = iaService.confirmarEliminacionTareasCopiloto(idUsuario, ids);
             return ResponseEntity.ok(respuesta);
         } catch (IaServiceException e) {
             return responderErrorIa(e);

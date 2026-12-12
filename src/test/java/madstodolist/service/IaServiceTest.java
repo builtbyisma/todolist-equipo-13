@@ -14,6 +14,7 @@ import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.test.context.jdbc.Sql;
 
 import java.time.LocalDate;
+import java.util.Arrays;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -294,9 +295,19 @@ public class IaServiceTest {
 
         RespuestaCopilotoIaData respBorrar = iaService.procesarMensajeCopiloto(usuario.getId(), "Borra mis tareas canceladas");
 
+        // Paso 1: pide confirmación sin borrar nada todavía
         assertThat(respBorrar.isAceptada()).isTrue();
         assertThat(respBorrar.getAccion()).isEqualTo("ELIMINAR_TAREAS");
-        assertThat(respBorrar.getTareasEliminadas()).extracting(TareaData::getId).containsExactly(cancelada1.getId());
+        assertThat(respBorrar.isRequiereConfirmacion()).isTrue();
+        assertThat(respBorrar.getTareasEliminadas()).isEmpty();
+        assertThat(respBorrar.getTareasPendientesEliminar()).extracting(TareaData::getId).containsExactly(cancelada1.getId());
+        assertThat(tareaService.allTareasUsuario(usuario.getId())).hasSize(2);
+
+        // Paso 2: al confirmar, borra solo la tarea propia (ignora el ID ajeno)
+        RespuestaCopilotoIaData respConfirmada = iaService.confirmarEliminacionTareasCopiloto(
+                usuario.getId(), Arrays.asList(cancelada1.getId(), canceladaAjena.getId()));
+        assertThat(respConfirmada.isAceptada()).isTrue();
+        assertThat(respConfirmada.getTareasEliminadas()).extracting(TareaData::getId).containsExactly(cancelada1.getId());
         assertThat(tareaService.allTareasUsuario(usuario.getId())).extracting(TareaData::getId).containsExactly(activa.getId());
         assertThat(tareaService.allTareasUsuario(otro.getId())).extracting(TareaData::getId).containsExactly(canceladaAjena.getId());
 

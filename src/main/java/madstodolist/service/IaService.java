@@ -344,31 +344,66 @@ public class IaService {
         String filtroEstado = normalizarEstado(root.path("filtroEstado").asText(null));
         if (filtroEstado != null) {
             for (TareaData t : tareasPorId.values()) {
-                if (filtroEstado.equals(t.getEstado())) {
+                if (t.getEquipoId() == null && filtroEstado.equals(t.getEstado())) {
                     idsAEliminar.add(t.getId());
                 }
             }
         }
         for (TareaData t : resolverTareasPropiasPorIds(root.path("tareasIds"), tareasPorId)) {
-            idsAEliminar.add(t.getId());
-        }
-
-        List<TareaData> eliminadas = new ArrayList<>();
-        for (Long id : idsAEliminar) {
-            TareaData tarea = tareasPorId.get(id);
-            if (tarea != null && tarea.getEquipoId() == null) {
-                tareaService.borraTarea(id);
-                eliminadas.add(tarea);
+            if (t.getEquipoId() == null) {
+                idsAEliminar.add(t.getId());
             }
         }
 
-        String fallback = eliminadas.isEmpty()
-                ? "No he encontrado ninguna tarea personal que coincida para eliminar."
+        List<TareaData> pendientes = new ArrayList<>();
+        for (Long id : idsAEliminar) {
+            TareaData tarea = tareasPorId.get(id);
+            if (tarea != null && tarea.getEquipoId() == null) {
+                pendientes.add(tarea);
+            }
+        }
+
+        RespuestaCopilotoIaData respuesta = new RespuestaCopilotoIaData(true, "", Collections.emptyList());
+        respuesta.setAccion("ELIMINAR_TAREAS");
+        if (pendientes.isEmpty()) {
+            respuesta.setMensaje("No he encontrado ninguna tarea personal que coincida para eliminar.");
+            return respuesta;
+        }
+
+        respuesta.setRequiereConfirmacion(true);
+        respuesta.setTareasPendientesEliminar(pendientes);
+        respuesta.setMensaje("He encontrado "
+                + (pendientes.size() == 1 ? "1 tarea personal" : pendientes.size() + " tareas personales")
+                + " para eliminar. Revisa la lista y confirma si quieres borrarlas definitivamente.");
+        return respuesta;
+    }
+
+    @Transactional
+    public RespuestaCopilotoIaData confirmarEliminacionTareasCopiloto(Long idUsuario, List<Long> tareasIds) {
+        validarUsuarioExiste(idUsuario);
+        Map<Long, TareaData> personalesPorId = new LinkedHashMap<>();
+        for (TareaData t : tareaService.allTareasUsuario(idUsuario)) {
+            if (t.getEquipoId() == null) {
+                personalesPorId.put(t.getId(), t);
+            }
+        }
+
+        List<TareaData> eliminadas = new ArrayList<>();
+        if (tareasIds != null) {
+            Set<Long> unicos = new LinkedHashSet<>(tareasIds);
+            for (Long id : unicos) {
+                TareaData tarea = personalesPorId.get(id);
+                if (tarea != null) {
+                    tareaService.borraTarea(id);
+                    eliminadas.add(tarea);
+                }
+            }
+        }
+
+        String mensaje = eliminadas.isEmpty()
+                ? "No se ha eliminado ninguna tarea."
                 : "¡Hecho! He eliminado " + (eliminadas.size() == 1 ? "1 tarea." : eliminadas.size() + " tareas.");
-        String mensajeFinal = eliminadas.isEmpty()
-                ? fallback
-                : limpiarMensajeRespuesta(mensajeModelo, mensajeUsuario, fallback);
-        RespuestaCopilotoIaData respuesta = new RespuestaCopilotoIaData(true, mensajeFinal, Collections.emptyList());
+        RespuestaCopilotoIaData respuesta = new RespuestaCopilotoIaData(true, mensaje, Collections.emptyList());
         respuesta.setAccion("ELIMINAR_TAREAS");
         respuesta.setTareasEliminadas(eliminadas);
         return respuesta;
