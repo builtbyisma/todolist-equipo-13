@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="fragments :: head (titulo='Dashboard del equipo')"></head>
+
+<body>
+<nav th:replace="fragments :: menuUsuario(${usuario})"></nav>
+
+<main class="td-page">
+    <div class="mb-3">
+        <a class="text-muted text-decoration-none small" th:href="@{/equipos}">Volver al listado de equipos</a>
+    </div>
+
+    <div class="td-page-header">
+        <div>
+            <h1 class="td-page-title" th:text="${equipo.nombre}"></h1>
+            <p class="td-page-subtitle">Resumen del equipo</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a class="btn btn-primary" th:href="@{/equipos/{id}/tareas(id=${equipo.id},vista='lista')}">Lista</a>
+            <a class="btn btn-primary" th:href="@{/equipos/{id}/tareas(id=${equipo.id},vista='tablero')}">Kanban</a>
+            <a class="btn btn-primary" th:href="@{/usuarios/{id}/tareas/calendario(id=${usuario.id})}">Calendario</a>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-md-4">
+            <div class="td-card p-3">
+                <h2 class="h5">Miembros</h2>
+                <ul class="list-unstyled mb-0">
+                    <li class="d-flex align-items-center gap-2 mb-2" th:each="miembro : ${miembros}">
+                        <th:block th:replace="~{fragments :: fotoPerfil(${miembro}, 32)}"/>
+                        <span th:text="${miembro.nombre != null and !miembro.nombre.trim().isEmpty() ? miembro.nombre : miembro.email}"></span>
+                        <span class="badge rounded-pill td-role-badge"
+                              th:classappend="${rolesMiembros[miembro.id] == T(madstodolist.model.RolEquipo).PROPIETARIO
+                                  ? 'td-role-propietario'
+                                  : rolesMiembros[miembro.id] == T(madstodolist.model.RolEquipo).COORDINADOR
+                                      ? 'td-role-coordinador' : 'td-role-colaborador'}"
+                              th:text="${rolesMiembros[miembro.id]}"></span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+        <div class="col-md-8">
+            <div class="td-card p-3">
+                <h2 class="h5">Resumen de tareas</h2>
+                <p class="text-muted" id="dashboardVacio" th:if="${totalTareas == 0}">
+                    Este equipo todavía no tiene tareas.
+                </p>
+                <div class="row" th:if="${totalTareas > 0}">
+                    <div class="col-md-6">
+                        <h3 class="h6">Por estado</h3>
+                        <ul class="list-group">
+                            <li class="list-group-item d-flex justify-content-between" th:each="e : ${resumenEstados}">
+                                <span th:text="${e.key}"></span><strong th:text="${e.value}"></strong>
+                            </li>
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <h3 class="h6">Por prioridad</h3>
+                        <ul class="list-group">
+                            <li class="list-group-item d-flex justify-content-between" th:each="p : ${resumenPrioridades}">
+                                <span th:text="${p.key}"></span><strong th:text="${p.value}"></strong>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+</body>
+</html>
