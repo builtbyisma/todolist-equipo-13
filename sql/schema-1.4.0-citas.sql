@@ -1,9 +1,9 @@
--- Migración: tabla citas (historia 021)
+-- Migración: tablas citas y notificaciones (historia 021)
 --
 -- IMPORTANTE: ejecutar ANTES de arrancar la nueva versión de la aplicación.
 --   psql -v ON_ERROR_STOP=1 -h localhost -U mads -d mads -f sql/schema-1.4.0-citas.sql
 --
--- El script es idempotente: si la tabla ya existe, no la vuelve a crear.
+-- El script es idempotente: si las tablas ya existen, no las vuelve a crear.
 BEGIN;
 
 CREATE TABLE IF NOT EXISTS public.citas (
@@ -15,6 +15,14 @@ CREATE TABLE IF NOT EXISTS public.citas (
     motivo          varchar(255) NOT NULL,
     fecha_hora      timestamp NOT NULL,
     estado          varchar(255) NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS public.notificaciones (
+    id              bigserial PRIMARY KEY,
+    destinatario_id bigint NOT NULL
+        REFERENCES public.usuarios(id) ON DELETE CASCADE,
+    mensaje         varchar(255) NOT NULL,
+    leida           boolean NOT NULL DEFAULT false
 );
 
 COMMIT;

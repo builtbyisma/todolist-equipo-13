@@ -1,10 +1,24 @@
 package madstodolist.model;
 
+import javax.persistence.*;
+import javax.validation.constraints.NotNull;
+
+@Entity
+@Table(name = "notificaciones")
 public class Notificacion {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @NotNull
+    @ManyToOne
+    @JoinColumn(name = "destinatario_id")
     private Usuario destinatario;
+
+    @NotNull
     private String mensaje;
+
     private boolean leida = false;
 
     public Notificacion() {}
