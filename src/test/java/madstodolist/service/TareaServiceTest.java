@@ -2109,4 +2109,24 @@ public class TareaServiceTest {
                 .containsEntry("Completada", 1L)
                 .containsEntry("Cancelada", 0L);
     }
+
+    @Test
+    public void resumenPrioridadesDeEquipoCuentaLasTareasDeCadaPrioridad() {
+        UsuarioData propietario = new UsuarioData();
+        propietario.setEmail("propietario@ua");
+        propietario.setPassword("123");
+        propietario = usuarioService.registrar(propietario);
+        EquipoData equipo = equipoService.crearEquipo("Proyecto", propietario.getId());
+        tareaService.nuevaTareaEquipo(equipo.getId(), propietario.getId(), "T1", "Pendiente", "Trivial", "Low", 0);
+        tareaService.nuevaTareaEquipo(equipo.getId(), propietario.getId(), "T2", "Pendiente", "Trivial", "High", 0);
+        tareaService.nuevaTareaEquipo(equipo.getId(), propietario.getId(), "T3", "Completada", "Trivial", "High", 0);
+
+        Map<String, Long> resumen = tareaService.resumenPrioridadesTareasEquipo(equipo.getId(), propietario.getId());
+
+        assertThat(resumen).containsOnlyKeys("Low", "Medium", "High", "Critical");
+        assertThat(resumen).containsEntry("Low", 1L)
+                .containsEntry("Medium", 0L)
+                .containsEntry("High", 2L)
+                .containsEntry("Critical", 0L);
+    }
 }
