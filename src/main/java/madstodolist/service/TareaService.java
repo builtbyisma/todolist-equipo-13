@@ -26,6 +26,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.Arrays;
 
 import java.util.stream.Collectors;
 
@@ -261,6 +262,26 @@ public class TareaService {
     @Transactional(readOnly = true)
     public Map<String, List<TareaData>> tareasEquipoPorEstado(Long idEquipo, Long idUsuario) {
         return agruparTareasPorEstado(tareasEquipo(idEquipo, idUsuario));
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Long> resumenEstadosTareasEquipo(Long idEquipo, Long idUsuario) {
+        Map<String, Long> resumen = new LinkedHashMap<>();
+        tareasEquipoPorEstado(idEquipo, idUsuario)
+                .forEach((estado, tareas) -> resumen.put(estado, (long) tareas.size()));
+        return resumen;
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Long> resumenPrioridadesTareasEquipo(Long idEquipo, Long idUsuario) {
+        Map<String, Long> resumen = new LinkedHashMap<>();
+        for (String prioridad : Arrays.asList("Low", "Medium", "High", "Critical")) {
+            resumen.put(prioridad, 0L);
+        }
+        for (TareaData tarea : tareasEquipo(idEquipo, idUsuario)) {
+            resumen.merge(tarea.getPrioridad(), 1L, Long::sum);
+        }
+        return resumen;
     }
 
     @Transactional(readOnly = true)

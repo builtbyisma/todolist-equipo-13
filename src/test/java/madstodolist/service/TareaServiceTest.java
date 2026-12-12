@@ -15,6 +15,7 @@ import java.time.YearMonth;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.LinkedHashMap;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -2073,5 +2074,81 @@ public class TareaServiceTest {
                 equipo.getId(), propietarioId, creada.getId(), "Revisar arquitectura", "En progreso", "Alta", "High",
                 60, colaboradorId, LocalDate.of(2026, 12, 24), "");
         assertThat(tareaService.findById(creada.getId()).getDescripcion()).isNull();
+    }
+
+    @Test
+    public void resumenEstadosDeEquipoSinTareasTieneTodosLosEstadosACero() {
+        UsuarioData propietario = new UsuarioData();
+        propietario.setEmail("propietario@ua");
+        propietario.setPassword("123");
+        propietario = usuarioService.registrar(propietario);
+        EquipoData equipo = equipoService.crearEquipo("Proyecto", propietario.getId());
+
+        Map<String, Long> resumen = tareaService.resumenEstadosTareasEquipo(equipo.getId(), propietario.getId());
+
+        assertThat(resumen).containsOnlyKeys("Pendiente", "En progreso", "Completada", "Cancelada");
+        assertThat(resumen.values()).containsOnly(0L);
+    }
+
+    @Test
+    public void resumenEstadosDeEquipoCuentaLasTareasDeCadaEstado() {
+        UsuarioData propietario = new UsuarioData();
+        propietario.setEmail("propietario@ua");
+        propietario.setPassword("123");
+        propietario = usuarioService.registrar(propietario);
+        EquipoData equipo = equipoService.crearEquipo("Proyecto", propietario.getId());
+        tareaService.nuevaTareaEquipo(equipo.getId(), propietario.getId(), "T1", "Pendiente", "Trivial", "Low", 0);
+        tareaService.nuevaTareaEquipo(equipo.getId(), propietario.getId(), "T2", "Pendiente", "Trivial", "Low", 0);
+        tareaService.nuevaTareaEquipo(equipo.getId(), propietario.getId(), "T3", "En progreso", "Trivial", "Low", 0);
+        tareaService.nuevaTareaEquipo(equipo.getId(), propietario.getId(), "T4", "Completada", "Trivial", "Low", 0);
+
+        Map<String, Long> resumen = tareaService.resumenEstadosTareasEquipo(equipo.getId(), propietario.getId());
+
+        assertThat(resumen).containsEntry("Pendiente", 2L)
+                .containsEntry("En progreso", 1L)
+                .containsEntry("Completada", 1L)
+                .containsEntry("Cancelada", 0L);
+    }
+
+    @Test
+    public void resumenPrioridadesDeEquipoCuentaLasTareasDeCadaPrioridad() {
+        UsuarioData propietario = new UsuarioData();
+        propietario.setEmail("propietario@ua");
+        propietario.setPassword("123");
+        propietario = usuarioService.registrar(propietario);
+        EquipoData equipo = equipoService.crearEquipo("Proyecto", propietario.getId());
+        tareaService.nuevaTareaEquipo(equipo.getId(), propietario.getId(), "T1", "Pendiente", "Trivial", "Low", 0);
+        tareaService.nuevaTareaEquipo(equipo.getId(), propietario.getId(), "T2", "Pendiente", "Trivial", "High", 0);
+        tareaService.nuevaTareaEquipo(equipo.getId(), propietario.getId(), "T3", "Completada", "Trivial", "High", 0);
+
+        Map<String, Long> resumen = tareaService.resumenPrioridadesTareasEquipo(equipo.getId(), propietario.getId());
+
+        assertThat(resumen).containsOnlyKeys("Low", "Medium", "High", "Critical");
+        assertThat(resumen).containsEntry("Low", 1L)
+                .containsEntry("Medium", 0L)
+                .containsEntry("High", 2L)
+                .containsEntry("Critical", 0L);
+    }
+
+    @Test
+    public void usuarioAjenoAlEquipoNoPuedeVerResumenesDelEquipo() {
+        UsuarioData propietario = new UsuarioData();
+        propietario.setEmail("propietario@ua");
+        propietario.setPassword("123");
+        propietario = usuarioService.registrar(propietario);
+        UsuarioData ajeno = new UsuarioData();
+        ajeno.setEmail("ajeno@ua");
+        ajeno.setPassword("456");
+        ajeno = usuarioService.registrar(ajeno);
+        EquipoData equipo = equipoService.crearEquipo("Proyecto", propietario.getId());
+        Long idEquipo = equipo.getId();
+        Long idAjeno = ajeno.getId();
+
+        assertThatThrownBy(() -> tareaService.resumenEstadosTareasEquipo(idEquipo, idAjeno))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessageContaining("no pertenece al equipo");
+        assertThatThrownBy(() -> tareaService.resumenPrioridadesTareasEquipo(idEquipo, idAjeno))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessageContaining("no pertenece al equipo");
     }
 }
