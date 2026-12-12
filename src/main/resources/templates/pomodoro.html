@@ -67,6 +67,30 @@
             reloj.textContent = String(minutos).padStart(2, '0') + ':' + String(resto).padStart(2, '0');
         }
 
+        function mostrarNotificacion(mensaje) {
+            var contenedor = document.querySelector('.td-toast-container');
+            if (!contenedor) {
+                contenedor = document.createElement('div');
+                contenedor.className = 'td-toast-container';
+                document.body.appendChild(contenedor);
+            }
+
+            var toast = document.createElement('div');
+            toast.className = 'alert alert-info alert-dismissible fade show d-flex align-items-center gap-2 td-toast';
+            toast.setAttribute('role', 'alert');
+            toast.innerHTML = '<i class="bi bi-stopwatch" aria-hidden="true"></i>' +
+                '<span></span><button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>';
+            toast.querySelector('span').textContent = mensaje;
+            contenedor.appendChild(toast);
+            window.setTimeout(function () {
+                toast.remove();
+            }, 5000);
+
+            if ('Notification' in window && Notification.permission === 'granted') {
+                new Notification('Pomodoro', {body: mensaje, icon: '/favicon.svg'});
+            }
+        }
+
         if (enMarcha) {
             window.setInterval(function () {
                 if (segundos <= 0) {
@@ -80,8 +104,14 @@
                     method: 'POST',
                     headers: {'X-Requested-With': 'XMLHttpRequest'}
                 }).then(function (response) {
-                    if (response.ok && segundos === 0) {
-                        window.location.reload();
+                    return response.ok ? response.json() : null;
+                }).then(function (estado) {
+                    if (!estado) return;
+                    if (estado.cambioSesion) {
+                        mostrarNotificacion(estado.mensajeSesion);
+                        window.setTimeout(function () {
+                            window.location.reload();
+                        }, 700);
                     }
                 });
             }, 1000);

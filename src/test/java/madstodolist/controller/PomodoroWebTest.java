@@ -2,6 +2,7 @@ package madstodolist.controller;
 
 import madstodolist.authentication.ManagerUserSession;
 import madstodolist.dto.UsuarioData;
+import madstodolist.service.PomodoroTimer;
 import madstodolist.service.UsuarioService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -157,5 +158,28 @@ public class PomodoroWebTest {
                         .header("X-Requested-With", "XMLHttpRequest"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.segundosRestantes").value(1500));
+    }
+
+    @Test
+    public void tickIndicaCuandoCambiaDeSesion() throws Exception {
+        UsuarioData usuario = registrarUsuario();
+        String ruta = "/usuarios/" + usuario.getId() + "/pomodoro";
+        MockHttpSession session = new MockHttpSession();
+
+        PomodoroTimer temporizador = new PomodoroTimer();
+        temporizador.iniciar();
+        for (int i = 0; i < 1499; i++) {
+            temporizador.tick();
+        }
+        session.setAttribute("pomodoroTimer", temporizador);
+
+        mockMvc.perform(post(ruta + "/tick")
+                        .session(session)
+                        .header("X-Requested-With", "XMLHttpRequest"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.cambioSesion").value(true))
+                .andExpect(jsonPath("$.periodo").value("DESCANSO_CORTO"))
+                .andExpect(jsonPath("$.mensajeSesion").value(
+                        "Periodo de trabajo terminado. Es hora de descansar."));
     }
 }

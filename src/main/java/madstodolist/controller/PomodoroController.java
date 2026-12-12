@@ -138,20 +138,35 @@ public class PomodoroController {
                        HttpSession session) {
         comprobarUsuario(id);
         PomodoroTimer temporizador = temporizador(session);
+        PomodoroTimer.Periodo periodoAnterior = temporizador.getPeriodoActual();
         temporizador.tick();
         if ("XMLHttpRequest".equals(requestedWith)) {
-            return estadoJson(temporizador);
+            boolean cambioSesion = periodoAnterior != temporizador.getPeriodoActual();
+            return estadoJson(temporizador, cambioSesion);
         }
         return "redirect:" + rutaTemporizador(id);
     }
 
     private ResponseEntity<Map<String, Object>> estadoJson(PomodoroTimer temporizador) {
+        return estadoJson(temporizador, false);
+    }
+
+    private ResponseEntity<Map<String, Object>> estadoJson(PomodoroTimer temporizador, boolean cambioSesion) {
         Map<String, Object> estado = new HashMap<>();
         estado.put("segundosRestantes", temporizador.getSegundosRestantes());
         estado.put("enMarcha", temporizador.isEnMarcha());
         estado.put("sesionesCompletadas", temporizador.getSesionesCompletadas());
         estado.put("periodo", temporizador.getPeriodoActual().name());
+        estado.put("cambioSesion", cambioSesion);
+        estado.put("mensajeSesion", mensajeCambioSesion(temporizador));
         return ResponseEntity.ok(estado);
+    }
+
+    private String mensajeCambioSesion(PomodoroTimer temporizador) {
+        if (temporizador.getPeriodoActual() == PomodoroTimer.Periodo.TRABAJO) {
+            return "Descanso terminado. Es hora de volver al trabajo.";
+        }
+        return "Periodo de trabajo terminado. Es hora de descansar.";
     }
 
     private void comprobarUsuario(Long id) {
