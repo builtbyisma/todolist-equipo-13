@@ -1,6 +1,7 @@
 package madstodolist.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.LocalDateTime;
 
@@ -45,5 +46,16 @@ public class CitaServiceTest {
         assertThat(cita.getMotivo()).isEqualTo("Reunión de seguimiento");
         assertThat(cita.getFechaHora()).isEqualTo(fechaHora);
         assertThat(cita.getEstado()).isEqualTo(Cita.ESTADO_PENDIENTE);
+    }
+
+    @Test
+    public void enviarCitaADestinatarioInexistenteLanzaExcepcion() {
+        UsuarioData remitente = registrar("user1@ua");
+        Long idRemitente = remitente.getId();
+        LocalDateTime fechaHora = LocalDateTime.now().plusDays(3);
+
+        assertThatThrownBy(() -> citaService.enviarCita(idRemitente, "noexiste@ua", "Reunión", fechaHora))
+                .isInstanceOf(CitaServiceException.class)
+                .hasMessageContaining("No existe usuario con email");
     }
 }
