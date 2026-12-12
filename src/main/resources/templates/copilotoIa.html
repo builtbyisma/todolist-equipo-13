@@ -150,7 +150,8 @@
 
             var bubble = document.createElement('div');
             bubble.className = 'td-lumen-bubble-assistant';
-            if (tipo === 'guardrail') {
+            var requiereConf = !!datos.requiereConfirmacion && datos.tareasPendientesEliminar && datos.tareasPendientesEliminar.length > 0;
+            if (tipo === 'guardrail' || requiereConf) {
                 bubble.classList.add('is-guardrail');
             } else if (tipo === 'error') {
                 bubble.classList.add('is-error');
@@ -159,7 +160,7 @@
             var header = document.createElement('div');
             header.className = 'd-flex align-items-start gap-2';
             var icon = document.createElement('i');
-            icon.className = tipo === 'guardrail'
+            icon.className = (tipo === 'guardrail' || requiereConf)
                 ? 'bi bi-shield-exclamation text-warning mt-1 flex-shrink-0'
                 : (tipo === 'error' ? 'bi bi-exclamation-circle text-danger mt-1 flex-shrink-0' : 'bi bi-check-circle-fill text-success mt-1 flex-shrink-0');
             var textDiv = document.createElement('div');
@@ -244,16 +245,84 @@
                 contentWrap.appendChild(list);
             }
 
+            var nombresEquipo = datos.nombresEquipoPorId || {};
+
             if (datos.tareasRecomendadas && datos.tareasRecomendadas.length > 0) {
-                contentWrap.appendChild(crearListaTarjetasSimples(datos.tareasRecomendadas, false));
+                contentWrap.appendChild(crearListaTarjetasSimples(datos.tareasRecomendadas, 'normal', nombresEquipo));
             }
 
             if (datos.tareasActualizadas && datos.tareasActualizadas.length > 0) {
-                contentWrap.appendChild(crearListaTarjetasSimples(datos.tareasActualizadas, false));
+                contentWrap.appendChild(crearListaTarjetasSimples(datos.tareasActualizadas, 'normal', nombresEquipo));
+            }
+
+            if (requiereConf) {
+                contentWrap.appendChild(crearListaTarjetasSimples(datos.tareasPendientesEliminar, 'pendiente-eliminar', nombresEquipo));
+
+                var accionesWrap = document.createElement('div');
+                accionesWrap.className = 'd-flex flex-wrap align-items-center gap-2';
+
+                var btnConfirmar = document.createElement('button');
+                btnConfirmar.type = 'button';
+                btnConfirmar.className = 'btn btn-danger btn-sm d-inline-flex align-items-center gap-1';
+                btnConfirmar.innerHTML = '<i class="bi bi-trash"></i><span>Confirmar eliminación (' + datos.tareasPendientesEliminar.length + ')</span>';
+
+                var btnCancelar = document.createElement('button');
+                btnCancelar.type = 'button';
+                btnCancelar.className = 'btn btn-ghost btn-sm';
+                btnCancelar.textContent = 'Cancelar';
+
+                var idsPendientes = datos.tareasPendientesEliminar.map(function (t) { return t.id; });
+
+                btnConfirmar.addEventListener('click', function () {
+                    btnConfirmar.disabled = true;
+                    btnCancelar.disabled = true;
+                    btnConfirmar.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span><span>Eliminando...</span>';
+
+                    fetch('/ia/copiloto/confirmar-eliminacion', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest'
+                        },
+                        body: JSON.stringify({ tareasIds: idsPendientes })
+                    })
+                        .then(function (resp) {
+                            return resp.json().then(function (data) {
+                                return { ok: resp.ok, data: data };
+                            });
+                        })
+                        .then(function (res) {
+                            accionesWrap.remove();
+                            if (!res.ok) {
+                                crearBurbujaAsistente({
+                                    mensaje: (res.data && res.data.error) || 'No se pudieron eliminar las tareas.'
+                                }, 'error');
+                                return;
+                            }
+                            crearBurbujaAsistente(res.data, 'ok');
+                        })
+                        .catch(function () {
+                            accionesWrap.remove();
+                            crearBurbujaAsistente({
+                                mensaje: 'Error de comunicación al confirmar la eliminación.'
+                            }, 'error');
+                        });
+                });
+
+                btnCancelar.addEventListener('click', function () {
+                    accionesWrap.remove();
+                    crearBurbujaAsistente({
+                        mensaje: 'Eliminación cancelada. No se ha borrado ninguna tarea.'
+                    }, 'guardrail');
+                });
+
+                accionesWrap.appendChild(btnConfirmar);
+                accionesWrap.appendChild(btnCancelar);
+                contentWrap.appendChild(accionesWrap);
             }
 
             if (datos.tareasEliminadas && datos.tareasEliminadas.length > 0) {
-                contentWrap.appendChild(crearListaTarjetasSimples(datos.tareasEliminadas, true));
+                contentWrap.appendChild(crearListaTarjetasSimples(datos.tareasEliminadas, 'eliminada', nombresEquipo));
             }
 
             row.appendChild(contentWrap);
@@ -261,22 +330,24 @@
             scrollAlFinal();
         }
 
-        function crearListaTarjetasSimples(tareas, eliminadas) {
+        function crearListaTarjetasSimples(tareas, modo, nombresEquipo) {
             var list = document.createElement('div');
             list.className = 'td-lumen-task-grid';
 
             tareas.forEach(function (tarea) {
                 var card = document.createElement('div');
                 card.className = 'td-lumen-task-card';
-                if (eliminadas) {
+                if (modo === 'eliminada') {
                     card.style.borderLeftColor = 'var(--td-danger)';
                     card.style.opacity = '0.85';
+                } else if (modo === 'pendiente-eliminar') {
+                    card.style.borderLeftColor = '#f59e0b';
                 }
 
                 var top = document.createElement('div');
                 top.className = 'd-flex justify-content-between align-items-start gap-2 mb-1';
 
-                if (eliminadas) {
+                if (modo === 'eliminada') {
                     var titleSpan = document.createElement('span');
                     titleSpan.className = 'td-lumen-task-title text-decoration-line-through text-muted';
                     titleSpan.textContent = tarea.titulo || 'Tarea eliminada';
@@ -293,16 +364,27 @@
                     titleLink.textContent = tarea.titulo || 'Tarea';
                     top.appendChild(titleLink);
 
-                    var openBtn = document.createElement('a');
-                    openBtn.className = 'td-lumen-task-link flex-shrink-0';
-                    openBtn.href = '/tareas/' + tarea.id + '/descripcion?origen=mis-tareas';
-                    openBtn.innerHTML = 'Abrir <i class="bi bi-arrow-up-right"></i>';
-                    top.appendChild(openBtn);
+                    if (modo === 'pendiente-eliminar') {
+                        var warnBadge = document.createElement('span');
+                        warnBadge.className = 'small text-warning fw-semibold flex-shrink-0';
+                        warnBadge.innerHTML = '<i class="bi bi-exclamation-triangle me-1"></i>Se eliminará';
+                        top.appendChild(warnBadge);
+                    } else {
+                        var openBtn = document.createElement('a');
+                        openBtn.className = 'td-lumen-task-link flex-shrink-0';
+                        openBtn.href = '/tareas/' + tarea.id + '/descripcion?origen=mis-tareas';
+                        openBtn.innerHTML = 'Abrir <i class="bi bi-arrow-up-right"></i>';
+                        top.appendChild(openBtn);
+                    }
                 }
                 card.appendChild(top);
 
                 var meta = document.createElement('div');
                 meta.className = 'd-flex flex-wrap gap-1';
+                if (tarea.equipoId) {
+                    var nombreEq = (nombresEquipo && nombresEquipo[tarea.equipoId]) ? nombresEquipo[tarea.equipoId] : 'Equipo';
+                    meta.appendChild(crearBadgeMeta('bi-people', nombreEq));
+                }
                 if (tarea.estado) meta.appendChild(crearBadgeMeta('bi-circle-half', tarea.estado));
                 if (tarea.prioridad) meta.appendChild(crearBadgeMeta('bi-flag', tarea.prioridad));
                 if (tarea.duracion && tarea.duracion > 0) meta.appendChild(crearBadgeMeta('bi-clock', tarea.duracion + ' min'));
