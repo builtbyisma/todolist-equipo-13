@@ -1,0 +1,49 @@
+package madstodolist.service;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.time.LocalDateTime;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.jdbc.Sql;
+
+import madstodolist.dto.CitaData;
+import madstodolist.dto.UsuarioData;
+import madstodolist.model.Cita;
+
+// Sin @Transactional en los tests: usamos clean-db.sql para limpiar la BD
+@SpringBootTest
+@Sql(scripts = "/clean-db.sql")
+public class CitaServiceTest {
+
+    @Autowired
+    UsuarioService usuarioService;
+
+    @Autowired
+    CitaService citaService;
+
+    UsuarioData registrar(String email) {
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail(email);
+        usuario.setPassword("123");
+        return usuarioService.registrar(usuario);
+    }
+
+    @Test
+    public void enviarCitaValidaLaCreaPendiente() {
+        UsuarioData remitente = registrar("user1@ua");
+        UsuarioData destinatario = registrar("user2@ua");
+        LocalDateTime fechaHora = LocalDateTime.now().plusDays(3);
+
+        CitaData cita = citaService.enviarCita(remitente.getId(), "user2@ua", "Reunión de seguimiento", fechaHora);
+
+        assertThat(cita.getId()).isNotNull();
+        assertThat(cita.getRemitenteId()).isEqualTo(remitente.getId());
+        assertThat(cita.getDestinatarioId()).isEqualTo(destinatario.getId());
+        assertThat(cita.getMotivo()).isEqualTo("Reunión de seguimiento");
+        assertThat(cita.getFechaHora()).isEqualTo(fechaHora);
+        assertThat(cita.getEstado()).isEqualTo(Cita.ESTADO_PENDIENTE);
+    }
+}
