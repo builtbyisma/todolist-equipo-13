@@ -2129,4 +2129,26 @@ public class TareaServiceTest {
                 .containsEntry("High", 2L)
                 .containsEntry("Critical", 0L);
     }
+
+    @Test
+    public void usuarioAjenoAlEquipoNoPuedeVerResumenesDelEquipo() {
+        UsuarioData propietario = new UsuarioData();
+        propietario.setEmail("propietario@ua");
+        propietario.setPassword("123");
+        propietario = usuarioService.registrar(propietario);
+        UsuarioData ajeno = new UsuarioData();
+        ajeno.setEmail("ajeno@ua");
+        ajeno.setPassword("456");
+        ajeno = usuarioService.registrar(ajeno);
+        EquipoData equipo = equipoService.crearEquipo("Proyecto", propietario.getId());
+        Long idEquipo = equipo.getId();
+        Long idAjeno = ajeno.getId();
+
+        assertThatThrownBy(() -> tareaService.resumenEstadosTareasEquipo(idEquipo, idAjeno))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessageContaining("no pertenece al equipo");
+        assertThatThrownBy(() -> tareaService.resumenPrioridadesTareasEquipo(idEquipo, idAjeno))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessageContaining("no pertenece al equipo");
+    }
 }
