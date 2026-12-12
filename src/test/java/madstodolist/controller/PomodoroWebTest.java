@@ -182,4 +182,94 @@ public class PomodoroWebTest {
                 .andExpect(jsonPath("$.mensajeSesion").value(
                         "Periodo de trabajo terminado. Es hora de descansar."));
     }
+
+    @Test
+    public void tickSinCompletarPeriodoNoInformaCambioDeSesion() throws Exception {
+        UsuarioData usuario = registrarUsuario();
+        String ruta = "/usuarios/" + usuario.getId() + "/pomodoro";
+        MockHttpSession session = new MockHttpSession();
+
+        PomodoroTimer temporizador = new PomodoroTimer();
+        temporizador.iniciar();
+        session.setAttribute("pomodoroTimer", temporizador);
+
+        mockMvc.perform(post(ruta + "/tick")
+                        .session(session)
+                        .header("X-Requested-With", "XMLHttpRequest"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.cambioSesion").value(false))
+                .andExpect(jsonPath("$.periodo").value("TRABAJO"))
+                .andExpect(jsonPath("$.segundosRestantes").value(1499));
+    }
+
+    @Test
+    public void completarDescansoCortoNotificaVueltaAlTrabajo() throws Exception {
+        UsuarioData usuario = registrarUsuario();
+        String ruta = "/usuarios/" + usuario.getId() + "/pomodoro";
+        MockHttpSession session = new MockHttpSession();
+
+        PomodoroTimer temporizador = new PomodoroTimer();
+        temporizador.completarPeriodo();
+        temporizador.iniciar();
+        for (int i = 0; i < 299; i++) {
+            temporizador.tick();
+        }
+        session.setAttribute("pomodoroTimer", temporizador);
+
+        mockMvc.perform(post(ruta + "/tick")
+                        .session(session)
+                        .header("X-Requested-With", "XMLHttpRequest"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.cambioSesion").value(true))
+                .andExpect(jsonPath("$.periodo").value("TRABAJO"))
+                .andExpect(jsonPath("$.segundosRestantes").value(1500))
+                .andExpect(jsonPath("$.mensajeSesion").value(
+                        "Descanso terminado. Es hora de volver al trabajo."));
+    }
+
+    @Test
+    public void tickPausadoNoModificaElTemporizadorNiInformaCambio() throws Exception {
+        UsuarioData usuario = registrarUsuario();
+        String ruta = "/usuarios/" + usuario.getId() + "/pomodoro";
+        MockHttpSession session = new MockHttpSession();
+
+        PomodoroTimer temporizador = new PomodoroTimer();
+        temporizador.iniciar();
+        temporizador.tick();
+        temporizador.pausar();
+        session.setAttribute("pomodoroTimer", temporizador);
+
+        mockMvc.perform(post(ruta + "/tick")
+                        .session(session)
+                        .header("X-Requested-With", "XMLHttpRequest"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.enMarcha").value(false))
+                .andExpect(jsonPath("$.cambioSesion").value(false))
+                .andExpect(jsonPath("$.segundosRestantes").value(1499));
+    }
+
+    @Test
+    public void cuartoPeriodoDeTrabajoOfreceDescansoLargo() throws Exception {
+        UsuarioData usuario = registrarUsuario();
+        String ruta = "/usuarios/" + usuario.getId() + "/pomodoro";
+        MockHttpSession session = new MockHttpSession();
+
+        PomodoroTimer temporizador = new PomodoroTimer();
+        for (int i = 0; i < 4; i++) {
+            temporizador.completarPeriodo();
+            if (i < 3) {
+                temporizador.completarPeriodo();
+            }
+        }
+        temporizador.iniciar();
+        session.setAttribute("pomodoroTimer", temporizador);
+
+        mockMvc.perform(post(ruta + "/tick")
+                        .session(session)
+                        .header("X-Requested-With", "XMLHttpRequest"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.periodo").value("DESCANSO_LARGO"))
+                .andExpect(jsonPath("$.segundosRestantes").value(899))
+                .andExpect(jsonPath("$.cambioSesion").value(false));
+    }
 }
