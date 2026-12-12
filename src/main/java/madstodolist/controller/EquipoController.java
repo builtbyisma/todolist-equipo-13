@@ -10,6 +10,8 @@ import madstodolist.model.RolEquipo;
 import madstodolist.service.EquipoService;
 import madstodolist.service.EquipoServiceException;
 import madstodolist.service.UsuarioService;
+import madstodolist.service.TareaService;
+import madstodolist.model.Tarea;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -35,6 +37,9 @@ public class EquipoController {
 
     @Autowired
     private ManagerUserSession managerUserSession;
+
+    @Autowired
+    private TareaService tareaService;
 
     private UsuarioData comprobarUsuarioLogeado() {
         Long idUsuario = managerUserSession.usuarioLogeado();
@@ -176,6 +181,36 @@ public class EquipoController {
         }
         flash.addFlashAttribute("mensaje", "Equipo eliminado correctamente");
         return "redirect:/equipos";
+    }
+
+    @GetMapping("/equipos/{id}")
+    public String dashboardEquipo(@PathVariable("id") Long idEquipo, Model model) {
+        UsuarioData usuario = comprobarUsuarioLogeado();
+        EquipoData equipo;
+        try {
+            equipo = equipoService.recuperarEquipo(idEquipo);
+        } catch (EquipoServiceException ex) {
+            throw new EquipoNotFoundException();
+        }
+        List<UsuarioData> miembros = equipoService.usuariosEquipo(idEquipo);
+        Map<Long, RolEquipo> rolesMiembros = new HashMap<>();
+        for (UsuarioData miembro : miembros) {
+            rolesMiembros.put(miembro.getId(), equipoService.obtenerRolUsuario(idEquipo, miembro.getId()));
+        }
+        if (!rolesMiembros.containsKey(usuario.getId())) {
+            return "redirect:/equipos/" + idEquipo + "/miembros";
+        }
+        Map<String, Long> resumenEstados = tareaService.resumenEstadosTareasEquipo(idEquipo, usuario.getId());
+        Map<String, Long> resumenPrioridades = tareaService.resumenPrioridadesTareasEquipo(idEquipo, usuario.getId());
+        long totalTareas = resumenEstados.values().stream().mapToLong(Long::longValue).sum();
+        model.addAttribute("usuario", usuario);
+        model.addAttribute("equipo", equipo);
+        model.addAttribute("miembros", miembros);
+        model.addAttribute("rolesMiembros", rolesMiembros);
+        model.addAttribute("resumenEstados", resumenEstados);
+        model.addAttribute("resumenPrioridades", resumenPrioridades);
+        model.addAttribute("totalTareas", totalTareas);
+        return "dashboardEquipo";
     }
 
     @GetMapping("/equipos/{id}/miembros")

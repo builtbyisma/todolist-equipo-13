@@ -49,7 +49,7 @@
                 <tr th:each="equipo : ${equipos}" th:attr="data-nombre=${equipo.nombre}">
                     <td th:if="${usuario.administrador}" th:text="${equipo.id}"></td>
                     <td>
-                        <a th:href="@{/equipos/{id}/miembros(id=${equipo.id})}" th:text="${equipo.nombre}"></a>
+                        <a th:href="@{/equipos/{id}(id=${equipo.id})}" th:text="${equipo.nombre}"></a>
                     </td>
                     <td>
                         <form method="post" th:unless="${#lists.contains(equiposUsuario, equipo)}"
