@@ -421,13 +421,13 @@
 
                     var titleLink = document.createElement('a');
                     titleLink.className = 'td-lumen-task-title';
-                    titleLink.href = '/tareas/' + tarea.id + '/descripcion?origen=mis-tareas';
+                    titleLink.href = '/tareas/' + tarea.id + '?origen=mis-tareas';
                     titleLink.textContent = tarea.titulo || 'Tarea sin título';
                     top.appendChild(titleLink);
 
                     var openBtn = document.createElement('a');
                     openBtn.className = 'td-lumen-task-link flex-shrink-0';
-                    openBtn.href = '/tareas/' + tarea.id + '/descripcion?origen=mis-tareas';
+                    openBtn.href = '/tareas/' + tarea.id + '?origen=mis-tareas';
                     openBtn.innerHTML = 'Abrir <i class="bi bi-arrow-up-right"></i>';
                     top.appendChild(openBtn);
                     card.appendChild(top);
@@ -619,7 +619,7 @@
                 } else {
                     var titleLink = document.createElement('a');
                     titleLink.className = 'td-lumen-task-title';
-                    titleLink.href = '/tareas/' + tarea.id + '/descripcion?origen=mis-tareas';
+                    titleLink.href = '/tareas/' + tarea.id + '?origen=mis-tareas';
                     titleLink.textContent = tarea.titulo || 'Tarea';
                     top.appendChild(titleLink);
 
@@ -631,7 +631,7 @@
                     } else {
                         var openBtn = document.createElement('a');
                         openBtn.className = 'td-lumen-task-link flex-shrink-0';
-                        openBtn.href = '/tareas/' + tarea.id + '/descripcion?origen=mis-tareas';
+                        openBtn.href = '/tareas/' + tarea.id + '?origen=mis-tareas';
                         openBtn.innerHTML = 'Abrir <i class="bi bi-arrow-up-right"></i>';
                         top.appendChild(openBtn);
                     }
