@@ -15,6 +15,7 @@ import java.time.YearMonth;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.LinkedHashMap;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -2073,5 +2074,19 @@ public class TareaServiceTest {
                 equipo.getId(), propietarioId, creada.getId(), "Revisar arquitectura", "En progreso", "Alta", "High",
                 60, colaboradorId, LocalDate.of(2026, 12, 24), "");
         assertThat(tareaService.findById(creada.getId()).getDescripcion()).isNull();
+    }
+
+    @Test
+    public void resumenEstadosDeEquipoSinTareasTieneTodosLosEstadosACero() {
+        UsuarioData propietario = new UsuarioData();
+        propietario.setEmail("propietario@ua");
+        propietario.setPassword("123");
+        propietario = usuarioService.registrar(propietario);
+        EquipoData equipo = equipoService.crearEquipo("Proyecto", propietario.getId());
+
+        Map<String, Long> resumen = tareaService.resumenEstadosTareasEquipo(equipo.getId(), propietario.getId());
+
+        assertThat(resumen).containsOnlyKeys("Pendiente", "En progreso", "Completada", "Cancelada");
+        assertThat(resumen.values()).containsOnly(0L);
     }
 }

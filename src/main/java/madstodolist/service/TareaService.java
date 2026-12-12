@@ -264,6 +264,14 @@ public class TareaService {
     }
 
     @Transactional(readOnly = true)
+    public Map<String, Long> resumenEstadosTareasEquipo(Long idEquipo, Long idUsuario) {
+        Map<String, Long> resumen = new LinkedHashMap<>();
+        tareasEquipoPorEstado(idEquipo, idUsuario)
+                .forEach((estado, tareas) -> resumen.put(estado, (long) tareas.size()));
+        return resumen;
+    }
+
+    @Transactional(readOnly = true)
     public Map<EquipoData, List<TareaData>> tareasEquipoAsignadasPorEquipo(Long idUsuario) {
         if (idUsuario == null) {
             throw new TareaServiceException("El identificador del usuario es obligatorio");
