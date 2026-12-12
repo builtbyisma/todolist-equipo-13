@@ -93,12 +93,16 @@
                         th:classappend="${tarea.estado == 'Completada'} ? 'td-tarea-completada' : ''">
                         <td class="titulo-tarea fw-medium">
                             <div class="d-inline-flex align-items-center gap-2 flex-wrap">
+                                <button type="button"
+                                        class="td-quick-complete-btn"
+                                        th:classappend="${tarea.estado == 'Completada'} ? 'is-completed' : ''"
+                                        th:attr="data-tarea-id=${tarea.id},data-estado=${tarea.estado},data-url=@{/tareas/{id}/estado(id=${tarea.id})},aria-label=${tarea.estado == 'Completada' ? 'Marcar como pendiente' : 'Marcar como completada'},title=${tarea.estado == 'Completada' ? 'Marcar como pendiente' : 'Marcar como completada'}">
+                                    <i class="bi bi-check-lg td-quick-complete-check" aria-hidden="true"></i>
+                                </button>
                                 <a class="text-decoration-none text-dark d-inline-flex align-items-center gap-2"
                                    th:href="@{/tareas/{id}(id=${tarea.id})}"
                                    data-bs-toggle="modal" data-bs-target="#modalDetalleTarea"
                                    th:attr="data-id=${tarea.id},data-titulo=${tarea.titulo},data-descripcion=${tarea.descripcion},data-estado=${tarea.estado},data-dificultad=${tarea.dificultad},data-prioridad=${tarea.prioridad},data-duracion=${tarea.duracion},data-fecha-limite=${tarea.fechaLimite},data-edit-action=@{/tareas/{id}/editar(id=${tarea.id})}">
-                                    <i class="bi bi-check-circle-fill text-success flex-shrink-0"
-                                       th:if="${tarea.estado == 'Completada'}"></i>
                                     <span th:text="${tarea.titulo}"></span>
                                 </a>
                                 <button type="button"
@@ -1656,6 +1660,74 @@
                 }
             });
         }
+
+        // Atajo circular en hover para marcar/desmarcar una tarea como completada desde la lista
+        document.addEventListener('click', function (event) {
+            var quickBtn = event.target.closest('.td-quick-complete-btn');
+            if (!quickBtn || quickBtn.disabled) return;
+            event.preventDefault();
+            event.stopPropagation();
+
+            var url = quickBtn.getAttribute('data-url');
+            var estadoActual = quickBtn.getAttribute('data-estado') || 'Pendiente';
+            var nuevoEstado = estadoActual === 'Completada' ? 'Pendiente' : 'Completada';
+            if (!url) return;
+
+            quickBtn.disabled = true;
+            var params = new URLSearchParams();
+            params.append('estado', nuevoEstado);
+
+            fetch(url, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: params.toString()
+            })
+                .then(function (resp) {
+                    if (!resp.ok) throw new Error('No se pudo actualizar el estado');
+                    return resp.json();
+                })
+                .then(function (tareaActualizada) {
+                    var estadoFinal = (tareaActualizada && tareaActualizada.estado) || nuevoEstado;
+                    var esCompletada = estadoFinal === 'Completada';
+                    var fila = quickBtn.closest('tr.fila-tarea');
+
+                    quickBtn.setAttribute('data-estado', estadoFinal);
+                    quickBtn.classList.toggle('is-completed', esCompletada);
+                    var label = esCompletada ? 'Marcar como pendiente' : 'Marcar como completada';
+                    quickBtn.setAttribute('title', label);
+                    quickBtn.setAttribute('aria-label', label);
+
+                    if (fila) {
+                        fila.classList.toggle('td-tarea-completada', esCompletada);
+                        var badge = fila.querySelector('.td-badge-estado');
+                        if (badge) {
+                            badge.textContent = estadoFinal;
+                            badge.classList.remove('td-estado-completada', 'td-estado-progreso', 'td-estado-cancelada', 'td-estado-pendiente');
+                            if (esCompletada) {
+                                badge.classList.add('td-estado-completada');
+                                badge.style.backgroundColor = '#39ff14';
+                                badge.style.color = '#111';
+                            } else {
+                                badge.classList.add('td-estado-pendiente');
+                                badge.style.backgroundColor = '#ccff00';
+                                badge.style.color = '#111';
+                            }
+                        }
+                        fila.querySelectorAll('[data-estado]').forEach(function (el) {
+                            el.setAttribute('data-estado', estadoFinal);
+                        });
+                    }
+                })
+                .catch(function () {
+                    // Si falla la petición AJAX, no rompemos el estado visual
+                })
+                .finally(function () {
+                    quickBtn.disabled = false;
+                });
+        });
     });
 </script>
 
