@@ -200,6 +200,12 @@ h1, h2, h3, h4, h5 {
     padding: 1.5rem;
 }
 
+.td-pomodoro-tiempo {
+    color: var(--td-primary);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.04em;
+}
+
 /* ---------- Botones ---------- */
 
 .btn {
@@ -1772,12 +1778,25 @@ body.td-auth-body .td-card {
     opacity: 0.85;
 }
 
+.td-sidebar-icon {
+    width: 1.15rem;
+    font-size: 1.05rem;
+    line-height: 1;
+    text-align: center;
+    flex-shrink: 0;
+    opacity: 0.85;
+}
+
 .td-nav-ico-tareas::before {
     content: "\f271";
 }
 
 .td-nav-ico-equipos::before {
     content: "\f4d0";
+}
+
+.td-nav-ico-pomodoro::before {
+    content: "\f597";
 }
 
 .td-nav-ico-usuarios::before {

@@ -74,6 +74,12 @@
                 <a class="nav-link td-sidebar-link td-nav-ico-calendario" th:href="@{/usuarios/{id}/tareas/calendario(id=${usuario.id})}">Calendario</a>
             </li>
             <li>
+                <a class="nav-link td-sidebar-link" th:href="@{/usuarios/{id}/pomodoro(id=${usuario.id})}">
+                    <i class="bi bi-stopwatch td-sidebar-icon" aria-hidden="true"></i>
+                    <span>Pomodoro</span>
+                </a>
+            </li>
+            <li>
                 <a class="nav-link td-sidebar-link td-nav-ico-equipos" th:href="@{/equipos}">Equipos</a>
             </li>
             <li th:if="${usuario.administrador}">

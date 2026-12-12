@@ -1,0 +1,107 @@
+package madstodolist.controller;
+
+import madstodolist.authentication.ManagerUserSession;
+import madstodolist.dto.UsuarioData;
+import madstodolist.service.UsuarioService;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.test.context.jdbc.Sql;
+import org.springframework.test.web.servlet.MockMvc;
+
+import static org.hamcrest.Matchers.containsString;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@Sql(scripts = "/clean-db.sql")
+public class PomodoroWebTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private UsuarioService usuarioService;
+
+    @MockBean
+    private ManagerUserSession managerUserSession;
+
+    private UsuarioData registrarUsuario() {
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail("pomodoro@ua.es");
+        usuario.setNombre("Usuario Pomodoro");
+        usuario.setPassword("123");
+        usuario = usuarioService.registrar(usuario);
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuario.getId());
+        return usuario;
+    }
+
+    @Test
+    public void muestraElTemporizadorInicial() throws Exception {
+        UsuarioData usuario = registrarUsuario();
+
+        mockMvc.perform(get("/usuarios/" + usuario.getId() + "/pomodoro"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Pomodoro")))
+                .andExpect(content().string(containsString("25:00")))
+                .andExpect(content().string(containsString("bi-stopwatch")))
+                .andExpect(content().string(containsString("Sesiones completadas: 0")));
+    }
+
+    @Test
+    public void iniciarYPausarElTemporizadorRedirigeALaVista() throws Exception {
+        UsuarioData usuario = registrarUsuario();
+        String ruta = "/usuarios/" + usuario.getId() + "/pomodoro";
+        MockHttpSession session = new MockHttpSession();
+
+        mockMvc.perform(post(ruta + "/iniciar").session(session))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl(ruta));
+
+        mockMvc.perform(post(ruta + "/tick").session(session))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl(ruta));
+
+        mockMvc.perform(post(ruta + "/pausar").session(session))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl(ruta));
+
+        mockMvc.perform(get(ruta).session(session))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Reanudar")));
+    }
+
+    @Test
+    public void finalizarRestableceLaSesionActual() throws Exception {
+        UsuarioData usuario = registrarUsuario();
+        String ruta = "/usuarios/" + usuario.getId() + "/pomodoro";
+        MockHttpSession session = new MockHttpSession();
+
+        mockMvc.perform(post(ruta + "/iniciar").session(session))
+                .andExpect(status().is3xxRedirection());
+        mockMvc.perform(post(ruta + "/tick").session(session))
+                .andExpect(status().is3xxRedirection());
+        mockMvc.perform(post(ruta + "/finalizar").session(session))
+                .andExpect(status().is3xxRedirection());
+
+        mockMvc.perform(get(ruta).session(session))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("25:00")));
+    }
+
+    @Test
+    public void otroUsuarioNoPuedeAbrirElTemporizador() throws Exception {
+        UsuarioData usuario = registrarUsuario();
+
+        mockMvc.perform(get("/usuarios/" + (usuario.getId() + 1000) + "/pomodoro"))
+                .andExpect(status().is4xxClientError());
+    }
+}
