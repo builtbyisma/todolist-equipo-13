@@ -2,8 +2,10 @@ package madstodolist.service;
 
 import madstodolist.dto.CitaData;
 import madstodolist.model.Cita;
+import madstodolist.model.Notificacion;
 import madstodolist.model.Usuario;
 import madstodolist.repository.CitaRepository;
+import madstodolist.repository.NotificacionRepository;
 import madstodolist.repository.UsuarioRepository;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,6 +26,9 @@ public class CitaService {
     @Autowired
     private ModelMapper modelMapper;
 
+    @Autowired
+    private NotificacionRepository notificacionRepository;
+
     @Transactional
     public CitaData enviarCita(Long idRemitente, String emailDestinatario, String motivo, LocalDateTime fechaHora) {
         Usuario remitente = usuarioRepository.findById(idRemitente)
@@ -40,6 +45,8 @@ public class CitaService {
             throw new CitaServiceException("El motivo de la cita es obligatorio");
         }
         Cita cita = citaRepository.save(new Cita(remitente, destinatario, motivo, fechaHora));
+        notificacionRepository.save(new Notificacion(destinatario,
+                remitente.getEmail() + " te ha enviado una cita: " + motivo));
         return citaData(cita);
     }
 

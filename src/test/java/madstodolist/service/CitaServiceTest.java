@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -13,6 +14,8 @@ import org.springframework.test.context.jdbc.Sql;
 import madstodolist.dto.CitaData;
 import madstodolist.dto.UsuarioData;
 import madstodolist.model.Cita;
+import madstodolist.model.Notificacion;
+import madstodolist.repository.NotificacionRepository;
 
 // Sin @Transactional en los tests: usamos clean-db.sql para limpiar la BD
 @SpringBootTest
@@ -24,6 +27,9 @@ public class CitaServiceTest {
 
     @Autowired
     CitaService citaService;
+
+    @Autowired 
+    NotificacionRepository notificacionRepository;
 
     UsuarioData registrar(String email) {
         UsuarioData usuario = new UsuarioData();
@@ -92,5 +98,19 @@ public class CitaServiceTest {
         assertThatThrownBy(() -> citaService.enviarCita(idRemitente, "user2@ua", "   ", fechaHora))
                 .isInstanceOf(CitaServiceException.class)
                 .hasMessageContaining("motivo");
+    }
+
+    @Test
+    public void enviarCitaCreaNotificacionParaElDestinatario() {
+        UsuarioData remitente = registrar("user1@ua");
+        UsuarioData destinatario = registrar("user2@ua");
+
+        citaService.enviarCita(remitente.getId(), "user2@ua", "Reunión", LocalDateTime.now().plusDays(3));
+
+        List<Notificacion> notificaciones = (List<Notificacion>) notificacionRepository.findAll();
+        assertThat(notificaciones).hasSize(1);
+        assertThat(notificaciones.get(0).getDestinatario().getId()).isEqualTo(destinatario.getId());
+        assertThat(notificaciones.get(0).getMensaje()).contains("user1@ua").contains("Reunión");
+        assertThat(notificaciones.get(0).isLeida()).isFalse();
     }
 }
