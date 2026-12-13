@@ -33,6 +33,9 @@ public class CitaService {
         if (remitente.getId().equals(destinatario.getId())) {
             throw new CitaServiceException("No se puede enviar una cita a uno mismo");
         }
+        if (fechaHora == null || !fechaHora.isAfter(LocalDateTime.now())) {
+            throw new CitaServiceException("La fecha de la cita debe ser futura");
+        }
         Cita cita = citaRepository.save(new Cita(remitente, destinatario, motivo, fechaHora));
         return citaData(cita);
     }

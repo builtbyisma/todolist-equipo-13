@@ -69,4 +69,16 @@ public class CitaServiceTest {
                 .isInstanceOf(CitaServiceException.class)
                 .hasMessageContaining("a uno mismo");
     }
+
+    @Test
+    public void enviarCitaConFechaPasadaLanzaExcepcion() {
+        UsuarioData remitente = registrar("user1@ua");
+        registrar("user2@ua");
+        Long idRemitente = remitente.getId();
+        LocalDateTime fechaPasada = LocalDateTime.now().minusDays(1);
+
+        assertThatThrownBy(() -> citaService.enviarCita(idRemitente, "user2@ua", "Reunión", fechaPasada))
+                .isInstanceOf(CitaServiceException.class)
+                .hasMessageContaining("fecha");
+    }
 }
