@@ -36,6 +36,9 @@ public class CitaService {
         if (fechaHora == null || !fechaHora.isAfter(LocalDateTime.now())) {
             throw new CitaServiceException("La fecha de la cita debe ser futura");
         }
+        if (motivo == null || motivo.trim().isEmpty()) {
+            throw new CitaServiceException("El motivo de la cita es obligatorio");
+        }
         Cita cita = citaRepository.save(new Cita(remitente, destinatario, motivo, fechaHora));
         return citaData(cita);
     }

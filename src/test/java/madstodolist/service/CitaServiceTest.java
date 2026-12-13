@@ -81,4 +81,16 @@ public class CitaServiceTest {
                 .isInstanceOf(CitaServiceException.class)
                 .hasMessageContaining("fecha");
     }
+
+    @Test
+    public void enviarCitaConMotivoVacioLanzaExcepcion() {
+        UsuarioData remitente = registrar("user1@ua");
+        registrar("user2@ua");
+        Long idRemitente = remitente.getId();
+        LocalDateTime fechaHora = LocalDateTime.now().plusDays(3);
+
+        assertThatThrownBy(() -> citaService.enviarCita(idRemitente, "user2@ua", "   ", fechaHora))
+                .isInstanceOf(CitaServiceException.class)
+                .hasMessageContaining("motivo");
+    }
 }
