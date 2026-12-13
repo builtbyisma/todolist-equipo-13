@@ -78,13 +78,98 @@ La guía detallada de comandos (contenedores en red `network-equipo13`, `compose
   4. *(Pendiente: añadir 4ª captura final con fecha)*
 
 ### 4.2. Sesiones de Pair Programming *(rellenar actas del equipo)*
+Estas sesiones han sido efectuadas telemáticamente, mediante el uso de una aplicación externa, en este caso, Discord. 
+#### **Sesión 1** — Fecha: `05/12/2026` · Duración: `80 min (4 turnos de 20 min)`
 
-- **Sesión 1** — Fecha: `DD/MM/2026` · Duración: `80 min (4 turnos de 20 min)`
-  - Participantes y tareas trabajadas: *(completar)*
-  - Desarrollo por turnos y conclusiones: *(completar)*
-- **Sesión 2** — Fecha: `DD/MM/2026` · Duración: `80 min (4 turnos de 20 min)`
-  - Participantes y tareas trabajadas: *(completar)*
-  - Desarrollo por turnos y conclusiones: *(completar)*
+  - **Primer turno**
+    - Pareja 1 :
+      - **Tarea**: [Vistas de los atributos de las tareas de equipo](https://github.com/builtbyisma/todolist-equipo-13/issues/78)
+      - **Conductor**: Alejandro Montoya
+      - **Navegador**: Alejandro Martin
+    - Pareja 2:
+      - **Tarea**: [Modelo y servicio vista de calendario](https://github.com/builtbyisma/todolist-equipo-13/issues/113)
+      - **Conductor**: Jonathan Villacís
+      - **Navegador**: Ismael Sánchez
+
+  - **Segundo turno**
+    - Pareja 1 :
+      - **Tarea**: [Crear el modelo de subtarea con titulo, descripcion, estado y relacion con la tarea principal](https://github.com/builtbyisma/todolist-equipo-13/issues/84)
+      - **Conductor**: Alejandro Martin
+      - **Navegador**: Alejandro Montoya
+    - Pareja 2:
+      - **Tarea**: [Modelo y servicio tareas de equipo asignadas visibles desde la vista de usuario](https://github.com/builtbyisma/todolist-equipo-13/issues/127)
+      - **Conductor**: Ismael Sánchez
+      - **Navegador**: Jonathan Villacís
+
+  - **Tercer turno**
+    - Pareja 1 :
+      - **Tarea**: [Controlador y vista de calendario de tareas](https://github.com/builtbyisma/todolist-equipo-13/issues/114)
+      - **Conductor**: Jonathan Villacís
+      - **Navegador**: Alejandro Montoya
+    - Pareja 2:
+      - **Tarea**: [Implementar las operaciones de creacion, edicion, eliminacion y cambio de estado](https://github.com/builtbyisma/todolist-equipo-13/issues/85)
+      - **Conductor**: Alejandro Martín
+      - **Navegador**: Ismael Sánchez
+
+  - **Cuarto turno**
+    - Pareja 1 :
+      - **Tarea**: [Modelo y servicio crear la lógica del temporizador](https://github.com/builtbyisma/todolist-equipo-13/issues/89)
+      - **Conductor**: Alejandro Montoya
+      - **Navegador**: Ismael Sánchez
+    - Pareja 2:
+      - **Tarea**: [Servicio y modelo fotos de perfil personalizables](https://github.com/builtbyisma/todolist-equipo-13/issues/131)
+      - **Conductor**: Jonathan Villacís
+      - **Navegador**: Alejandro Martin
+
+    #### Desarrollo por turnos 
+    El desarrollo en general ha ido bien para ser nuestra primera vez utilizando esta técnica de desarrollo software. Hemos podido apoyarnos entre todos y en todas las sesiones los navegadores han ayudado positivamente al conductor, sobre todo a la hora de errores que el propio conductor no ha podido percibir, a su vez, todos hemos dado implementaciones de test nuevas para el correcto funcionamiento de esta.
+
+#### **Sesión 2** — Fecha: `09/12/2026` · Duración: `80 min (4 turnos de 20 min)`
+  
+  - **Primer turno**
+    - Pareja 1 :
+      - **Tarea**: [Controlador y vista incorporar un apartado específico para acceder al temporizador pomodoro](https://github.com/builtbyisma/todolist-equipo-13/issues/94)
+      - **Conductor**: Alejandro Montoya
+      - **Navegador**: Jonathan Villacís
+    - Pareja 2:
+      - **Tarea**: [Servicio y modelo fotos de perfil personalizables](https://github.com/builtbyisma/todolist-equipo-13/issues/131)
+      - **Conductor**: Alejandro Martín
+      - **Navegador**: Ismael Sánchez
+
+  - **Segundo turno**
+    - Pareja 1 :
+      - **Tarea**: [Model y servicio tareas de equipo asignadas visibles desde la vista de usuario](https://github.com/builtbyisma/todolist-equipo-13/issues/127)
+      - **Conductor**: Ismael Sánchez
+      - **Navegador**: Alejandro Montoya
+    - Pareja 2:
+      - **Tarea**: [Modelo y servicio servicio de resumen de tareas del equipo](https://github.com/builtbyisma/todolist-equipo-13/issues/149)
+      - **Conductor**: Alejandro Martin
+      - **Navegador**: Jonathan Villacís
+
+  - **Tercer turno**
+    - Pareja 1 :
+      - **Tarea**: [Controlador y vista incorporar un apartado específico para acceder al temporizador pomodoro](https://github.com/builtbyisma/todolist-equipo-13/issues/94)
+      - **Conductor**: Alejandro Montoya
+      - **Navegador**: Alejandro Martin
+    - Pareja 2:
+      - **Tarea**: [Controlador y vista tareas de equipo asignadas visibles desde la vista de usuario](https://github.com/builtbyisma/todolist-equipo-13/issues/128)
+      - **Conductor**: Ismael Sánchez
+      - **Navegador**: Jonathan Villacís
+
+  - **Cuarto turno**
+    - Pareja 1 :
+      - **Tarea**: [Controlador y vista controlador y vista del dashboard](https://github.com/builtbyisma/todolist-equipo-13/issues/150)
+      - **Conductor**: Alejandro Martin
+      - **Navegador**: Alejandro Montoya
+    - Pareja 2:
+      - **Tarea**: [Controlador y vista fotos de perfil personalizables](https://github.com/builtbyisma/todolist-equipo-13/issues/132)
+      - **Conductor**: Jonathan Villacís
+      - **Navegador**: Ismael Sánchez
+    #### Desarrollo por turnos
+    Esta segunda sesión ya hemos estado en todas las combinaciones posibles, como era de esperar, en esta sesión ha sido mucho más ágil todo el desarrollo y la comunicación.
+
+#### Conclusiones
+  Todos hemos estado 4 veces en ambos roles, y hemos puesto en común nuestras ideas. Nos parece una buena forma de desarrollar software, porque cuando estamos programando no nos percatamos de la cantidad de fallos que podemos cometer, creando así una bola de nieve que va aumentando. De esta forma podemos prevenir muchos más fallos y evitar cometer tantos errores a la hora de programar. 
 
 ### 4.3. Retrospectiva del sprint *(rellenar acta del equipo)*
 
