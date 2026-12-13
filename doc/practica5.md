@@ -65,17 +65,17 @@ La guía detallada de comandos (contenedores en red `network-equipo13`, `compose
 
 ### 4.1. Evolución de los tableros Kanban (4 instantáneas requeridas)
 
+> **Nota sobre la cuarta captura**: No ha sido posible incluir una cuarta instantánea porque comenzamos a tomar las capturas más tarde dentro del sprint y no llegamos a registrar una por semana. Por ello, se aportan dos capturas de seguimiento tomadas a medida que avanzaba el sprint (`2026-12-02` y `2026-12-09`) y una captura final (`2026-12-13`) para mostrar el resultado completado.
+
 - **Tablero Trello**: [Tablero del Equipo 13](https://trello.com/b/JuJ7HQl6/todolist-mads-equipo-13)
-  1. `2026-12-02`: ![Trello 2026-12-02](capturas-kanban/trello/2026-12-02.png)
-  2. `2026-12-09`: ![Trello 2026-12-09](capturas-kanban/trello/2026-12-09.png)
-  3. *(Pendiente: añadir 3ª captura con fecha antes del cierre del sprint)*
-  4. *(Pendiente: añadir 4ª captura final con fecha tras completar las historias)*
+  1. `2026-12-02` *(seguimiento durante el sprint)*: ![Trello 2026-12-02](capturas-kanban/trello/2026-12-02.png)
+  2. `2026-12-09` *(seguimiento durante el sprint)*: ![Trello 2026-12-09](capturas-kanban/trello/2026-12-09.png)
+  3. `2026-12-13` *(estado final del sprint)*: ![Trello 2026-12-13](capturas-kanban/trello/2026-12-13.jpeg)
 
 - **Tablero GitHub Issues**:
-  1. `2026-12-02`: ![GitHub 2026-12-02](capturas-kanban/github/2026-12-02.png)
-  2. `2026-12-09`: ![GitHub 2026-12-09](capturas-kanban/github/2026-12-09.png)
-  3. *(Pendiente: añadir 3ª captura con fecha)*
-  4. *(Pendiente: añadir 4ª captura final con fecha)*
+  1. `2026-12-02` *(seguimiento durante el sprint)*: ![GitHub 2026-12-02](capturas-kanban/github/2026-12-02.png)
+  2. `2026-12-09` *(seguimiento durante el sprint)*: ![GitHub 2026-12-09](capturas-kanban/github/2026-12-09.png)
+  3. `2026-12-13` *(estado final del sprint)*: ![GitHub 2026-12-13](capturas-kanban/github/2026-12-13.png)
 
 ### 4.2. Sesiones de Pair Programming *(rellenar actas del equipo)*
 Estas sesiones han sido efectuadas telemáticamente, mediante el uso de una aplicación externa, en este caso, Discord. 
@@ -171,8 +171,23 @@ Estas sesiones han sido efectuadas telemáticamente, mediante el uso de una apli
 #### Conclusiones
   Todos hemos estado 4 veces en ambos roles, y hemos puesto en común nuestras ideas. Nos parece una buena forma de desarrollar software, porque cuando estamos programando no nos percatamos de la cantidad de fallos que podemos cometer, creando así una bola de nieve que va aumentando. De esta forma podemos prevenir muchos más fallos y evitar cometer tantos errores a la hora de programar. 
 
-### 4.3. Retrospectiva del sprint *(rellenar acta del equipo)*
+### 4.3. Retrospectiva del sprint
 
-- **Fecha y duración**: `DD/MM/2026` · `XX min`
-- **Qué ha funcionado bien**: *(completar)*
-- **Qué ha funcionado regular / acciones de mejora**: *(completar)*
+- **Fecha y duración**: `13/12/2026` · `45 min` (sesión telemática por Discord con los 4 integrantes del equipo: Ismael Sánchez, Alejandro Martín, Alejandro Montoya y Jonathan Villacís).
+- **Qué ha funcionado bien**:
+  - **Desarrollo guiado por pruebas (TDD) y crecimiento de la batería de tests**: Aplicar TDD en la mayoría de historias nuevas (subtareas, temporizador Pomodoro, resumen y dashboard de equipo, citas/notificaciones y el asistente Lumen IA) permitió pasar de **313 tests en la versión 1.3.0 a 534 tests** ejecutados contra PostgreSQL 13 con 0 fallos ni errores.
+  - **Sesiones de Pair Programming**: Las dos sesiones de 80 minutos (`05/12/2026` y `09/12/2026`) con rotación completa de parejas y roles conductor/navegador sirvieron para detectar errores en tiempo real, compartir contexto entre módulos y trabajar con mayor agilidad en la segunda sesión.
+  - **División de historias por capas con GitFlow y Pull Requests**: Separar cada funcionalidad en ramas de *modelo/servicio* y *controlador/vista* permitió integrar más de 30 pull requests en `develop` de forma ordenada, con revisiones más manejables y menos bloqueos entre compañeros.
+  - **Base visual unificada desde el inicio del sprint**: Migrar las vistas a Bootstrap 5 y centralizar estilos y fragmentos al comienzo facilitó que funcionalidades muy distintas (Kanban, calendario, dashboard, Pomodoro, citas y Lumen IA) mantuvieran una interfaz coherente.
+  - **Migración SQL idempotente y despliegue reproducible**: Consolidar los cambios de esquema en `sql/schema-1.3.0-1.4.0.sql`, validarlo doblemente con `psql -v ON_ERROR_STOP=1` y comprobar el arranque con `postgres-prod` (`ddl-auto=validate`) y `compose.production.yml` dio mucha confianza de cara a producción y a la demo final.
+- **Qué ha funcionado regular / acciones de mejora**:
+  - **Acumulación de integraciones en el tramo final del sprint**: Una parte importante de las PRs (citas, dashboard, Pomodoro, últimos ajustes de Lumen IA y cierre DevOps) se concentró entre el 10 y el 13 de diciembre, aumentando la carga al final.
+    - *Acción de mejora*: Establecer una fecha de *feature freeze* al menos 48 horas antes del cierre del sprint para dedicar los dos últimos días exclusivamente a pruebas de integración, migración y documentación.
+  - **Conflictos de merge y fallos puntuales tras actualizar ramas con `develop`**: Al modificar varios miembros ficheros comunes (`Tarea`, `fragments.html` y vistas de tareas/equipos), algunas ramas quedaron desfasadas respecto a `develop` y requirieron commits adicionales para resolver conflictos y errores en los tests.
+    - *Acción de mejora*: Sincronizar cada rama de feature con `develop` cada 1–2 días y evitar ramas de larga duración.
+  - **Dispersión inicial de scripts de migración SQL**: Al principio cada funcionalidad incorporó su propio script incremental (`sql/schema-1.4.0-*.sql`), con algún ajuste posterior por errores de ejecución antes de unificarlos todos en `sql/schema-1.3.0-1.4.0.sql`.
+    - *Acción de mejora*: Acordar desde el inicio del sprint una plantilla común de migración idempotente y validar cada cambio de esquema contra PostgreSQL 13 antes de aprobar la PR correspondiente.
+  - **Documentación y evidencias de seguimiento pospuestas al cierre**: El registro de las actas y algunas capturas del tablero Kanban (Trello y GitHub) se dejaron para los últimos días en lugar de actualizarse de forma continua.
+    - *Acción de mejora*: Incluir la actualización de documentación y capturas semanales en la *Definition of Done* (DoD) del equipo.
+  - **Reparto de carga transversal y deuda técnica heredada**: Las tareas transversales (integración, migración y DevOps) recayeron con mayor peso sobre una parte del equipo y quedaron fuera del alcance mejoras de seguridad ya identificadas (como el cifrado/hash de contraseñas).
+    - *Acción de mejora*: Revisar el equilibrio de carga a mitad de sprint y reservar capacidad fija en cada iteración para deuda técnica y tareas de infraestructura/QA.
