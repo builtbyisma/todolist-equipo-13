@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="fragments :: head (titulo='Notificaciones')"></head>
+
+<body>
+<nav th:replace="fragments :: menuUsuario(${usuario})"></nav>
+
+<main class="td-page">
+    <div class="td-page-header">
+        <div>
+            <h1 class="td-page-title">Notificaciones</h1>
+            <p class="td-page-subtitle">Avisos sobre tus citas</p>
+        </div>
+    </div>
+
+    <div class="td-toast-container" th:if="${error != null}">
+        <div class="alert alert-danger alert-dismissible fade show d-flex align-items-center gap-2 td-toast"
+             role="alert">
+            <i class="bi bi-exclamation-circle-fill"></i>
+            <span th:text="${error}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+        </div>
+    </div>
+
+    <div class="td-card overflow-hidden">
+        <ul class="list-group list-group-flush" th:if="${!#lists.isEmpty(notificaciones)}">
+            <li class="list-group-item d-flex align-items-center justify-content-between gap-3"
+                th:each="notificacion : ${notificaciones}">
+                <span th:classappend="${notificacion.leida ? 'text-muted' : 'fw-semibold'}"
+                      th:text="${notificacion.mensaje}">user1@ua te ha enviado una cita</span>
+                <form method="post" th:unless="${notificacion.leida}"
+                      th:action="@{/notificaciones/{id}/leida(id=${notificacion.id})}">
+                    <button class="btn btn-outline-secondary btn-sm" type="submit">Marcar como leída</button>
+                </form>
+            </li>
+        </ul>
+        <div class="p-4 text-muted" th:if="${#lists.isEmpty(notificaciones)}">No tienes notificaciones.</div>
+    </div>
+</main>
+
+<div th:replace="fragments::javascript"/>
+
+</body>
+</html>

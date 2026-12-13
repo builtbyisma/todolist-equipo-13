@@ -11,6 +11,9 @@ public class CitaData {
     private LocalDateTime fechaHora;
     private String estado;
     private Long tareaId;
+    private String remitenteEmail;
+    private String destinatarioEmail;
+
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
@@ -32,4 +35,10 @@ public class CitaData {
 
     public Long getTareaId() { return tareaId; }
     public void setTareaId(Long tareaId) { this.tareaId = tareaId; }
+
+    public String getRemitenteEmail() { return remitenteEmail; }
+    public void setRemitenteEmail(String remitenteEmail) { this.remitenteEmail = remitenteEmail; }
+
+    public String getDestinatarioEmail() { return destinatarioEmail; }
+    public void setDestinatarioEmail(String destinatarioEmail) { this.destinatarioEmail = destinatarioEmail; }
 }
