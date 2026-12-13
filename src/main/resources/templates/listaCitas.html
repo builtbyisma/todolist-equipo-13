@@ -39,6 +39,7 @@
                     <th scope="col">Motivo</th>
                     <th scope="col">Con</th>
                     <th scope="col">Estado</th>
+                    <th scope="col" class="text-end">Acciones</th>
                 </tr>
                 </thead>
                 <tbody>
@@ -50,6 +51,22 @@
                         <span th:unless="${cita.remitenteId == usuario.id}" th:text="${'De ' + cita.remitenteEmail}">De user1@ua</span>
                     </td>
                     <td th:text="${cita.estado}">PENDIENTE</td>
+                    <td class="text-end">
+                        <div class="d-inline-flex gap-1"
+                             th:if="${cita.estado == 'PENDIENTE' and cita.destinatarioId == usuario.id}">
+                            <form method="post" th:action="@{/citas/{id}/aceptar(id=${cita.id})}">
+                                <button class="btn btn-primary btn-sm" type="submit">Aceptar</button>
+                            </form>
+                            <form method="post" th:action="@{/citas/{id}/rechazar(id=${cita.id})}">
+                                <button class="btn btn-outline-secondary btn-sm" type="submit">Rechazar</button>
+                            </form>
+                        </div>
+                        <form method="post" class="d-inline"
+                              th:if="${cita.estado == 'PENDIENTE' or cita.estado == 'ACEPTADA'}"
+                              th:action="@{/citas/{id}/cancelar(id=${cita.id})}">
+                            <button class="btn btn-outline-danger btn-sm" type="submit">Cancelar</button>
+                        </form>
+                    </td>
                 </tr>
                 </tbody>
             </table>
