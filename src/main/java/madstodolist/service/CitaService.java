@@ -53,4 +53,12 @@ public class CitaService {
     private CitaData citaData(Cita cita) {
         return modelMapper.map(cita, CitaData.class);
     }
+
+    @Transactional
+    public CitaData aceptarCita(Long idUsuario, Long idCita) {
+        Cita cita = citaRepository.findById(idCita)
+                .orElseThrow(() -> new CitaServiceException("No existe cita con id " + idCita));
+        cita.setEstado(Cita.ESTADO_ACEPTADA);
+        return citaData(citaRepository.save(cita));
+    }
 }

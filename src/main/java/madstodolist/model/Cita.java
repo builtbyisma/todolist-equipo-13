@@ -35,6 +35,8 @@ public class Cita implements Serializable {
     @NotNull
     private String estado = ESTADO_PENDIENTE;
 
+    public static final String ESTADO_ACEPTADA = "ACEPTADA";
+
     public Cita() {}
 
     public Cita(Usuario remitente, Usuario destinatario, String motivo, LocalDateTime fechaHora) {
@@ -50,6 +52,7 @@ public class Cita implements Serializable {
     public String getMotivo() { return motivo; }
     public LocalDateTime getFechaHora() { return fechaHora; }
     public String getEstado() { return estado; }
+    public void setEstado(String estado) { this.estado = estado; }
 
     @Override
     public boolean equals(Object o) {

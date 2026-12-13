@@ -113,4 +113,16 @@ public class CitaServiceTest {
         assertThat(notificaciones.get(0).getMensaje()).contains("user1@ua").contains("Reunión");
         assertThat(notificaciones.get(0).isLeida()).isFalse();
     }
+
+    @Test
+    public void aceptarCitaLaMarcaComoAceptada() {
+        UsuarioData remitente = registrar("user1@ua");
+        UsuarioData destinatario = registrar("user2@ua");
+        CitaData cita = citaService.enviarCita(remitente.getId(), "user2@ua", "Reunión",
+                LocalDateTime.now().plusDays(3));
+
+        CitaData aceptada = citaService.aceptarCita(destinatario.getId(), cita.getId());
+
+        assertThat(aceptada.getEstado()).isEqualTo(Cita.ESTADO_ACEPTADA);
+    }
 }
