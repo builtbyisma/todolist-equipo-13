@@ -65,6 +65,8 @@ public class CitaService {
         tarea.setFechaLimite(cita.getFechaHora().toLocalDate());
         tareaRepository.save(tarea);
         cita.setTarea(tarea);
+        notificacionRepository.save(new Notificacion(cita.getRemitente(),
+        cita.getDestinatario().getEmail() + " ha aceptado tu cita: " + cita.getMotivo()));
         return citaData(citaRepository.save(cita));
     }
 

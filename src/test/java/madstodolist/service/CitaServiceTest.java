@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.stream.Collectors;
+import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -143,5 +145,22 @@ public class CitaServiceTest {
         TareaData tarea = tareaService.findById(aceptada.getTareaId());
         assertThat(tarea.getTitulo()).isEqualTo("Cita: Reunión");
         assertThat(tarea.getFechaLimite()).isEqualTo(fechaHora.toLocalDate());
+    }
+
+    @Test
+    public void aceptarCitaNotificaAlRemitente() {
+        UsuarioData remitente = registrar("user1@ua");
+        UsuarioData destinatario = registrar("user2@ua");
+        CitaData cita = citaService.enviarCita(remitente.getId(), "user2@ua", "Reunión",
+                LocalDateTime.now().plusDays(3));
+
+        citaService.aceptarCita(destinatario.getId(), cita.getId());
+
+        List<Notificacion> paraRemitente = ((List<Notificacion>) notificacionRepository.findAll()).stream()
+                .filter(n -> n.getDestinatario().getId().equals(remitente.getId()))
+                .collect(Collectors.toList());
+        assertThat(paraRemitente).hasSize(1);
+        assertThat(paraRemitente.get(0).getMensaje()).contains("user2@ua").contains("aceptado");
+        assertThat(paraRemitente.get(0).isLeida()).isFalse();
     }
 }
