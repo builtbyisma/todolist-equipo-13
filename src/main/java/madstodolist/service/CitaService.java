@@ -3,9 +3,11 @@ package madstodolist.service;
 import madstodolist.dto.CitaData;
 import madstodolist.model.Cita;
 import madstodolist.model.Notificacion;
+import madstodolist.model.Tarea;
 import madstodolist.model.Usuario;
 import madstodolist.repository.CitaRepository;
 import madstodolist.repository.NotificacionRepository;
+import madstodolist.repository.TareaRepository;
 import madstodolist.repository.UsuarioRepository;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -29,6 +31,9 @@ public class CitaService {
     @Autowired
     private NotificacionRepository notificacionRepository;
 
+    @Autowired 
+    private TareaRepository tareaRepository;
+
     @Transactional
     public CitaData enviarCita(Long idRemitente, String emailDestinatario, String motivo, LocalDateTime fechaHora) {
         Usuario remitente = usuarioRepository.findById(idRemitente)
@@ -50,15 +55,20 @@ public class CitaService {
         return citaData(cita);
     }
 
-    private CitaData citaData(Cita cita) {
-        return modelMapper.map(cita, CitaData.class);
-    }
-
     @Transactional
     public CitaData aceptarCita(Long idUsuario, Long idCita) {
         Cita cita = citaRepository.findById(idCita)
                 .orElseThrow(() -> new CitaServiceException("No existe cita con id " + idCita));
         cita.setEstado(Cita.ESTADO_ACEPTADA);
+        Tarea tarea = new Tarea(cita.getDestinatario(), "Cita: " + cita.getMotivo(),
+                Tarea.ESTADO_PENDIENTE, "Trivial", "Medium", 0);
+        tarea.setFechaLimite(cita.getFechaHora().toLocalDate());
+        tareaRepository.save(tarea);
+        cita.setTarea(tarea);
         return citaData(citaRepository.save(cita));
+    }
+
+    private CitaData citaData(Cita cita) {
+        return modelMapper.map(cita, CitaData.class);
     }
 }

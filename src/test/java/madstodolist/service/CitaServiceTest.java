@@ -16,6 +16,7 @@ import madstodolist.dto.UsuarioData;
 import madstodolist.model.Cita;
 import madstodolist.model.Notificacion;
 import madstodolist.repository.NotificacionRepository;
+import madstodolist.dto.TareaData;
 
 // Sin @Transactional en los tests: usamos clean-db.sql para limpiar la BD
 @SpringBootTest
@@ -30,6 +31,9 @@ public class CitaServiceTest {
 
     @Autowired 
     NotificacionRepository notificacionRepository;
+
+    @Autowired
+    TareaService tareaService;
 
     UsuarioData registrar(String email) {
         UsuarioData usuario = new UsuarioData();
@@ -124,5 +128,20 @@ public class CitaServiceTest {
         CitaData aceptada = citaService.aceptarCita(destinatario.getId(), cita.getId());
 
         assertThat(aceptada.getEstado()).isEqualTo(Cita.ESTADO_ACEPTADA);
+    }
+
+    @Test
+    public void aceptarCitaCreaTareaVinculada() {
+        UsuarioData remitente = registrar("user1@ua");
+        UsuarioData destinatario = registrar("user2@ua");
+        LocalDateTime fechaHora = LocalDateTime.now().plusDays(3);
+        CitaData cita = citaService.enviarCita(remitente.getId(), "user2@ua", "Reunión", fechaHora);
+
+        CitaData aceptada = citaService.aceptarCita(destinatario.getId(), cita.getId());
+
+        assertThat(aceptada.getTareaId()).isNotNull();
+        TareaData tarea = tareaService.findById(aceptada.getTareaId());
+        assertThat(tarea.getTitulo()).isEqualTo("Cita: Reunión");
+        assertThat(tarea.getFechaLimite()).isEqualTo(fechaHora.toLocalDate());
     }
 }
