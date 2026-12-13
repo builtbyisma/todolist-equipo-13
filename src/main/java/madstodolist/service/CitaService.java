@@ -70,6 +70,29 @@ public class CitaService {
         return citaData(citaRepository.save(cita));
     }
 
+    @Transactional
+    public CitaData rechazarCita(Long idUsuario, Long idCita) {
+        Cita cita = citaRepository.findById(idCita)
+                .orElseThrow(() -> new CitaServiceException("No existe cita con id " + idCita));
+        cita.setEstado(Cita.ESTADO_RECHAZADA);
+        notificacionRepository.save(new Notificacion(cita.getRemitente(),
+                cita.getDestinatario().getEmail() + " ha rechazado tu cita: " + cita.getMotivo()));
+        return citaData(citaRepository.save(cita));
+    }
+
+    @Transactional
+    public CitaData cancelarCita(Long idUsuario, Long idCita) {
+        Cita cita = citaRepository.findById(idCita)
+                .orElseThrow(() -> new CitaServiceException("No existe cita con id " + idCita));
+        cita.setEstado(Cita.ESTADO_CANCELADA);
+        boolean cancelaRemitente = cita.getRemitente().getId().equals(idUsuario);
+        Usuario quienCancela = cancelaRemitente ? cita.getRemitente() : cita.getDestinatario();
+        Usuario aviso = cancelaRemitente ? cita.getDestinatario() : cita.getRemitente();
+        notificacionRepository.save(new Notificacion(aviso,
+                quienCancela.getEmail() + " ha cancelado la cita: " + cita.getMotivo()));
+        return citaData(citaRepository.save(cita));
+    }
+
     private CitaData citaData(Cita cita) {
         return modelMapper.map(cita, CitaData.class);
     }

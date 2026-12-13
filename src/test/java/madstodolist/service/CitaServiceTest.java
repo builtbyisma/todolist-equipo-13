@@ -6,7 +6,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
-import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -42,6 +41,12 @@ public class CitaServiceTest {
         usuario.setEmail(email);
         usuario.setPassword("123");
         return usuarioService.registrar(usuario);
+    }
+
+    List<Notificacion> notificacionesDe(Long idUsuario) {
+        return ((List<Notificacion>) notificacionRepository.findAll()).stream()
+                .filter(n -> n.getDestinatario().getId().equals(idUsuario))
+                .collect(Collectors.toList());
     }
 
     @Test
@@ -162,5 +167,52 @@ public class CitaServiceTest {
         assertThat(paraRemitente).hasSize(1);
         assertThat(paraRemitente.get(0).getMensaje()).contains("user2@ua").contains("aceptado");
         assertThat(paraRemitente.get(0).isLeida()).isFalse();
+    }
+
+    @Test
+    public void rechazarCitaLaMarcaComoRechazadaYNotificaAlRemitente() {
+        UsuarioData remitente = registrar("user1@ua");
+        UsuarioData destinatario = registrar("user2@ua");
+        CitaData cita = citaService.enviarCita(remitente.getId(), "user2@ua", "Reunión",
+                LocalDateTime.now().plusDays(3));
+
+        CitaData rechazada = citaService.rechazarCita(destinatario.getId(), cita.getId());
+
+        assertThat(rechazada.getEstado()).isEqualTo(Cita.ESTADO_RECHAZADA);
+        assertThat(rechazada.getTareaId()).isNull();
+        List<Notificacion> avisos = notificacionesDe(remitente.getId());
+        assertThat(avisos).hasSize(1);
+        assertThat(avisos.get(0).getMensaje()).contains("user2@ua").contains("rechazado");
+    }
+
+    @Test
+    public void remitenteCancelaCitaYNotificaAlDestinatario() {
+        UsuarioData remitente = registrar("user1@ua");
+        UsuarioData destinatario = registrar("user2@ua");
+        CitaData cita = citaService.enviarCita(remitente.getId(), "user2@ua", "Reunión",
+                LocalDateTime.now().plusDays(3));
+
+        CitaData cancelada = citaService.cancelarCita(remitente.getId(), cita.getId());
+
+        assertThat(cancelada.getEstado()).isEqualTo(Cita.ESTADO_CANCELADA);
+        // la del envío y la de la cancelación
+        List<Notificacion> avisos = notificacionesDe(destinatario.getId());
+        assertThat(avisos).hasSize(2);
+        assertThat(avisos.get(1).getMensaje()).contains("user1@ua").contains("cancelado");
+    }
+
+    @Test
+    public void destinatarioCancelaCitaYNotificaAlRemitente() {
+        UsuarioData remitente = registrar("user1@ua");
+        UsuarioData destinatario = registrar("user2@ua");
+        CitaData cita = citaService.enviarCita(remitente.getId(), "user2@ua", "Reunión",
+                LocalDateTime.now().plusDays(3));
+
+        CitaData cancelada = citaService.cancelarCita(destinatario.getId(), cita.getId());
+
+        assertThat(cancelada.getEstado()).isEqualTo(Cita.ESTADO_CANCELADA);
+        List<Notificacion> avisos = notificacionesDe(remitente.getId());
+        assertThat(avisos).hasSize(1);
+        assertThat(avisos.get(0).getMensaje()).contains("user2@ua").contains("cancelado");
     }
 }

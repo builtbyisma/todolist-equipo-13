@@ -11,6 +11,8 @@ import javax.validation.constraints.NotNull;
 public class Cita implements Serializable {
 
     public static final String ESTADO_PENDIENTE = "PENDIENTE";
+    public static final String ESTADO_RECHAZADA = "RECHAZADA";
+    public static final String ESTADO_CANCELADA = "CANCELADA";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
