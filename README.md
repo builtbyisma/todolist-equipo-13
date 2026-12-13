@@ -6,7 +6,10 @@ Aplicación ToDoList de la asignatura [MADS](https://cvnet.cpd.ua.es/Guia-Docent
 
 Enlace al [Tablero Trello](https://trello.com/b/JuJ7HQl6/todolist-mads-equipo-13).
 
-Documentación de la [práctica 2](doc/practica2.md) y la [práctica 3](doc/practica3.md).
+Documentación del proyecto:
+- [Práctica 2](doc/practica2.md) · [Práctica 3](doc/practica3.md) · [Práctica 4 (GitFlow y despliegue 1.3.0)](doc/practica4.md) · [Práctica 5 (Sprint 1.4.0)](doc/practica5.md)
+- [Lumen · Asistente de IA](doc/lumen-ia.md)
+- [Cheatsheet DevOps (Docker, IA, tests Postgres y migraciones)](doc/cheatsheet-devops.md)
 
 ## Requisitos
 
@@ -85,6 +88,12 @@ Crea un archivo `.env` en la raíz del proyecto con credenciales propias (no lo 
 DB_USER=usuario_postgres
 DB_PASSWD=elige_una_contrasena_segura
 APP_PORT=8080
+
+# Opcional: configuración de IA (Lumen). Por defecto usa Ollama en el host.
+# TODOLIST_IA_PROVIDER=openai
+# TODOLIST_IA_OPENAI_BASE_URL=https://api.cerebras.ai/v1
+# TODOLIST_IA_OPENAI_MODEL=gpt-oss-120b
+# GEMINI_API_KEY=tu_api_key
 ```
 
 ```bash
@@ -93,6 +102,6 @@ docker compose -f compose.production.yml ps
 docker compose -f compose.production.yml logs -f app
 ```
 
-La aplicación escucha en `127.0.0.1:8080` por defecto; `APP_PORT` cambia el puerto del anfitrión. PostgreSQL no publica ningún puerto. El volumen `postgres_data` conserva los datos al detener o recrear los contenedores. En una base nueva se carga `sql/schema-1.3.0.sql` una sola vez; en una base existente se deben aplicar las migraciones correspondientes antes de iniciar la nueva versión. Cambiar las credenciales en `.env` no modifica las de una base ya inicializada. Haz copias de seguridad y verifica su restauración antes de cualquier migración; `docker compose down -v` elimina el volumen y sus datos.
+La aplicación escucha en `127.0.0.1:8080` por defecto; `APP_PORT` cambia el puerto del anfitrión. PostgreSQL no publica ningún puerto y monta `./backups-locales` en `/mi-host` para copias de seguridad. El volumen `postgres_data` conserva los datos al detener o recrear los contenedores. En una base nueva se carga `sql/schema-1.4.0.sql` una sola vez; en una base existente se deben aplicar las migraciones correspondientes (`sql/schema-1.3.0-1.4.0.sql`) antes de iniciar la nueva versión. Cambiar las credenciales en `.env` no modifica las de una base ya inicializada. Haz copias de seguridad y verifica su restauración antes de cualquier migración; `docker compose down -v` elimina el volumen y sus datos. Para más comandos (tests contra PostgreSQL, backups, proveedores de IA y despliegue clásico con red Docker), consulta [doc/cheatsheet-devops.md](doc/cheatsheet-devops.md).
 
 La aplicación almacena contraseñas de usuarios sin hash. Este despliegue sirve para la demostración local de la práctica; antes de utilizar datos reales o exponerlo a Internet es necesario corregir ese problema y configurar HTTPS y un proxy apropiado.
