@@ -9,12 +9,16 @@ import madstodolist.repository.CitaRepository;
 import madstodolist.repository.NotificacionRepository;
 import madstodolist.repository.TareaRepository;
 import madstodolist.repository.UsuarioRepository;
+import madstodolist.dto.NotificacionData;
+
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.stream.Collectors;
+import java.util.List;
 
 @Service
 public class CitaService {
@@ -107,5 +111,30 @@ public class CitaService {
         notificacionRepository.save(new Notificacion(aviso,
                 quienCancela.getEmail() + " ha cancelado la cita: " + cita.getMotivo()));
         return citaData(citaRepository.save(cita));
+    }
+
+    @Transactional(readOnly = true)
+    public List<CitaData> citasUsuario(Long idUsuario) {
+        return citaRepository.findByRemitente_IdOrDestinatario_IdOrderByFechaHora(idUsuario, idUsuario).stream()
+                .map(this::citaData)
+                .collect(Collectors.toList());
+    }
+
+    @Transactional(readOnly = true)
+    public List<NotificacionData> notificacionesUsuario(Long idUsuario) {
+        return notificacionRepository.findByDestinatario_IdOrderById(idUsuario).stream()
+                .map(n -> modelMapper.map(n, NotificacionData.class))
+                .collect(Collectors.toList());
+    }
+
+    @Transactional
+    public NotificacionData marcarNotificacionLeida(Long idUsuario, Long idNotificacion) {
+        Notificacion notificacion = notificacionRepository.findById(idNotificacion)
+                .orElseThrow(() -> new CitaServiceException("No existe notificación con id " + idNotificacion));
+        if (!notificacion.getDestinatario().getId().equals(idUsuario)) {
+            throw new CitaServiceException("Solo el destinatario puede marcar la notificación como leída");
+        }
+        notificacion.setLeida(true);
+        return modelMapper.map(notificacionRepository.save(notificacion), NotificacionData.class);
     }
 }

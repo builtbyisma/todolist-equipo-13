@@ -32,4 +32,5 @@ public class Notificacion {
     public Usuario getDestinatario() { return destinatario; }
     public String getMensaje() { return mensaje; }
     public boolean isLeida() { return leida; }
+    public void setLeida(boolean leida) { this.leida = leida; }
 }

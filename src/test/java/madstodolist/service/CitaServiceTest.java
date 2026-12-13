@@ -13,6 +13,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.jdbc.Sql;
 
 import madstodolist.dto.CitaData;
+import madstodolist.dto.NotificacionData;
 import madstodolist.dto.UsuarioData;
 import madstodolist.model.Cita;
 import madstodolist.model.Notificacion;
@@ -264,5 +265,48 @@ public class CitaServiceTest {
         assertThatThrownBy(() -> citaService.rechazarCita(idDestinatario, idCita))
                 .isInstanceOf(CitaServiceException.class)
                 .hasMessageContaining("pendiente");
+    }
+
+    @Test
+    public void listarCitasDelUsuarioIncluyeEnviadasYRecibidas() {
+        UsuarioData user1 = registrar("user1@ua");
+        UsuarioData user2 = registrar("user2@ua");
+        UsuarioData user3 = registrar("user3@ua");
+        citaService.enviarCita(user1.getId(), "user2@ua", "Reunión", LocalDateTime.now().plusDays(3));
+
+        assertThat(citaService.citasUsuario(user1.getId())).hasSize(1);
+        assertThat(citaService.citasUsuario(user2.getId())).hasSize(1);
+        assertThat(citaService.citasUsuario(user3.getId())).isEmpty();
+    }
+
+    @Test
+    public void listarNotificacionesDelUsuario() {
+        UsuarioData user1 = registrar("user1@ua");
+        UsuarioData user2 = registrar("user2@ua");
+        citaService.enviarCita(user1.getId(), "user2@ua", "Reunión", LocalDateTime.now().plusDays(3));
+
+        List<NotificacionData> notificaciones = citaService.notificacionesUsuario(user2.getId());
+
+        assertThat(notificaciones).hasSize(1);
+        assertThat(notificaciones.get(0).getMensaje()).contains("user1@ua");
+        assertThat(notificaciones.get(0).isLeida()).isFalse();
+        assertThat(citaService.notificacionesUsuario(user1.getId())).isEmpty();
+    }
+
+    @Test
+    public void marcarNotificacionLeidaSoloLaPuedeHacerSuDestinatario() {
+        UsuarioData user1 = registrar("user1@ua");
+        UsuarioData user2 = registrar("user2@ua");
+        citaService.enviarCita(user1.getId(), "user2@ua", "Reunión", LocalDateTime.now().plusDays(3));
+        Long idNotificacion = citaService.notificacionesUsuario(user2.getId()).get(0).getId();
+        Long idUser1 = user1.getId();
+
+        assertThatThrownBy(() -> citaService.marcarNotificacionLeida(idUser1, idNotificacion))
+                .isInstanceOf(CitaServiceException.class)
+                .hasMessageContaining("destinatario");
+
+        NotificacionData leida = citaService.marcarNotificacionLeida(user2.getId(), idNotificacion);
+        assertThat(leida.isLeida()).isTrue();
+        assertThat(citaService.notificacionesUsuario(user2.getId()).get(0).isLeida()).isTrue();
     }
 }
