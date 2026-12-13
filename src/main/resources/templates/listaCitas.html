@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="fragments :: head (titulo='Citas')"></head>
+
+<body>
+<nav th:replace="fragments :: menuUsuario(${usuario})"></nav>
+
+<main class="td-page">
+    <div class="td-page-header">
+        <div>
+            <h1 class="td-page-title">Citas</h1>
+            <p class="td-page-subtitle">Citas que has enviado y que has recibido</p>
+        </div>
+        <a class="btn btn-primary d-inline-flex align-items-center gap-2" th:href="@{/citas/nueva}">Nueva cita</a>
+    </div>
+
+    <div class="td-toast-container" th:if="${mensaje != null or error != null}">
+        <div class="alert alert-success alert-dismissible fade show d-flex align-items-center gap-2 td-toast"
+             role="status" th:if="${mensaje}">
+            <i class="bi bi-check-circle-fill"></i>
+            <span th:text="${mensaje}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+        </div>
+        <div class="alert alert-danger alert-dismissible fade show d-flex align-items-center gap-2 td-toast"
+             role="alert" th:if="${error}">
+            <i class="bi bi-exclamation-circle-fill"></i>
+            <span th:text="${error}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+        </div>
+    </div>
+
+    <div class="td-card overflow-hidden">
+        <div class="table-responsive" th:if="${!#lists.isEmpty(citas)}">
+            <table class="table table-hover align-middle">
+                <thead>
+                <tr>
+                    <th scope="col">Fecha y hora</th>
+                    <th scope="col">Motivo</th>
+                    <th scope="col">Con</th>
+                    <th scope="col">Estado</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="cita : ${citas}">
+                    <td th:text="${#temporals.format(cita.fechaHora, 'dd/MM/yyyy HH:mm')}">20/12/2026 10:30</td>
+                    <td th:text="${cita.motivo}">Reunión</td>
+                    <td>
+                        <span th:if="${cita.remitenteId == usuario.id}" th:text="${'Para ' + cita.destinatarioEmail}">Para user2@ua</span>
+                        <span th:unless="${cita.remitenteId == usuario.id}" th:text="${'De ' + cita.remitenteEmail}">De user1@ua</span>
+                    </td>
+                    <td th:text="${cita.estado}">PENDIENTE</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="p-4 text-muted" th:if="${#lists.isEmpty(citas)}">Todavía no tienes citas.</div>
+    </div>
+</main>
+
+<div th:replace="fragments::javascript"/>
+
+</body>
+</html>
