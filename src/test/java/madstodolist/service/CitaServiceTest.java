@@ -58,4 +58,15 @@ public class CitaServiceTest {
                 .isInstanceOf(CitaServiceException.class)
                 .hasMessageContaining("No existe usuario con email");
     }
+
+    @Test
+    public void enviarCitaAUnoMismoLanzaExcepcion() {
+        UsuarioData usuario = registrar("user1@ua");
+        Long idUsuario = usuario.getId();
+        LocalDateTime fechaHora = LocalDateTime.now().plusDays(3);
+
+        assertThatThrownBy(() -> citaService.enviarCita(idUsuario, "user1@ua", "Reunión", fechaHora))
+                .isInstanceOf(CitaServiceException.class)
+                .hasMessageContaining("a uno mismo");
+    }
 }
