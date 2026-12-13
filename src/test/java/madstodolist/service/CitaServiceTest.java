@@ -215,4 +215,54 @@ public class CitaServiceTest {
         assertThat(avisos).hasSize(1);
         assertThat(avisos.get(0).getMensaje()).contains("user2@ua").contains("cancelado");
     }
+
+    @Test
+    public void soloElDestinatarioPuedeAceptarORechazar() {
+        UsuarioData remitente = registrar("user1@ua");
+        registrar("user2@ua");
+        CitaData cita = citaService.enviarCita(remitente.getId(), "user2@ua", "Reunión",
+                LocalDateTime.now().plusDays(3));
+        Long idRemitente = remitente.getId();
+        Long idCita = cita.getId();
+
+        assertThatThrownBy(() -> citaService.aceptarCita(idRemitente, idCita))
+                .isInstanceOf(CitaServiceException.class)
+                .hasMessageContaining("destinatario");
+        assertThatThrownBy(() -> citaService.rechazarCita(idRemitente, idCita))
+                .isInstanceOf(CitaServiceException.class)
+                .hasMessageContaining("destinatario");
+    }
+
+    @Test
+    public void soloLosImplicadosPuedenCancelar() {
+        UsuarioData remitente = registrar("user1@ua");
+        registrar("user2@ua");
+        UsuarioData ajeno = registrar("user3@ua");
+        CitaData cita = citaService.enviarCita(remitente.getId(), "user2@ua", "Reunión",
+                LocalDateTime.now().plusDays(3));
+        Long idAjeno = ajeno.getId();
+        Long idCita = cita.getId();
+
+        assertThatThrownBy(() -> citaService.cancelarCita(idAjeno, idCita))
+                .isInstanceOf(CitaServiceException.class)
+                .hasMessageContaining("implicados");
+    }
+
+    @Test
+    public void soloSePuedeResponderACitaPendiente() {
+        UsuarioData remitente = registrar("user1@ua");
+        UsuarioData destinatario = registrar("user2@ua");
+        CitaData cita = citaService.enviarCita(remitente.getId(), "user2@ua", "Reunión",
+                LocalDateTime.now().plusDays(3));
+        Long idDestinatario = destinatario.getId();
+        Long idCita = cita.getId();
+        citaService.aceptarCita(idDestinatario, idCita);
+
+        assertThatThrownBy(() -> citaService.aceptarCita(idDestinatario, idCita))
+                .isInstanceOf(CitaServiceException.class)
+                .hasMessageContaining("pendiente");
+        assertThatThrownBy(() -> citaService.rechazarCita(idDestinatario, idCita))
+                .isInstanceOf(CitaServiceException.class)
+                .hasMessageContaining("pendiente");
+    }
 }

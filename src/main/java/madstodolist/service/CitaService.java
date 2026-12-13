@@ -34,6 +34,22 @@ public class CitaService {
     @Autowired 
     private TareaRepository tareaRepository;
 
+    private CitaData citaData(Cita cita) {
+        return modelMapper.map(cita, CitaData.class);
+    }
+
+    private Cita citaParaResponder(Long idUsuario, Long idCita) {
+        Cita cita = citaRepository.findById(idCita)
+            .orElseThrow(() -> new CitaServiceException("No existe cita con id " + idCita));
+        if (!cita.getDestinatario().getId().equals(idUsuario)) {
+            throw new CitaServiceException("Solo el destinatario puede responder a la cita");
+        }
+        if (!Cita.ESTADO_PENDIENTE.equals(cita.getEstado())) {
+            throw new CitaServiceException("Solo se puede responder a una cita pendiente");
+        }
+        return cita;
+    }
+
     @Transactional
     public CitaData enviarCita(Long idRemitente, String emailDestinatario, String motivo, LocalDateTime fechaHora) {
         Usuario remitente = usuarioRepository.findById(idRemitente)
@@ -57,23 +73,20 @@ public class CitaService {
 
     @Transactional
     public CitaData aceptarCita(Long idUsuario, Long idCita) {
-        Cita cita = citaRepository.findById(idCita)
-                .orElseThrow(() -> new CitaServiceException("No existe cita con id " + idCita));
+        Cita cita = citaParaResponder(idUsuario, idCita);
         cita.setEstado(Cita.ESTADO_ACEPTADA);
         Tarea tarea = new Tarea(cita.getDestinatario(), "Cita: " + cita.getMotivo(),
                 Tarea.ESTADO_PENDIENTE, "Trivial", "Medium", 0);
         tarea.setFechaLimite(cita.getFechaHora().toLocalDate());
         tareaRepository.save(tarea);
         cita.setTarea(tarea);
-        notificacionRepository.save(new Notificacion(cita.getRemitente(),
-        cita.getDestinatario().getEmail() + " ha aceptado tu cita: " + cita.getMotivo()));
+        notificacionRepository.save(new Notificacion(cita.getRemitente(),cita.getDestinatario().getEmail() + " ha aceptado tu cita: " + cita.getMotivo()));
         return citaData(citaRepository.save(cita));
     }
 
     @Transactional
     public CitaData rechazarCita(Long idUsuario, Long idCita) {
-        Cita cita = citaRepository.findById(idCita)
-                .orElseThrow(() -> new CitaServiceException("No existe cita con id " + idCita));
+        Cita cita = citaParaResponder(idUsuario, idCita);
         cita.setEstado(Cita.ESTADO_RECHAZADA);
         notificacionRepository.save(new Notificacion(cita.getRemitente(),
                 cita.getDestinatario().getEmail() + " ha rechazado tu cita: " + cita.getMotivo()));
@@ -84,6 +97,9 @@ public class CitaService {
     public CitaData cancelarCita(Long idUsuario, Long idCita) {
         Cita cita = citaRepository.findById(idCita)
                 .orElseThrow(() -> new CitaServiceException("No existe cita con id " + idCita));
+        if (!cita.getRemitente().getId().equals(idUsuario) && !cita.getDestinatario().getId().equals(idUsuario)) {
+            throw new CitaServiceException("Solo los implicados pueden cancelar la cita");
+        }
         cita.setEstado(Cita.ESTADO_CANCELADA);
         boolean cancelaRemitente = cita.getRemitente().getId().equals(idUsuario);
         Usuario quienCancela = cancelaRemitente ? cita.getRemitente() : cita.getDestinatario();
@@ -91,9 +107,5 @@ public class CitaService {
         notificacionRepository.save(new Notificacion(aviso,
                 quienCancela.getEmail() + " ha cancelado la cita: " + cita.getMotivo()));
         return citaData(citaRepository.save(cita));
-    }
-
-    private CitaData citaData(Cita cita) {
-        return modelMapper.map(cita, CitaData.class);
     }
 }
