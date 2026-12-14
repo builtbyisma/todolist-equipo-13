@@ -78,4 +78,12 @@ public class Cita implements Serializable {
 
     public Tarea getTarea() { return tarea; }
     public void setTarea(Tarea tarea) { this.tarea = tarea; }
+
+        // Tarea del remitente vinculada a la cita (la de "tarea" es la del destinatario)
+    @OneToOne
+    @JoinColumn(name = "tarea_remitente_id")
+    private Tarea tareaRemitente;
+
+    public Tarea getTareaRemitente() { return tareaRemitente; }
+    public void setTareaRemitente(Tarea tareaRemitente) { this.tareaRemitente = tareaRemitente; }
 }
