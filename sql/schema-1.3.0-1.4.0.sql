@@ -61,12 +61,15 @@ CREATE TABLE IF NOT EXISTS public.citas (
     fecha_hora timestamp without time zone NOT NULL,
     estado character varying(255) NOT NULL,
     tarea_id bigint,
+    tarea_remitente_id bigint,
     CONSTRAINT citas_pkey PRIMARY KEY (id),
     CONSTRAINT citas_remitente_id_fkey FOREIGN KEY (remitente_id)
         REFERENCES public.usuarios(id) ON DELETE CASCADE,
     CONSTRAINT citas_destinatario_id_fkey FOREIGN KEY (destinatario_id)
         REFERENCES public.usuarios(id) ON DELETE CASCADE,
-    CONSTRAINT citas_tarea_id_fkey FOREIGN KEY (tarea_id)
+    CONSTRAINT citas_tarea_id_fkey FOREIGN KEY (tarea_id),
+        REFERENCES public.tareas(id) ON DELETE SET NULL
+    CONSTRAINT citas_tarea_remitente_id_fkey FOREIGN KEY (tarea_remitente_id)
         REFERENCES public.tareas(id) ON DELETE SET NULL
 );
 

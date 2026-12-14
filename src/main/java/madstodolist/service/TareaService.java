@@ -9,6 +9,8 @@ import madstodolist.repository.EquipoRepository;
 import madstodolist.repository.UsuarioRepository;
 import madstodolist.dto.EquipoData;
 import madstodolist.dto.TareaData;
+import madstodolist.model.Cita;
+import madstodolist.repository.CitaRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -44,6 +46,8 @@ public class TareaService {
     private TareaRepository tareaRepository;
     @Autowired
     private ModelMapper modelMapper;
+    @Autowired
+    private CitaRepository citaRepository;
 
     @Transactional
     public TareaData nuevaTareaUsuario(Long idUsuario, String tituloTarea, String estado, String dificultad, String prioridad, Integer duracion) {
@@ -636,6 +640,19 @@ public class TareaService {
         tareaRepository.delete(tarea);
     }
 
+    // Las citas vinculadas a la tarea que se borra se conservan, sin tarea
+    private void desvincularCitas(Tarea tarea) {
+        for (Cita cita : citaRepository.findByTarea_IdOrTareaRemitente_Id(tarea.getId(), tarea.getId())) {
+            if (cita.getTarea() != null && tarea.getId().equals(cita.getTarea().getId())) {
+                cita.setTarea(null);
+            }
+            if (cita.getTareaRemitente() != null && tarea.getId().equals(cita.getTareaRemitente().getId())) {
+                cita.setTareaRemitente(null);
+            }
+            citaRepository.save(cita);
+        }
+    }
+
     @Transactional
     public void borraTarea(Long idTarea) {
         logger.debug("Borrando tarea " + idTarea);
@@ -643,6 +660,7 @@ public class TareaService {
         if (tarea == null) {
             throw new TareaServiceException("No existe tarea con id " + idTarea);
         }
+        desvincularCitas(tarea);
         tareaRepository.delete(tarea);
     }
 

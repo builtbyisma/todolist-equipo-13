@@ -309,4 +309,84 @@ public class CitaServiceTest {
         assertThat(leida.isLeida()).isTrue();
         assertThat(citaService.notificacionesUsuario(user2.getId()).get(0).isLeida()).isTrue();
     }
+
+    @Test
+    public void aceptarCitaCreaTareaVinculadaTambienParaElRemitente() {
+        UsuarioData remitente = registrar("user1@ua");
+        UsuarioData destinatario = registrar("user2@ua");
+        LocalDateTime fechaHora = LocalDateTime.now().plusDays(3);
+        CitaData cita = citaService.enviarCita(remitente.getId(), "user2@ua", "Reunión", fechaHora);
+
+        CitaData aceptada = citaService.aceptarCita(destinatario.getId(), cita.getId());
+
+        assertThat(aceptada.getTareaId()).isNotNull();
+        assertThat(aceptada.getTareaRemitenteId()).isNotNull().isNotEqualTo(aceptada.getTareaId());
+        TareaData tareaRemitente = tareaService.findById(aceptada.getTareaRemitenteId());
+        assertThat(tareaRemitente.getUsuarioId()).isEqualTo(remitente.getId());
+        assertThat(tareaRemitente.getTitulo()).isEqualTo("Cita: Reunión");
+        assertThat(tareaRemitente.getFechaLimite()).isEqualTo(fechaHora.toLocalDate());
+        assertThat(tareaService.allTareasUsuario(remitente.getId())).extracting(TareaData::getId)
+                .contains(aceptada.getTareaRemitenteId());
+    }
+
+    @Test
+    public void cancelarCitaAceptadaCancelaLasDosTareas() {
+        UsuarioData remitente = registrar("user1@ua");
+        UsuarioData destinatario = registrar("user2@ua");
+        CitaData cita = citaService.enviarCita(remitente.getId(), "user2@ua", "Reunión",
+                LocalDateTime.now().plusDays(3));
+        CitaData aceptada = citaService.aceptarCita(destinatario.getId(), cita.getId());
+
+        citaService.cancelarCita(remitente.getId(), cita.getId());
+
+        assertThat(tareaService.findById(aceptada.getTareaId()).getEstado()).isEqualTo("Cancelada");
+        assertThat(tareaService.findById(aceptada.getTareaRemitenteId()).getEstado()).isEqualTo("Cancelada");
+    }
+
+    @Test
+    public void citaAceptadaApareceEnElCalendarioDelRemitente() {
+        UsuarioData remitente = registrar("user1@ua");
+        UsuarioData destinatario = registrar("user2@ua");
+        LocalDateTime fechaHora = LocalDateTime.now().plusDays(3);
+        CitaData cita = citaService.enviarCita(remitente.getId(), "user2@ua", "Reunión", fechaHora);
+        citaService.aceptarCita(destinatario.getId(), cita.getId());
+
+        java.util.Map<java.time.LocalDate, List<TareaData>> calendario = tareaService
+                .tareasCalendarioUsuario(remitente.getId(), java.time.YearMonth.from(fechaHora));
+
+        assertThat(calendario.get(fechaHora.toLocalDate())).extracting(TareaData::getTitulo)
+                .contains("Cita: Reunión");
+    }
+
+    @Test
+    public void borrarTareaVinculadaDejaLaCitaSinEsaTarea() {
+        UsuarioData remitente = registrar("user1@ua");
+        UsuarioData destinatario = registrar("user2@ua");
+        CitaData cita = citaService.enviarCita(remitente.getId(), "user2@ua", "Reunión",
+                LocalDateTime.now().plusDays(3));
+        CitaData aceptada = citaService.aceptarCita(destinatario.getId(), cita.getId());
+
+        tareaService.borraTarea(aceptada.getTareaId());
+        tareaService.borraTarea(aceptada.getTareaRemitenteId());
+
+        CitaData resultado = citaService.citasUsuario(remitente.getId()).get(0);
+        assertThat(resultado.getEstado()).isEqualTo(Cita.ESTADO_ACEPTADA);
+        assertThat(resultado.getTareaId()).isNull();
+        assertThat(resultado.getTareaRemitenteId()).isNull();
+    }
+
+    @Test
+    public void tareaDeLaCitaIndicaFechaHoraYParticipante() {
+        UsuarioData remitente = registrar("user1@ua");
+        UsuarioData destinatario = registrar("user2@ua");
+        LocalDateTime fechaHora = LocalDateTime.of(2030, 5, 17, 10, 30);
+        CitaData cita = citaService.enviarCita(remitente.getId(), "user2@ua", "Reunión", fechaHora);
+
+        CitaData aceptada = citaService.aceptarCita(destinatario.getId(), cita.getId());
+
+        assertThat(tareaService.findById(aceptada.getTareaId()).getDescripcion())
+                .isEqualTo("Reunión con user1@ua el 17/05/2030 a las 10:30");
+        assertThat(tareaService.findById(aceptada.getTareaRemitenteId()).getDescripcion())
+                .isEqualTo("Reunión con user2@ua el 17/05/2030 a las 10:30");
+    }
 }

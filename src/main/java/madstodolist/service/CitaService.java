@@ -19,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.stream.Collectors;
 import java.util.List;
+import java.time.format.DateTimeFormatter;
 
 @Service
 public class CitaService {
@@ -54,6 +55,25 @@ public class CitaService {
         return cita;
     }
 
+    private Tarea crearTareaCita(Cita cita, Usuario usuario) {
+        Tarea tarea = new Tarea(usuario, "Cita: " + cita.getMotivo(),
+                Tarea.ESTADO_PENDIENTE, "Trivial", "Medium", 0);
+        tarea.setFechaLimite(cita.getFechaHora().toLocalDate());
+                Usuario otro = usuario.getId().equals(cita.getRemitente().getId())
+                ? cita.getDestinatario() : cita.getRemitente();
+        tarea.setDescripcion("Reunión con " + otro.getEmail() + " el "
+                + cita.getFechaHora().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+                + " a las " + cita.getFechaHora().format(DateTimeFormatter.ofPattern("HH:mm")));
+        return tareaRepository.save(tarea);
+    }
+
+    private void cancelarTarea(Tarea tarea) {
+        if (tarea != null) {
+            tarea.setEstado(Tarea.ESTADO_CANCELADA);
+            tareaRepository.save(tarea);
+        }
+    }
+
     @Transactional
     public CitaData enviarCita(Long idRemitente, String emailDestinatario, String motivo, LocalDateTime fechaHora) {
         Usuario remitente = usuarioRepository.findById(idRemitente)
@@ -79,11 +99,8 @@ public class CitaService {
     public CitaData aceptarCita(Long idUsuario, Long idCita) {
         Cita cita = citaParaResponder(idUsuario, idCita);
         cita.setEstado(Cita.ESTADO_ACEPTADA);
-        Tarea tarea = new Tarea(cita.getDestinatario(), "Cita: " + cita.getMotivo(),
-                Tarea.ESTADO_PENDIENTE, "Trivial", "Medium", 0);
-        tarea.setFechaLimite(cita.getFechaHora().toLocalDate());
-        tareaRepository.save(tarea);
-        cita.setTarea(tarea);
+                cita.setTarea(crearTareaCita(cita, cita.getDestinatario()));
+        cita.setTareaRemitente(crearTareaCita(cita, cita.getRemitente()));
         notificacionRepository.save(new Notificacion(cita.getRemitente(),cita.getDestinatario().getEmail() + " ha aceptado tu cita: " + cita.getMotivo()));
         return citaData(citaRepository.save(cita));
     }
@@ -105,6 +122,8 @@ public class CitaService {
             throw new CitaServiceException("Solo los implicados pueden cancelar la cita");
         }
         cita.setEstado(Cita.ESTADO_CANCELADA);
+        cancelarTarea(cita.getTarea());
+        cancelarTarea(cita.getTareaRemitente());
         boolean cancelaRemitente = cita.getRemitente().getId().equals(idUsuario);
         Usuario quienCancela = cancelaRemitente ? cita.getRemitente() : cita.getDestinatario();
         Usuario aviso = cancelaRemitente ? cita.getDestinatario() : cita.getRemitente();
