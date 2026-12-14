@@ -359,7 +359,7 @@ public class CitaServiceTest {
     }
 
     @Test
-    public void borrarTareaVinculadaDejaLaCitaSinEsaTarea() {
+    public void borrarTareaVinculadaCancelaLaCitaYLaOtraTarea() {
         UsuarioData remitente = registrar("user1@ua");
         UsuarioData destinatario = registrar("user2@ua");
         CitaData cita = citaService.enviarCita(remitente.getId(), "user2@ua", "Reunión",
@@ -367,12 +367,13 @@ public class CitaServiceTest {
         CitaData aceptada = citaService.aceptarCita(destinatario.getId(), cita.getId());
 
         tareaService.borraTarea(aceptada.getTareaId());
-        tareaService.borraTarea(aceptada.getTareaRemitenteId());
 
         CitaData resultado = citaService.citasUsuario(remitente.getId()).get(0);
-        assertThat(resultado.getEstado()).isEqualTo(Cita.ESTADO_ACEPTADA);
+        assertThat(resultado.getEstado()).isEqualTo(Cita.ESTADO_CANCELADA);
         assertThat(resultado.getTareaId()).isNull();
-        assertThat(resultado.getTareaRemitenteId()).isNull();
+        assertThat(tareaService.findById(aceptada.getTareaRemitenteId()).getEstado()).isEqualTo("Cancelada");
+        assertThat(citaService.notificacionesUsuario(remitente.getId())).extracting(NotificacionData::getMensaje)
+                .contains("user2@ua ha cancelado la cita: Reunión");
     }
 
     @Test

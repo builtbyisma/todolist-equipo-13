@@ -2,6 +2,7 @@ package madstodolist.service;
 
 import madstodolist.model.Tarea;
 import madstodolist.model.Equipo;
+import madstodolist.model.Notificacion;
 import madstodolist.model.RolEquipo;
 import madstodolist.repository.TareaRepository;
 import madstodolist.model.Usuario;
@@ -11,6 +12,7 @@ import madstodolist.dto.EquipoData;
 import madstodolist.dto.TareaData;
 import madstodolist.model.Cita;
 import madstodolist.repository.CitaRepository;
+import madstodolist.repository.NotificacionRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -48,6 +50,8 @@ public class TareaService {
     private ModelMapper modelMapper;
     @Autowired
     private CitaRepository citaRepository;
+    @Autowired
+    private NotificacionRepository notificacionRepository;
 
     @Transactional
     public TareaData nuevaTareaUsuario(Long idUsuario, String tituloTarea, String estado, String dificultad, String prioridad, Integer duracion) {
@@ -640,14 +644,32 @@ public class TareaService {
         tareaRepository.delete(tarea);
     }
 
-    // Las citas vinculadas a la tarea que se borra se conservan, sin tarea
-    private void desvincularCitas(Tarea tarea) {
+        // Al borrar una tarea vinculada a una cita aceptada, la cita se cancela
+    private void cancelarCitasVinculadas(Tarea tarea) {
         for (Cita cita : citaRepository.findByTarea_IdOrTareaRemitente_Id(tarea.getId(), tarea.getId())) {
-            if (cita.getTarea() != null && tarea.getId().equals(cita.getTarea().getId())) {
+            boolean eraDelDestinatario = cita.getTarea() != null && tarea.getId().equals(cita.getTarea().getId());
+            Tarea otraTarea;
+            Usuario quienBorra;
+            Usuario aviso;
+            if (eraDelDestinatario) {
                 cita.setTarea(null);
-            }
-            if (cita.getTareaRemitente() != null && tarea.getId().equals(cita.getTareaRemitente().getId())) {
+                otraTarea = cita.getTareaRemitente();
+                quienBorra = cita.getDestinatario();
+                aviso = cita.getRemitente();
+            } else {
                 cita.setTareaRemitente(null);
+                otraTarea = cita.getTarea();
+                quienBorra = cita.getRemitente();
+                aviso = cita.getDestinatario();
+            }
+            if (Cita.ESTADO_ACEPTADA.equals(cita.getEstado())) {
+                cita.setEstado(Cita.ESTADO_CANCELADA);
+                if (otraTarea != null) {
+                    otraTarea.setEstado(Tarea.ESTADO_CANCELADA);
+                    tareaRepository.save(otraTarea);
+                }
+                notificacionRepository.save(new Notificacion(aviso,
+                        quienBorra.getEmail() + " ha cancelado la cita: " + cita.getMotivo()));
             }
             citaRepository.save(cita);
         }
@@ -660,7 +682,7 @@ public class TareaService {
         if (tarea == null) {
             throw new TareaServiceException("No existe tarea con id " + idTarea);
         }
-        desvincularCitas(tarea);
+        cancelarCitasVinculadas(tarea);
         tareaRepository.delete(tarea);
     }
 
